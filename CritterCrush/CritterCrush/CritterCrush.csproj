@@ -9,8 +9,8 @@
   <ItemGroup>
     <PackageReference Include="WolverineFx.Http.Marten" Version="7.0.0-rc.1" />
     <!-- Wolverine 7.0.0-rc.1 floats JasperFx at 3.16.0; the imported definitions declare field shapes
-         (model.Shape<T>(), jasperfx#1299), which is JasperFx 3.17.0. -->
-    <PackageReference Include="JasperFx.Events" Version="3.17.0" />
+         (model.Shape<T>(), jasperfx#1299), which needs JasperFx 3.17.0 or later. 3.18.0 is the train's JasperFx. -->
+    <PackageReference Include="JasperFx.Events" Version="3.18.0" />
     <PackageReference Include="WolverineFx.RuntimeCompilation" Version="7.0.0-rc.1" />
     <!-- Carries `write-specs`, the command that writes the Bobcat specs from the board (and `scaffold` runs
          through the same RunJasperFxCommands). -->

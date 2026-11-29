@@ -135,11 +135,12 @@ profile loads pre-generated code, so a production build runs `dotnet run -- code
 
 ## Versions
 
+<!-- JEREMY: pins moved to the .NET 11 train (Bobcat 1.2.1, JasperFx.Events 3.18.0); check the wording. -->
 | | |
 |---|---|
-| Bobcat | 1.2.0 (`Bobcat`, `Bobcat.Xunit`, `Bobcat.Generators`; the `bobcat` tool is `Bobcat.Console` 1.2.0) |
+| Bobcat | 1.2.1 (`Bobcat`, `Bobcat.Xunit`, `Bobcat.Generators`); the import above was run with the `bobcat` tool, `Bobcat.Console` 1.2.0 |
 | Wolverine | 7.0.0-rc.1 (`WolverineFx.Http.Marten`, `WolverineFx.RuntimeCompilation`, `WolverineFx.Bobcat`, `WolverineFx.Bobcat.Http`, `WolverineFx.Bobcat.EventModel`) |
-| JasperFx.Events | 3.17.0, pinned because rc.1 floats JasperFx at 3.16.0 and the imported definitions declare field shapes |
+| JasperFx.Events | 3.18.0, pinned because rc.1 floats JasperFx at 3.16.0 and the imported definitions declare field shapes (JasperFx 3.17.0 or later) |
 | Marten | 10.0.0-rc.3, through `WolverineFx.Http.Marten` |
 
 `write-specs --acts board` is on Wolverine `main` (JasperFx/wolverine#6004) and not yet in rc.1; the
