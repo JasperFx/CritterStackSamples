@@ -12,7 +12,10 @@ public class CatalogTests : IAsyncLifetime
 
     public async Task InitializeAsync()
     {
-        _host = await AlbaHost.For<Program>();
+        // Any type in the Catalog assembly marks the entry point. On net10.0 the generated `Program`
+        // class of every referenced web project is visible here, so the bare name is ambiguous
+        // between Catalog and Basket (CS0433).
+        _host = await AlbaHost.For<Product>();
         var store = _host.Services.GetRequiredService<IDocumentStore>();
         await store.Advanced.Clean.DeleteAllDocumentsAsync();
     }
