@@ -29,7 +29,6 @@ public record TransferFailed(Guid TransferId, string Reason);
 public class Transfer : CompensatingSaga, IRevisioned
 {
     public Guid Id { get; set; }
-    public int Version { get; set; }
 
     public string FromAccount { get; set; } = "";
     public string ToAccount { get; set; } = "";

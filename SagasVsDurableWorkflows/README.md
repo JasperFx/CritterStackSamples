@@ -38,24 +38,9 @@ export ConnectionStrings__Marten="Host=localhost;Port=5433;Database=saga_eval;Us
 Marten creates its schema (`saga_workflows`) on the first run.
 
 **Wolverine packages.** Saga compensation (`CompensatingSaga`, `Compensate`, `RemoteFailure<T>`, `[TerminalFailure]`,
-durable faults) is in [wolverine PR #5659](https://github.com/JasperFx/wolverine/pull/5659) and not on nuget.org yet.
-`nuget.config` reads `WolverineFx*` packages from `../../local-packs/wolverine-eval` (that is, `~/code/local-packs/wolverine-eval`
-next to this repository). These were packed from wolverine commit
-`5e696ddc544daffaf8e99564e70d15fb511d12ed` (branch `gh-5554-5556-specs`) as version `7.0.0-local.1`:
-
-```bash
-git -C ~/code/wolverine worktree add --detach ~/code/wolverine-eval-packs 5e696ddc5
-cd ~/code/wolverine-eval-packs
-for p in src/Wolverine/Wolverine.csproj src/Wolverine.Analyzers/Wolverine.Analyzers.csproj \
-         src/Wolverine.RuntimeCompilation/Wolverine.RuntimeCompilation.csproj \
-         src/Persistence/Wolverine.RDBMS/Wolverine.RDBMS.csproj src/Persistence/Wolverine.Postgresql/Wolverine.Postgresql.csproj \
-         src/Persistence/Wolverine.Marten/Wolverine.Marten.csproj src/Http/Wolverine.Http/Wolverine.Http.csproj \
-         src/Http/Wolverine.Http.Marten/Wolverine.Http.Marten.csproj; do
-  dotnet pack $p -c Release -p:Version=7.0.0-local.1 -o ~/code/local-packs/wolverine-eval
-done
-```
-
-Once #5659 ships, change `WolverineVersion` in `SagaWorkflows.csproj` and delete `nuget.config`.
+durable faults) shipped in WolverineFx `7.0.0-rc.1`, which is what `WolverineVersion` in `SagaWorkflows.csproj` pins.
+Everything comes from nuget.org; the earlier `nuget.config` that read a local pack is gone.
+<!-- JEREMY: this paragraph replaced the local-pack instructions when the sample moved to rc.1; check the wording. -->
 
 **Tests.**
 
