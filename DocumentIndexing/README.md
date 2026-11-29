@@ -13,8 +13,8 @@ Blog post: [Indexing JSON Documents in Marten and Polecat](https://jasperfx.net/
 
 | Project | What it is |
 |---|---|
-| `MartenIndexing/` | Marten 9.61 against PostgreSQL 17. Computed, nested, multi-property, unique and partial indexes, a duplicated field, GIN indexes over the document and over one child collection, and a GiST full text index |
-| `PolecatIndexing/` | Polecat 5.50 against SQL Server 2025. Computed column indexes: single, nested, multi-property, unique, covering (`INCLUDE`) and descending |
+| `MartenIndexing/` | Marten 10.0.0-rc.3 against PostgreSQL 17. Computed, nested, multi-property, unique and partial indexes, a duplicated field, GIN indexes over the document and over one child collection, and a GiST full text index |
+| `PolecatIndexing/` | Polecat 6.0.0-rc.3 against SQL Server 2025. Computed column indexes: single, nested, multi-property, unique, covering (`INCLUDE`) and descending |
 
 Each project has the same three stages in `Program.cs`:
 
