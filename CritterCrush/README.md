@@ -72,8 +72,13 @@ and the removal of `services.MartenDaemonModeIsSolo()` from `TestSupport.cs`, wh
 the store's projection coordinator with one nothing in the suite drives, so no daemon ran and every
 read-model wait timed out. The application's `AddAsyncDaemon(DaemonMode.Solo)` is what the specs want.
 
-<!-- JEREMY: the two items above look like upstream defects (write-specs' Alba pin; MartenDaemonModeIsSolo on
-     Marten 10 under a Bobcat suite). I have not opened issues for them. -->
+<!-- JEREMY: both are filed upstream, with the root cause and this sample as the reproduction:
+     the Alba pin is JasperFx/wolverine#6023; the fixture's MartenDaemonModeIsSolo() is JasperFx/wolverine#6024
+     (the template) and JasperFx/marten#6200 (the helper itself swaps in an ExplicitProjectionCoordinator that
+     nothing starts). Two more came out of the same run: the re-import's `slice-aggregate-differs` false positive
+     for a chapter default written as `model.ForAggregate<T>().IdentifiedBy<TId>()` is JasperFx/bobcat#865
+     (JasperFx/wolverine#6025 points at it), and `ThenReadModel<T>(id, ...)` having no load path for a
+     strong-typed id, which is why the queue specs use `ThenSingleReadModel`, is JasperFx/wolverine#6026. -->
 
 ## Decisions worth reading before the code
 
