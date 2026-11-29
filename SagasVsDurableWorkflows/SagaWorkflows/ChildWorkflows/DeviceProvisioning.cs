@@ -19,7 +19,6 @@ public record DownloadTimedOut(Guid DeviceProvisioningId) : TimeoutMessage(1.Hou
 public class DeviceProvisioning : CompensatingSaga, IRevisioned
 {
     public Guid Id { get; set; }
-    public int Version { get; set; }
 
     public Guid RolloutId { get; set; }
     public string DeviceId { get; set; } = "";

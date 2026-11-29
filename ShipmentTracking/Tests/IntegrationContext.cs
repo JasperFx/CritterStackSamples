@@ -82,11 +82,13 @@ public class AppFixture : IAsyncLifetime
                 // sleeps 45 seconds on purpose — that duration is the entire reason
                 // label-generation is a Durable listener — and a test may not sleep.
                 services.AddSingleton<ICarrierLabelClient, InstantCarrierLabelClient>();
-            }),
-            ConfigurationOverride.Create(new Dictionary<string, string?>
+            }))
+            // Alba 9 removed ConfigurationOverride; overrides go on the awaitable builder and
+            // take precedence over the application's own configuration files.
+            .WithConfiguration(new Dictionary<string, string?>
             {
                 ["ConnectionStrings:Shipments"] = TestingConnectionString
-            }));
+            });
     }
 
     public async Task DisposeAsync()

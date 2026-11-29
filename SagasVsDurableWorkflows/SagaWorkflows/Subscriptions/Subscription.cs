@@ -40,7 +40,6 @@ public enum EmailKind
 public class Subscription : Saga, IRevisioned
 {
     public Guid Id { get; set; }
-    public int Version { get; set; }
 
     public string CustomerId { get; set; } = "";
     public TimeSpan BillingPeriod { get; set; }

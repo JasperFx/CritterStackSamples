@@ -19,8 +19,8 @@ public class Backup : Saga, IRevisioned
     public Guid Id { get; set; }
 
     // Every reply for this backup lands on the same document. IRevisioned turns a lost update into a
-    // ConcurrencyException, which Program.cs retries
-    public int Version { get; set; }
+    // ConcurrencyException, which Program.cs retries. Saga.Version is the revision (Wolverine 7 refuses
+    // a saga that declares its own), so nothing more is needed here.
 
     // What a workflow tool keeps as a list of pending tasks. Removing a path as its reply arrives also makes a
     // duplicate reply harmless

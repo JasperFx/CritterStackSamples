@@ -19,7 +19,6 @@ public record RolloutCompleted(Guid RolloutId, string[] Provisioned, string[] Fa
 public class DeviceRollout : Saga, IRevisioned
 {
     public Guid Id { get; set; }
-    public int Version { get; set; }
 
     public List<string> Pending { get; set; } = [];
     public List<string> Provisioned { get; set; } = [];

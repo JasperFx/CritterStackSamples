@@ -21,7 +21,6 @@ public class ExportWatch : Saga, IRevisioned
     public static readonly TimeSpan LongestWait = 10.Minutes();
 
     public Guid Id { get; set; }
-    public int Version { get; set; }
 
     public string JobId { get; set; } = "";
     public int MaxPolls { get; set; }

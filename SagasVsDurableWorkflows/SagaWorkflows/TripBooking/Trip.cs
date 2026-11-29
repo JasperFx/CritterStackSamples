@@ -44,7 +44,6 @@ public enum Booking
 public class Trip : CompensatingSaga, IRevisioned
 {
     public Guid Id { get; set; }
-    public int Version { get; set; }
 
     public string CustomerId { get; set; } = "";
     public CarRequest Car { get; set; } = null!;
