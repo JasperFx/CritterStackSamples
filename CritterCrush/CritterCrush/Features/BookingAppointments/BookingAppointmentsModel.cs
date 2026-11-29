@@ -144,8 +144,9 @@ public class BookingAppointmentsModel : EventModelDefinition
         model.Shape<RecordAppointmentNoShow>()
             .Field("Id").OfType<AppointmentId>().Identity();
 
+        // Both views are keyed by what they fold across, not by an appointment: the queue by shelter, the page by owner.
         model.Shape<AppointmentsQueue>()
-            .Field("Id").OfType<AppointmentId>().Identity();
+            .Field("Id").OfType<Guid>().Identity();
 
         model.Shape<MyAppointments>()
             .Field("Id").OfType<Guid>().Identity();

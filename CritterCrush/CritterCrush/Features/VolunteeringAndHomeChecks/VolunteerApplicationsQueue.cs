@@ -1,21 +1,45 @@
-// Imported from an event model by `bobcat import-event-model`.
+// Imported from an event model by `bobcat import-event-model`, then filled in by hand.
 //
-// A stub has only the fields the model names, typed from what it declares or from its
-// example values, plus an Id where the model names no identity. Add the rest as the
-// behaviour takes shape. Nothing regenerates this file, so your edits are safe.
+// The records and the handler skeleton are the generator's; the fields, the guards and the bodies
+// are the implementation. Nothing regenerates this file.
 
 using System;
+using JasperFx.Events;
+using Wolverine.Http;
+using Wolverine.Persistence;
 
 namespace CritterCrush.VolunteeringAndHomeChecks;
 
 /// <summary>
-/// the read model of VolunteerApplicationsQueue.
+/// the read model of VolunteerApplicationsQueue: one row per application, folded from that application's own
+/// stream, so it is a single-stream snapshot keyed by the stream's identity (Snapshot&lt;T&gt; in Program.cs).
 /// </summary>
-public record VolunteerApplicationsQueue(VolunteerApplicationId Id, VolunteerApplicationId VolunteerApplicationId, Guid ApplicantOwnerId, string AreasOfInterest, string Status)
+public class VolunteerApplicationsQueue
 {
-    public static VolunteerApplicationsQueue Create(VolunteerApplicationSubmitted e)
+    public VolunteerApplicationId Id { get; set; }
+    public VolunteerApplicationId VolunteerApplicationId { get; set; }
+    public Guid ApplicantOwnerId { get; set; }
+    public string AreasOfInterest { get; set; } = string.Empty;
+    public string Status { get; set; } = string.Empty;
+
+    public static VolunteerApplicationsQueue Create(IEvent<VolunteerApplicationSubmitted> e) => new()
     {
-        // TODO: build the view from VolunteerApplicationSubmitted, the first event it sees
-        throw new NotImplementedException("TODO: VolunteerApplicationsQueue from VolunteerApplicationSubmitted");
-    }
+        Id = new VolunteerApplicationId(e.StreamId),
+        VolunteerApplicationId = new VolunteerApplicationId(e.StreamId),
+        ApplicantOwnerId = e.Data.ApplicantOwnerId,
+        AreasOfInterest = e.Data.AreasOfInterest,
+        Status = nameof(VolunteerApplicationStatus.Submitted)
+    };
+
+    public void Apply(VolunteerApplicationReviewed e) => Status = nameof(VolunteerApplicationStatus.Reviewed);
+
+    public void Apply(VolunteerApproved e) => Status = nameof(VolunteerApplicationStatus.Approved);
+
+    public void Apply(VolunteerApplicationRejected e) => Status = nameof(VolunteerApplicationStatus.Rejected);
+}
+
+public static class GetVolunteerApplicationsQueueEndpoint
+{
+    [WolverineGet("/api/volunteer-applications-queue/{id}")]
+    public static VolunteerApplicationsQueue Get([Entity(Required = true)] VolunteerApplicationsQueue row) => row;
 }

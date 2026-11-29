@@ -1,8 +1,7 @@
-// Imported from an event model by `bobcat import-event-model`.
+// Imported from an event model by `bobcat import-event-model`, then filled in by hand.
 //
-// A stub has only the fields the model names, typed from what it declares or from its
-// example values, plus an Id where the model names no identity. Add the rest as the
-// behaviour takes shape. Nothing regenerates this file, so your edits are safe.
+// The records and the handler skeleton are the generator's; the fields, the guards and the bodies
+// are the implementation. Nothing regenerates this file.
 
 using System;
 using Microsoft.AspNetCore.Mvc;
@@ -18,28 +17,28 @@ namespace CritterCrush.BookingAppointments;
 public record ConfirmAppointment(AppointmentId Id);
 
 /// <summary>
-/// emitted by ConfirmAppointment.
+/// emitted by ConfirmAppointment: the counterparty accepted the proposed time. consumed by AppointmentsQueue, MyAppointments.
 /// </summary>
-public record AppointmentConfirmed;
+public record AppointmentConfirmed(Guid OwnerId, Guid ShelterId, DateTimeOffset ConfirmedAt) : IOwnerEvent, IShelterEvent;
 
-// Scaffolded by `wolverine scaffold` from the declared Event Model slice 'ConfirmAppointment'.
-// It is yours now: the scaffold never writes to this class again.
+/// <summary>
+/// The endpoint IS the handler: one transaction, honest status codes. Validate refuses with a 400 and the
+/// reason; a missing appointment is Wolverine's own 404, before Validate runs.
+/// </summary>
 public static class ConfirmAppointmentEndpoint
 {
-    public static ProblemDetails Validate(ConfirmAppointment command, Appointment appointment)
-    {
-        // TODO: the guards your specifications describe. Return a ProblemDetails to refuse the request.
-        return WolverineContinue.NoProblems;
-    }
+    /// <summary>Only a proposal can be confirmed; every other state has its own reason why not.</summary>
+    public static ProblemDetails Validate(Appointment appointment)
+        => appointment.Status switch
+        {
+            AppointmentStatus.Proposed => WolverineContinue.NoProblems,
+            AppointmentStatus.Cancelled => new ProblemDetails { Detail = "This appointment was cancelled", Status = 400 },
+            AppointmentStatus.Confirmed => new ProblemDetails { Detail = "This appointment is already confirmed", Status = 400 },
+            _ => new ProblemDetails { Detail = "This appointment is already closed", Status = 400 }
+        };
 
     [WolverinePost("/api/confirm-appointment")]
     [EmptyResponse]
-    public static AppointmentConfirmed? Post(ConfirmAppointment command, [WriteModel] Appointment appointment)
-    {
-        // Fill this in and delete the throw -- the shape is:
-        //     return new AppointmentConfirmed(...);   // or null when there is nothing to record
-        // If the stream may not exist yet, make the parameter Appointment?
-        // -- [WriteModel] then does not require it
-        throw new NotImplementedException("TODO: ConfirmAppointment");
-    }
+    public static AppointmentConfirmed Post(ConfirmAppointment command, [WriteModel] Appointment appointment)
+        => new(appointment.OwnerId, appointment.ShelterId, DateTimeOffset.UtcNow);
 }

@@ -1,8 +1,7 @@
-// Imported from an event model by `bobcat import-event-model`.
+// Imported from an event model by `bobcat import-event-model`, then filled in by hand.
 //
-// A stub has only the fields the model names, typed from what it declares or from its
-// example values, plus an Id where the model names no identity. Add the rest as the
-// behaviour takes shape. Nothing regenerates this file, so your edits are safe.
+// The records and the handler skeleton are the generator's; the fields, the guards and the bodies
+// are the implementation. Nothing regenerates this file.
 
 using CritterCrush;
 using System;
@@ -12,25 +11,37 @@ using Wolverine.Persistence;
 namespace CritterCrush.BookingAppointments;
 
 /// <summary>
-/// the command of ProposeSurrenderIntakeAppointment.
+/// Inbound integration contract: SurrenderRequestReviewed arrives from the SurrenderingYourDogFullIntake
+/// chapter, which this model does not build, so this is the boundary's own copy of its shape. Version it
+/// rather than edit it.
 /// </summary>
-public record ProposeSurrenderIntakeAppointment;
+public record SurrenderRequestReviewed(Guid SurrenderRequestId, Guid OwnerId, Guid ShelterId, DateTimeOffset ProposedFor);
 
 /// <summary>
-/// emitted by ProposeSurrenderIntakeAppointment.
-/// consumed by AppointmentsQueue.
+/// the command of ProposeSurrenderIntakeAppointment. SurrenderRequestId becomes the appointment's stream.
 /// </summary>
-public record SurrenderIntakeAppointmentProposed;
+public record ProposeSurrenderIntakeAppointment(Guid SurrenderRequestId, Guid OwnerId, Guid ShelterId, DateTimeOffset ProposedFor);
 
-// Scaffolded by `wolverine scaffold` from the declared Event Model slice 'ProposeSurrenderIntakeAppointment'.
-// It is yours now: the scaffold never writes to this class again.
+/// <summary>
+/// emitted by ProposeSurrenderIntakeAppointment: an intake was proposed and awaits the owner's confirmation.
+/// consumed by AppointmentsQueue, MyAppointments.
+/// </summary>
+public record SurrenderIntakeAppointmentProposed(Guid OwnerId, Guid ShelterId, Guid SourceId, DateTimeOffset ScheduledFor)
+    : IOwnerEvent, IShelterEvent;
+
+/// <summary>
+/// Automation slice: the trigger event comes in from another chapter and the command goes out; the command's
+/// handler starts the Appointment stream. The appointment's stream id IS the id of the thing that asked for
+/// it, so a redelivered trigger collides on StartStream instead of quietly booking a second visit. It is
+/// safe to reuse that id only because it belongs to no other aggregate in this model: Marten's stream id
+/// space is global across aggregate types.
+/// </summary>
 public static class ProposeSurrenderIntakeAppointmentHandler
 {
+    public static ProposeSurrenderIntakeAppointment Handle(SurrenderRequestReviewed reviewed)
+        => new(reviewed.SurrenderRequestId, reviewed.OwnerId, reviewed.ShelterId, reviewed.ProposedFor);
+
     public static StartStream Handle(ProposeSurrenderIntakeAppointment command)
-    {
-        // Fill this in and delete the throw -- the shape is:
-        //     var id = new AppointmentId(Guid.CreateVersion7());
-        //     return Storage.StartStream<Appointment>(id.Value, new SurrenderIntakeAppointmentProposed(...));
-        throw new NotImplementedException("TODO: ProposeSurrenderIntakeAppointment");
-    }
+        => Storage.StartStream<Appointment>(command.SurrenderRequestId, new SurrenderIntakeAppointmentProposed(
+            command.OwnerId, command.ShelterId, command.SurrenderRequestId, command.ProposedFor));
 }

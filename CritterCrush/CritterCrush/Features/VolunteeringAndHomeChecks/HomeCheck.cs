@@ -1,12 +1,20 @@
-// Imported from an event model by `bobcat import-event-model`.
+// Imported from an event model by `bobcat import-event-model`, then filled in by hand.
 //
-// A stub has only the fields the model names, typed from what it declares or from its
-// example values, plus an Id where the model names no identity. Add the rest as the
-// behaviour takes shape. Nothing regenerates this file, so your edits are safe.
+// The records and the handler skeleton are the generator's; the fields, the guards and the bodies
+// are the implementation. Nothing regenerates this file.
 
 using System;
+using Wolverine.Http;
+using Wolverine.Persistence;
 
 namespace CritterCrush.VolunteeringAndHomeChecks;
+
+public enum HomeCheckStatus
+{
+    Requested,
+    Accepted,
+    Reported
+}
 
 /// <summary>
 /// the stream started by RequestHomeCheck.
@@ -15,19 +23,33 @@ namespace CritterCrush.VolunteeringAndHomeChecks;
 public class HomeCheck
 {
     public HomeCheckId Id { get; set; }
+    public Guid ApplicationId { get; set; }
+    public Guid OwnerId { get; set; }
+    public Guid ShelterId { get; set; }
+    public VolunteerApplicationId? VolunteerApplicationId { get; set; }
+    public Guid? AssignmentId { get; set; }
+    public HomeCheckStatus Status { get; set; }
 
     public void Apply(HomeCheckRequested e)
     {
-        // TODO: fold HomeCheckRequested into the aggregate
+        ApplicationId = e.ApplicationId;
+        OwnerId = e.OwnerId;
+        ShelterId = e.ShelterId;
+        Status = HomeCheckStatus.Requested;
     }
 
     public void Apply(HomeCheckAssignmentAccepted e)
     {
-        // TODO: fold HomeCheckAssignmentAccepted into the aggregate
+        VolunteerApplicationId = e.VolunteerApplicationId;
+        AssignmentId = e.AssignmentId;
+        Status = HomeCheckStatus.Accepted;
     }
 
-    public void Apply(HomeCheckReportSubmitted e)
-    {
-        // TODO: fold HomeCheckReportSubmitted into the aggregate
-    }
+    public void Apply(HomeCheckReportSubmitted e) => Status = HomeCheckStatus.Reported;
+}
+
+public static class GetHomeCheckEndpoint
+{
+    [WolverineGet("/api/home-checks/{id}")]
+    public static HomeCheck Get([Entity(Required = true)] HomeCheck homeCheck) => homeCheck;
 }

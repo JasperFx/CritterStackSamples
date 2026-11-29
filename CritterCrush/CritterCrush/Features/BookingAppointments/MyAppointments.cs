@@ -1,57 +1,78 @@
-// Imported from an event model by `bobcat import-event-model`.
+// Imported from an event model by `bobcat import-event-model`, then filled in by hand.
 //
-// A stub has only the fields the model names, typed from what it declares or from its
-// example values, plus an Id where the model names no identity. Add the rest as the
-// behaviour takes shape. Nothing regenerates this file, so your edits are safe.
+// The records and the handler skeleton are the generator's; the fields, the guards and the bodies
+// are the implementation. Nothing regenerates this file.
 
 using System;
+using JasperFx.Events;
+using Marten.Events.Projections;
+using Wolverine.Http;
+using Wolverine.Persistence;
 
 namespace CritterCrush.BookingAppointments;
 
-/// <summary>
-/// the read model of MyAppointments.
-/// </summary>
-public record MyAppointments(Guid Id)
+/// <summary>Every appointment event carries the owner it concerns, so the owner's page can route by it.</summary>
+public interface IOwnerEvent
 {
-    public static MyAppointments Create(HomeCheckAppointmentProposed e)
+    Guid OwnerId { get; }
+}
+
+/// <summary>
+/// the read model of MyAppointments: one document per owner, folded from every appointment stream they have.
+/// </summary>
+public class MyAppointments
+{
+    public Guid Id { get; set; }
+    public Guid OwnerId { get; set; }
+    public int AwaitingConfirmation { get; set; }
+    public int Confirmed { get; set; }
+    public int Closed { get; set; }
+}
+
+/// <summary>Multi-stream and async, for the same reasons as <see cref="AppointmentsQueueProjection"/>.</summary>
+public class MyAppointmentsProjection : MultiStreamProjection<MyAppointments, Guid>
+{
+    public MyAppointmentsProjection()
     {
-        // TODO: build the view from HomeCheckAppointmentProposed, the first event it sees
-        throw new NotImplementedException("TODO: MyAppointments from HomeCheckAppointmentProposed");
+        Identity<IOwnerEvent>(x => x.OwnerId);
     }
 
-    public static MyAppointments Create(FosterHandoverAppointmentProposed e)
+    public override MyAppointments Evolve(MyAppointments? snapshot, Guid id, IEvent e)
     {
-        // TODO: build the view from FosterHandoverAppointmentProposed, the first event it sees
-        throw new NotImplementedException("TODO: MyAppointments from FosterHandoverAppointmentProposed");
-    }
+        snapshot ??= new MyAppointments { Id = id, OwnerId = id };
 
-    public static MyAppointments Create(SurrenderIntakeAppointmentProposed e)
-    {
-        // TODO: build the view from SurrenderIntakeAppointmentProposed, the first event it sees
-        throw new NotImplementedException("TODO: MyAppointments from SurrenderIntakeAppointmentProposed");
-    }
+        switch (e.Data)
+        {
+            case HomeCheckAppointmentProposed:
+            case FosterHandoverAppointmentProposed:
+            case SurrenderIntakeAppointmentProposed:
+                snapshot.AwaitingConfirmation++;
+                break;
 
-    public MyAppointments Apply(AppointmentConfirmed e)
-    {
-        // TODO: fold AppointmentConfirmed into the view, as a copy: this with { ... }
-        return this;
-    }
+            case AppointmentConfirmed:
+                snapshot.AwaitingConfirmation--;
+                snapshot.Confirmed++;
+                break;
 
-    public MyAppointments Apply(AppointmentCompleted e)
-    {
-        // TODO: fold AppointmentCompleted into the view, as a copy: this with { ... }
-        return this;
-    }
+            case AppointmentCompleted:
+            case AppointmentNoShowRecorded:
+                snapshot.Confirmed--;
+                snapshot.Closed++;
+                break;
 
-    public MyAppointments Apply(AppointmentCancelled e)
-    {
-        // TODO: fold AppointmentCancelled into the view, as a copy: this with { ... }
-        return this;
-    }
+            case AppointmentCancelled cancelled:
+                if (cancelled.WasConfirmed) snapshot.Confirmed--;
+                else snapshot.AwaitingConfirmation--;
+                snapshot.Closed++;
+                break;
+        }
 
-    public MyAppointments Apply(AppointmentNoShowRecorded e)
-    {
-        // TODO: fold AppointmentNoShowRecorded into the view, as a copy: this with { ... }
-        return this;
+        return snapshot;
     }
+}
+
+public static class GetMyAppointmentsEndpoint
+{
+    [WolverineGet("/api/my-appointments/{id}")]
+    public static MyAppointments Get([Entity(Required = true)] MyAppointments myAppointments) => myAppointments;
 }

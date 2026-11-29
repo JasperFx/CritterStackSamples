@@ -1,8 +1,7 @@
-// Imported from an event model by `bobcat import-event-model`.
+// Imported from an event model by `bobcat import-event-model`, then filled in by hand.
 //
-// A stub has only the fields the model names, typed from what it declares or from its
-// example values, plus an Id where the model names no identity. Add the rest as the
-// behaviour takes shape. Nothing regenerates this file, so your edits are safe.
+// The records and the handler skeleton are the generator's; the fields, the guards and the bodies
+// are the implementation. Nothing regenerates this file.
 
 using System;
 using Microsoft.AspNetCore.Mvc;
@@ -18,28 +17,22 @@ namespace CritterCrush.BookingAppointments;
 public record CompleteAppointment(AppointmentId Id);
 
 /// <summary>
-/// emitted by CompleteAppointment.
+/// emitted by CompleteAppointment: the visit happened. consumed by AppointmentsQueue, MyAppointments.
 /// </summary>
-public record AppointmentCompleted;
+public record AppointmentCompleted(Guid OwnerId, Guid ShelterId, DateTimeOffset CompletedAt) : IOwnerEvent, IShelterEvent;
 
-// Scaffolded by `wolverine scaffold` from the declared Event Model slice 'CompleteAppointment'.
-// It is yours now: the scaffold never writes to this class again.
+/// <summary>
+/// The endpoint IS the handler: one transaction, honest status codes. Validate refuses with a 400 and the
+/// reason; a missing appointment is Wolverine's own 404, before Validate runs.
+/// </summary>
 public static class CompleteAppointmentEndpoint
 {
-    public static ProblemDetails Validate(CompleteAppointment command, Appointment appointment)
-    {
-        // TODO: the guards your specifications describe. Return a ProblemDetails to refuse the request.
-        return WolverineContinue.NoProblems;
-    }
+    /// <summary>A visit that happened was a visit somebody agreed to.</summary>
+    public static ProblemDetails Validate(Appointment appointment)
+        => appointment.Status == AppointmentStatus.Confirmed ? WolverineContinue.NoProblems : new ProblemDetails { Detail = "This appointment has not been confirmed", Status = 400 };
 
     [WolverinePost("/api/complete-appointment")]
     [EmptyResponse]
-    public static AppointmentCompleted? Post(CompleteAppointment command, [WriteModel] Appointment appointment)
-    {
-        // Fill this in and delete the throw -- the shape is:
-        //     return new AppointmentCompleted(...);   // or null when there is nothing to record
-        // If the stream may not exist yet, make the parameter Appointment?
-        // -- [WriteModel] then does not require it
-        throw new NotImplementedException("TODO: CompleteAppointment");
-    }
+    public static AppointmentCompleted Post(CompleteAppointment command, [WriteModel] Appointment appointment)
+        => new(appointment.OwnerId, appointment.ShelterId, DateTimeOffset.UtcNow);
 }

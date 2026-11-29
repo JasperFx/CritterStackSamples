@@ -1,12 +1,19 @@
-// Imported from an event model by `bobcat import-event-model`.
+// Imported from an event model by `bobcat import-event-model`, then filled in by hand.
 //
-// A stub has only the fields the model names, typed from what it declares or from its
-// example values, plus an Id where the model names no identity. Add the rest as the
-// behaviour takes shape. Nothing regenerates this file, so your edits are safe.
+// The records and the handler skeleton are the generator's; the fields, the guards and the bodies
+// are the implementation. Nothing regenerates this file.
 
 using System;
 
 namespace CritterCrush.VolunteeringAndHomeChecks;
+
+public enum VolunteerApplicationStatus
+{
+    Submitted,
+    Reviewed,
+    Approved,
+    Rejected
+}
 
 /// <summary>
 /// the stream started by ApplyToVolunteer.
@@ -15,24 +22,23 @@ namespace CritterCrush.VolunteeringAndHomeChecks;
 public class VolunteerApplication
 {
     public VolunteerApplicationId Id { get; set; }
+    public Guid ApplicantOwnerId { get; set; }
+    public string AreasOfInterest { get; set; } = string.Empty;
+    public VolunteerApplicationStatus Status { get; set; }
+
+    /// <summary>The two terminal states. Both guards that say "already been decided" mean this.</summary>
+    public bool IsDecided => Status is VolunteerApplicationStatus.Approved or VolunteerApplicationStatus.Rejected;
 
     public void Apply(VolunteerApplicationSubmitted e)
     {
-        // TODO: fold VolunteerApplicationSubmitted into the aggregate
+        ApplicantOwnerId = e.ApplicantOwnerId;
+        AreasOfInterest = e.AreasOfInterest;
+        Status = VolunteerApplicationStatus.Submitted;
     }
 
-    public void Apply(VolunteerApproved e)
-    {
-        // TODO: fold VolunteerApproved into the aggregate
-    }
+    public void Apply(VolunteerApproved e) => Status = VolunteerApplicationStatus.Approved;
 
-    public void Apply(VolunteerApplicationRejected e)
-    {
-        // TODO: fold VolunteerApplicationRejected into the aggregate
-    }
+    public void Apply(VolunteerApplicationRejected e) => Status = VolunteerApplicationStatus.Rejected;
 
-    public void Apply(VolunteerApplicationReviewed e)
-    {
-        // TODO: fold VolunteerApplicationReviewed into the aggregate
-    }
+    public void Apply(VolunteerApplicationReviewed e) => Status = VolunteerApplicationStatus.Reviewed;
 }

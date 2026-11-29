@@ -1,12 +1,10 @@
-// Imported from an event model by `bobcat import-event-model`.
+// Imported from an event model by `bobcat import-event-model`, then filled in by hand.
 //
-// A stub has only the fields the model names, typed from what it declares or from its
-// example values, plus an Id where the model names no identity. Add the rest as the
-// behaviour takes shape. Nothing regenerates this file, so your edits are safe.
+// The records and the handler skeleton are the generator's; the fields, the guards and the bodies
+// are the implementation. Nothing regenerates this file.
 
 using System;
 using CritterCrush;
-using Microsoft.AspNetCore.Mvc;
 using Wolverine;
 using Wolverine.Http;
 using Wolverine.Persistence;
@@ -14,31 +12,25 @@ using Wolverine.Persistence;
 namespace CritterCrush.VolunteeringAndHomeChecks;
 
 /// <summary>
-/// the command of RequestHomeCheck.
+/// the command of RequestHomeCheck: an admin asks for a home check on an adoption application.
 /// </summary>
-public record RequestHomeCheck(Guid ApplicationId);
+public record RequestHomeCheck(Guid ApplicationId, Guid OwnerId, Guid ShelterId);
 
 /// <summary>
-/// emitted by RequestHomeCheck.
+/// emitted by RequestHomeCheck: a home check is needed and awaits a volunteer.
 /// </summary>
-public record HomeCheckRequested;
+public record HomeCheckRequested(Guid ApplicationId, Guid OwnerId, Guid ShelterId);
 
-// Scaffolded by `wolverine scaffold` from the declared Event Model slice 'RequestHomeCheck'.
-// It is yours now: the scaffold never writes to this class again.
+/// <summary>The home check gets its own identity, minted here, and the response says where to read it.</summary>
 public static class RequestHomeCheckEndpoint
 {
-    public static ProblemDetails Validate(RequestHomeCheck command)
-    {
-        // TODO: the guards your specifications describe. Return a ProblemDetails to refuse the request.
-        return WolverineContinue.NoProblems;
-    }
-
     [WolverinePost("/api/request-home-check")]
     public static (CreationResponse<HomeCheckId>, StartStream) Post(RequestHomeCheck command)
     {
-        // Fill this in and delete the throw -- the shape is:
-        //     var id = new HomeCheckId(Guid.CreateVersion7());
-        //     return (new CreationResponse<HomeCheckId>($"/api/home-check/{id.Value}", id), Storage.StartStream<HomeCheck>(id.Value, new HomeCheckRequested(...)));
-        throw new NotImplementedException("TODO: RequestHomeCheck");
+        var id = new HomeCheckId(Guid.CreateVersion7());
+        return (
+            new CreationResponse<HomeCheckId>($"/api/home-checks/{id.Value}", id),
+            Storage.StartStream<HomeCheck>(id.Value,
+                new HomeCheckRequested(command.ApplicationId, command.OwnerId, command.ShelterId)));
     }
 }

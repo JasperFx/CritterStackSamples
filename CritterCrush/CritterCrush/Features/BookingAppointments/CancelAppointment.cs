@@ -1,8 +1,7 @@
-// Imported from an event model by `bobcat import-event-model`.
+// Imported from an event model by `bobcat import-event-model`, then filled in by hand.
 //
-// A stub has only the fields the model names, typed from what it declares or from its
-// example values, plus an Id where the model names no identity. Add the rest as the
-// behaviour takes shape. Nothing regenerates this file, so your edits are safe.
+// The records and the handler skeleton are the generator's; the fields, the guards and the bodies
+// are the implementation. Nothing regenerates this file.
 
 using System;
 using Microsoft.AspNetCore.Mvc;
@@ -15,31 +14,25 @@ namespace CritterCrush.BookingAppointments;
 /// <summary>
 /// the command of CancelAppointment.
 /// </summary>
-public record CancelAppointment(AppointmentId Id);
+public record CancelAppointment(AppointmentId Id, string Reason);
 
 /// <summary>
-/// emitted by CancelAppointment.
+/// emitted by CancelAppointment: the appointment will not happen. WasConfirmed rides along because the counting views cannot otherwise know which bucket it was in, and the aggregate is the only place that knows. consumed by AppointmentsQueue, MyAppointments.
 /// </summary>
-public record AppointmentCancelled;
+public record AppointmentCancelled(Guid OwnerId, Guid ShelterId, bool WasConfirmed, string Reason) : IOwnerEvent, IShelterEvent;
 
-// Scaffolded by `wolverine scaffold` from the declared Event Model slice 'CancelAppointment'.
-// It is yours now: the scaffold never writes to this class again.
+/// <summary>
+/// The endpoint IS the handler: one transaction, honest status codes. Validate refuses with a 400 and the
+/// reason; a missing appointment is Wolverine's own 404, before Validate runs.
+/// </summary>
 public static class CancelAppointmentEndpoint
 {
-    public static ProblemDetails Validate(CancelAppointment command, Appointment appointment)
-    {
-        // TODO: the guards your specifications describe. Return a ProblemDetails to refuse the request.
-        return WolverineContinue.NoProblems;
-    }
+    /// <summary>An appointment that is still going to happen is the only one worth cancelling.</summary>
+    public static ProblemDetails Validate(Appointment appointment)
+        => appointment.IsClosed ? new ProblemDetails { Detail = "This appointment is already closed", Status = 400 } : WolverineContinue.NoProblems;
 
     [WolverinePost("/api/cancel-appointment")]
     [EmptyResponse]
-    public static AppointmentCancelled? Post(CancelAppointment command, [WriteModel] Appointment appointment)
-    {
-        // Fill this in and delete the throw -- the shape is:
-        //     return new AppointmentCancelled(...);   // or null when there is nothing to record
-        // If the stream may not exist yet, make the parameter Appointment?
-        // -- [WriteModel] then does not require it
-        throw new NotImplementedException("TODO: CancelAppointment");
-    }
+    public static AppointmentCancelled Post(CancelAppointment command, [WriteModel] Appointment appointment)
+        => new(appointment.OwnerId, appointment.ShelterId, appointment.Status == AppointmentStatus.Confirmed, command.Reason);
 }

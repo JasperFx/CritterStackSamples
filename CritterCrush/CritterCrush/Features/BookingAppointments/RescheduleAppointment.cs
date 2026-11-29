@@ -1,8 +1,7 @@
-// Imported from an event model by `bobcat import-event-model`.
+// Imported from an event model by `bobcat import-event-model`, then filled in by hand.
 //
-// A stub has only the fields the model names, typed from what it declares or from its
-// example values, plus an Id where the model names no identity. Add the rest as the
-// behaviour takes shape. Nothing regenerates this file, so your edits are safe.
+// The records and the handler skeleton are the generator's; the fields, the guards and the bodies
+// are the implementation. Nothing regenerates this file.
 
 using System;
 using Microsoft.AspNetCore.Mvc;
@@ -13,33 +12,37 @@ using Wolverine.Persistence.EventSourcing;
 namespace CritterCrush.BookingAppointments;
 
 /// <summary>
-/// the command of RescheduleAppointment.
+/// the command of RescheduleAppointment: the shelter moves the appointment to the time that was asked for.
 /// </summary>
-public record RescheduleAppointment(AppointmentId Id);
+public record RescheduleAppointment(AppointmentId Id, DateTimeOffset ScheduledFor);
 
 /// <summary>
 /// emitted by RescheduleAppointment.
 /// </summary>
-public record AppointmentRescheduled;
+public record AppointmentRescheduled(Guid OwnerId, Guid ShelterId, DateTimeOffset ScheduledFor) : IOwnerEvent, IShelterEvent;
 
-// Scaffolded by `wolverine scaffold` from the declared Event Model slice 'RescheduleAppointment'.
-// It is yours now: the scaffold never writes to this class again.
+/// <summary>
+/// The endpoint IS the handler: one transaction, honest status codes. Validate refuses with a 400 and the
+/// reason; a missing appointment is Wolverine's own 404, before Validate runs.
+/// </summary>
 public static class RescheduleAppointmentEndpoint
 {
-    public static ProblemDetails Validate(RescheduleAppointment command, Appointment appointment)
+    /// <summary>
+    /// The board draws Reschedule only downstream of Request Reschedule, so a move nobody asked for is refused.
+    /// Whether the shelter may move an appointment unilaterally is the board's open question, not this code's
+    /// to settle.
+    /// </summary>
+    public static ProblemDetails Validate(Appointment appointment)
     {
-        // TODO: the guards your specifications describe. Return a ProblemDetails to refuse the request.
-        return WolverineContinue.NoProblems;
+        if (appointment.IsClosed) return new ProblemDetails { Detail = "This appointment is already closed", Status = 400 };
+
+        return appointment.RescheduleRequested
+            ? WolverineContinue.NoProblems
+            : new ProblemDetails { Detail = "Nobody asked to move this appointment", Status = 400 };
     }
 
     [WolverinePost("/api/reschedule-appointment")]
     [EmptyResponse]
-    public static AppointmentRescheduled? Post(RescheduleAppointment command, [WriteModel] Appointment appointment)
-    {
-        // Fill this in and delete the throw -- the shape is:
-        //     return new AppointmentRescheduled(...);   // or null when there is nothing to record
-        // If the stream may not exist yet, make the parameter Appointment?
-        // -- [WriteModel] then does not require it
-        throw new NotImplementedException("TODO: RescheduleAppointment");
-    }
+    public static AppointmentRescheduled Post(RescheduleAppointment command, [WriteModel] Appointment appointment)
+        => new(appointment.OwnerId, appointment.ShelterId, command.ScheduledFor);
 }

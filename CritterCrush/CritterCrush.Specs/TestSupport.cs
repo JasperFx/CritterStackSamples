@@ -25,8 +25,11 @@ public class AppFixture : IAsyncLifetime
             services.DisableAllExternalWolverineTransports();
             services.RunWolverineInSoloMode();
 
-            // Marten's async daemon, in solo mode so projections run in this process
-            services.MartenDaemonModeIsSolo();
+            // Hand edit to the generated file: the generator wrote `services.MartenDaemonModeIsSolo();` here. On
+            // Marten 10 that swaps the store's IProjectionCoordinator for the ExplicitProjectionCoordinator, which
+            // nothing in this suite drives, so no daemon ever ran and every read-model wait timed out with "no
+            // recorded projection, subscription, or even high water mark activity". The application already runs
+            // its daemon with AddAsyncDaemon(DaemonMode.Solo), which is what the specs want.
 
             // Under xUnit v3 the test project is the entry assembly, which Wolverine would otherwise
             // adopt as the application assembly, and then find no handlers or endpoints in

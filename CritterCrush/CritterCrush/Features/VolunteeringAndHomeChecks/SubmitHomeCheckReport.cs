@@ -1,8 +1,7 @@
-// Imported from an event model by `bobcat import-event-model`.
+// Imported from an event model by `bobcat import-event-model`, then filled in by hand.
 //
-// A stub has only the fields the model names, typed from what it declares or from its
-// example values, plus an Id where the model names no identity. Add the rest as the
-// behaviour takes shape. Nothing regenerates this file, so your edits are safe.
+// The records and the handler skeleton are the generator's; the fields, the guards and the bodies
+// are the implementation. Nothing regenerates this file.
 
 using System;
 using Microsoft.AspNetCore.Mvc;
@@ -18,28 +17,24 @@ namespace CritterCrush.VolunteeringAndHomeChecks;
 public record SubmitHomeCheckReport(HomeCheckId Id, string Outcome, string Notes);
 
 /// <summary>
-/// emitted by SubmitHomeCheckReport.
+/// emitted by SubmitHomeCheckReport: the volunteer visited and wrote it up.
 /// </summary>
-public record HomeCheckReportSubmitted;
+public record HomeCheckReportSubmitted(string Outcome, string Notes);
 
-// Scaffolded by `wolverine scaffold` from the declared Event Model slice 'SubmitHomeCheckReport'.
-// It is yours now: the scaffold never writes to this class again.
+/// <summary>
+/// The endpoint IS the handler: one transaction, honest status codes. Validate refuses with a 400 and the
+/// reason; a missing appointment is Wolverine's own 404, before Validate runs.
+/// </summary>
 public static class SubmitHomeCheckReportEndpoint
 {
-    public static ProblemDetails Validate(SubmitHomeCheckReport command, HomeCheck homeCheck)
-    {
-        // TODO: the guards your specifications describe. Return a ProblemDetails to refuse the request.
-        return WolverineContinue.NoProblems;
-    }
+    /// <summary>A report comes from the volunteer who took the visit.</summary>
+    public static ProblemDetails Validate(HomeCheck homeCheck)
+        => homeCheck.Status == HomeCheckStatus.Accepted
+            ? WolverineContinue.NoProblems
+            : new ProblemDetails { Detail = "Nobody has accepted this home check", Status = 400 };
 
     [WolverinePost("/api/submit-home-check-report")]
     [EmptyResponse]
-    public static HomeCheckReportSubmitted? Post(SubmitHomeCheckReport command, [WriteModel] HomeCheck homeCheck)
-    {
-        // Fill this in and delete the throw -- the shape is:
-        //     return new HomeCheckReportSubmitted(...);   // or null when there is nothing to record
-        // If the stream may not exist yet, make the parameter HomeCheck?
-        // -- [WriteModel] then does not require it
-        throw new NotImplementedException("TODO: SubmitHomeCheckReport");
-    }
+    public static HomeCheckReportSubmitted Post(SubmitHomeCheckReport command, [WriteModel] HomeCheck homeCheck)
+        => new(command.Outcome, command.Notes);
 }

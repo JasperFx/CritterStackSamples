@@ -1,8 +1,7 @@
-// Imported from an event model by `bobcat import-event-model`.
+// Imported from an event model by `bobcat import-event-model`, then filled in by hand.
 //
-// A stub has only the fields the model names, typed from what it declares or from its
-// example values, plus an Id where the model names no identity. Add the rest as the
-// behaviour takes shape. Nothing regenerates this file, so your edits are safe.
+// The records and the handler skeleton are the generator's; the fields, the guards and the bodies
+// are the implementation. Nothing regenerates this file.
 
 using System;
 using Microsoft.AspNetCore.Mvc;
@@ -13,33 +12,27 @@ using Wolverine.Persistence.EventSourcing;
 namespace CritterCrush.BookingAppointments;
 
 /// <summary>
-/// the command of RequestReschedule.
+/// the command of RequestReschedule: the counterparty asks for a different time.
 /// </summary>
-public record RequestReschedule(AppointmentId Id);
+public record RequestReschedule(AppointmentId Id, DateTimeOffset RequestedFor, string Reason);
 
 /// <summary>
 /// emitted by RequestReschedule.
 /// </summary>
-public record AppointmentRescheduleRequested;
+public record AppointmentRescheduleRequested(Guid OwnerId, Guid ShelterId, DateTimeOffset RequestedFor, string Reason) : IOwnerEvent, IShelterEvent;
 
-// Scaffolded by `wolverine scaffold` from the declared Event Model slice 'RequestReschedule'.
-// It is yours now: the scaffold never writes to this class again.
+/// <summary>
+/// The endpoint IS the handler: one transaction, honest status codes. Validate refuses with a 400 and the
+/// reason; a missing appointment is Wolverine's own 404, before Validate runs.
+/// </summary>
 public static class RequestRescheduleEndpoint
 {
-    public static ProblemDetails Validate(RequestReschedule command, Appointment appointment)
-    {
-        // TODO: the guards your specifications describe. Return a ProblemDetails to refuse the request.
-        return WolverineContinue.NoProblems;
-    }
+    /// <summary>Only an appointment that is still going to happen can be moved.</summary>
+    public static ProblemDetails Validate(Appointment appointment)
+        => appointment.IsClosed ? new ProblemDetails { Detail = "This appointment is already closed", Status = 400 } : WolverineContinue.NoProblems;
 
     [WolverinePost("/api/request-reschedule")]
     [EmptyResponse]
-    public static AppointmentRescheduleRequested? Post(RequestReschedule command, [WriteModel] Appointment appointment)
-    {
-        // Fill this in and delete the throw -- the shape is:
-        //     return new AppointmentRescheduleRequested(...);   // or null when there is nothing to record
-        // If the stream may not exist yet, make the parameter Appointment?
-        // -- [WriteModel] then does not require it
-        throw new NotImplementedException("TODO: RequestReschedule");
-    }
+    public static AppointmentRescheduleRequested Post(RequestReschedule command, [WriteModel] Appointment appointment)
+        => new(appointment.OwnerId, appointment.ShelterId, command.RequestedFor, command.Reason);
 }

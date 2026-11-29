@@ -1,8 +1,7 @@
-// Imported from an event model by `bobcat import-event-model`.
+// Imported from an event model by `bobcat import-event-model`, then filled in by hand.
 //
-// A stub has only the fields the model names, typed from what it declares or from its
-// example values, plus an Id where the model names no identity. Add the rest as the
-// behaviour takes shape. Nothing regenerates this file, so your edits are safe.
+// The records and the handler skeleton are the generator's; the fields, the guards and the bodies
+// are the implementation. Nothing regenerates this file.
 
 using CritterCrush;
 using System;
@@ -12,25 +11,36 @@ using Wolverine.Persistence;
 namespace CritterCrush.BookingAppointments;
 
 /// <summary>
-/// the command of ProposeFosterHandoverAppointment.
+/// Inbound integration contract: DogPlacedInFoster arrives from the FosteringADog chapter, which this model
+/// does not build, so this is the boundary's own copy of its shape. Version it rather than edit it.
 /// </summary>
-public record ProposeFosterHandoverAppointment;
+public record DogPlacedInFoster(Guid FosterApplicationId, Guid OwnerId, Guid ShelterId, DateTimeOffset ProposedFor);
 
 /// <summary>
-/// emitted by ProposeFosterHandoverAppointment.
-/// consumed by AppointmentsQueue.
+/// the command of ProposeFosterHandoverAppointment. FosterApplicationId becomes the appointment's stream.
 /// </summary>
-public record FosterHandoverAppointmentProposed;
+public record ProposeFosterHandoverAppointment(Guid FosterApplicationId, Guid OwnerId, Guid ShelterId, DateTimeOffset ProposedFor);
 
-// Scaffolded by `wolverine scaffold` from the declared Event Model slice 'ProposeFosterHandoverAppointment'.
-// It is yours now: the scaffold never writes to this class again.
+/// <summary>
+/// emitted by ProposeFosterHandoverAppointment: a handover was proposed and awaits the foster carer's confirmation.
+/// consumed by AppointmentsQueue, MyAppointments.
+/// </summary>
+public record FosterHandoverAppointmentProposed(Guid OwnerId, Guid ShelterId, Guid SourceId, DateTimeOffset ScheduledFor)
+    : IOwnerEvent, IShelterEvent;
+
+/// <summary>
+/// Automation slice: the trigger event comes in from another chapter and the command goes out; the command's
+/// handler starts the Appointment stream. The appointment's stream id IS the id of the thing that asked for
+/// it, so a redelivered trigger collides on StartStream instead of quietly booking a second visit. It is
+/// safe to reuse that id only because it belongs to no other aggregate in this model: Marten's stream id
+/// space is global across aggregate types.
+/// </summary>
 public static class ProposeFosterHandoverAppointmentHandler
 {
+    public static ProposeFosterHandoverAppointment Handle(DogPlacedInFoster placed)
+        => new(placed.FosterApplicationId, placed.OwnerId, placed.ShelterId, placed.ProposedFor);
+
     public static StartStream Handle(ProposeFosterHandoverAppointment command)
-    {
-        // Fill this in and delete the throw -- the shape is:
-        //     var id = new AppointmentId(Guid.CreateVersion7());
-        //     return Storage.StartStream<Appointment>(id.Value, new FosterHandoverAppointmentProposed(...));
-        throw new NotImplementedException("TODO: ProposeFosterHandoverAppointment");
-    }
+        => Storage.StartStream<Appointment>(command.FosterApplicationId, new FosterHandoverAppointmentProposed(
+            command.OwnerId, command.ShelterId, command.FosterApplicationId, command.ProposedFor));
 }
