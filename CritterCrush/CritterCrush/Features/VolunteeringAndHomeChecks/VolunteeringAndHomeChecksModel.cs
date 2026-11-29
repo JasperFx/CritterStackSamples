@@ -32,6 +32,10 @@ public class VolunteeringAndHomeChecksModel : EventModelDefinition
         // From chapter 'VolunteeringAndHomeChecks', actor 'Admin'.
         model.View<VolunteerApplicationsQueue>()
             .On<VolunteerApplicationSubmitted>()
+            // The board shows the queue once, after the submission; the row also follows the decision.
+            .On<VolunteerApplicationReviewed>()
+            .On<VolunteerApproved>()
+            .On<VolunteerApplicationRejected>()
             .LinksToSpecification("VolunteerApplicationsQueue/volunteer applications queue");
 
         // From chapter 'VolunteeringAndHomeChecks', actor 'Admin'.
