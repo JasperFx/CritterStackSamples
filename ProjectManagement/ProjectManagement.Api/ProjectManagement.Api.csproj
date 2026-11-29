@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
 
     <PropertyGroup>
-        <TargetFramework>net9.0</TargetFramework>
+        <TargetFramework>net10.0</TargetFramework>
         <Nullable>enable</Nullable>
         <ImplicitUsings>enable</ImplicitUsings>
     </PropertyGroup>
@@ -10,8 +10,8 @@
         <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="9.0.0"/>
         <!-- Wolverine 6 moved Roslyn runtime compilation out of core into this package;
              the Dynamic TypeLoadMode used in dev/test needs it to compile handlers. -->
-        <PackageReference Include="WolverineFx.RuntimeCompilation" Version="6.30.0" />
-        <PackageReference Include="WolverineFx.Http.Marten" Version="6.30.0" />
+        <PackageReference Include="WolverineFx.RuntimeCompilation" Version="7.0.0-rc.1" />
+        <PackageReference Include="WolverineFx.Http.Marten" Version="7.0.0-rc.1" />
     </ItemGroup>
 
 </Project>
