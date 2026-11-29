@@ -24,27 +24,25 @@ namespace Internal.Generated.WolverineHandlers
             _wolverineRuntime = wolverineRuntime;
         }
 
-
-
         public override async System.Threading.Tasks.Task Handle(Microsoft.AspNetCore.Http.HttpContext httpContext)
         {
             var messageContext = new Wolverine.Runtime.MessageContext(_wolverineRuntime);
+            Wolverine.Http.Runtime.UserNameMiddleware.Apply(httpContext, messageContext);
+            Wolverine.Http.Runtime.RequestIdMiddleware.Apply(httpContext, messageContext);
             // Building the Marten session
             await using var documentSession = _outboxedSessionFactory.OpenSession(messageContext);
-            System.Diagnostics.Activity.Current?.SetTag("handler.type", "CqrsMinimalApi.StudentEndpoints");
+            Wolverine.Http.HttpHandler.RequestActivity(httpContext)?.SetTag("handler.type", "CqrsMinimalApi.StudentEndpoints").SetTag("http.route", "/student/get-by-name").SetTag("http.request.method", "GET");
             var name = httpContext.Request.Query["name"];
             
             // The actual HTTP request handler execution
             var student_response = await CqrsMinimalApi.StudentEndpoints.GetByName(name, ((Marten.IQuerySession)documentSession), httpContext.RequestAborted).ConfigureAwait(false);
 
             // Writing the response body to JSON because this was the first 'return variable' in the method signature
-            await WriteJsonAsync(httpContext, student_response);
+            await WriteJsonAsync(httpContext, student_response, 404);
         }
-
     }
 
     // END: GET_student_get_by_name
     
     
 }
-
