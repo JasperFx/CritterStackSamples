@@ -7,10 +7,14 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Bobcat.EventModel" Version="0.27.3" />
-    <PackageReference Include="Marten" Version="9.36.0" />
-    <PackageReference Include="WolverineFx.Http.Marten" Version="6.38.0" />
-    <PackageReference Include="WolverineFx.RuntimeCompilation" Version="6.38.0" />
+    <PackageReference Include="WolverineFx.Http.Marten" Version="7.0.0-rc.1" />
+    <!-- Wolverine 7.0.0-rc.1 floats JasperFx at 3.16.0; the imported definitions declare field shapes
+         (model.Shape<T>(), jasperfx#1299), which is JasperFx 3.17.0. -->
+    <PackageReference Include="JasperFx.Events" Version="3.17.0" />
+    <PackageReference Include="WolverineFx.RuntimeCompilation" Version="7.0.0-rc.1" />
+    <!-- Carries `write-specs`, the command that writes the Bobcat specs from the board (and `scaffold` runs
+         through the same RunJasperFxCommands). -->
+    <PackageReference Include="WolverineFx.Bobcat.EventModel" Version="7.0.0-rc.1" />
   </ItemGroup>
 
 </Project>
