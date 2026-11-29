@@ -1,0 +1,90 @@
+// Imported from an event model by `bobcat import-event-model --strong-typed-ids`.
+//
+// One identity type per aggregate, wrapping the identity its stream would otherwise have.
+// Nothing regenerates this file, so your edits are safe.
+
+#nullable enable
+
+using System;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+namespace CritterCrush;
+
+/// <summary>The identity of VolunteerApplication, and of everything that addresses its stream.</summary>
+[JsonConverter(typeof(VolunteerApplicationId.Converter))]
+public readonly record struct VolunteerApplicationId(Guid Value) : IParsable<VolunteerApplicationId>
+{
+    public override string ToString() => Value.ToString();
+
+    public static VolunteerApplicationId Parse(string s, IFormatProvider? provider) => new(Guid.Parse(s));
+
+    public static bool TryParse(string? s, IFormatProvider? provider, out VolunteerApplicationId result)
+    {
+        var parsed = Guid.TryParse(s, out var value);
+        result = new VolunteerApplicationId(value);
+        return parsed;
+    }
+
+    /// <summary>So the wire carries the value, not an object wrapping it.</summary>
+    public sealed class Converter : JsonConverter<VolunteerApplicationId>
+    {
+        public override VolunteerApplicationId Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+            => new(reader.GetGuid());
+
+        public override void Write(Utf8JsonWriter writer, VolunteerApplicationId value, JsonSerializerOptions options)
+            => writer.WriteStringValue(value.Value);
+    }
+}
+
+/// <summary>The identity of HomeCheck, and of everything that addresses its stream.</summary>
+[JsonConverter(typeof(HomeCheckId.Converter))]
+public readonly record struct HomeCheckId(Guid Value) : IParsable<HomeCheckId>
+{
+    public override string ToString() => Value.ToString();
+
+    public static HomeCheckId Parse(string s, IFormatProvider? provider) => new(Guid.Parse(s));
+
+    public static bool TryParse(string? s, IFormatProvider? provider, out HomeCheckId result)
+    {
+        var parsed = Guid.TryParse(s, out var value);
+        result = new HomeCheckId(value);
+        return parsed;
+    }
+
+    /// <summary>So the wire carries the value, not an object wrapping it.</summary>
+    public sealed class Converter : JsonConverter<HomeCheckId>
+    {
+        public override HomeCheckId Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+            => new(reader.GetGuid());
+
+        public override void Write(Utf8JsonWriter writer, HomeCheckId value, JsonSerializerOptions options)
+            => writer.WriteStringValue(value.Value);
+    }
+}
+
+/// <summary>The identity of Appointment, and of everything that addresses its stream.</summary>
+[JsonConverter(typeof(AppointmentId.Converter))]
+public readonly record struct AppointmentId(Guid Value) : IParsable<AppointmentId>
+{
+    public override string ToString() => Value.ToString();
+
+    public static AppointmentId Parse(string s, IFormatProvider? provider) => new(Guid.Parse(s));
+
+    public static bool TryParse(string? s, IFormatProvider? provider, out AppointmentId result)
+    {
+        var parsed = Guid.TryParse(s, out var value);
+        result = new AppointmentId(value);
+        return parsed;
+    }
+
+    /// <summary>So the wire carries the value, not an object wrapping it.</summary>
+    public sealed class Converter : JsonConverter<AppointmentId>
+    {
+        public override AppointmentId Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+            => new(reader.GetGuid());
+
+        public override void Write(Utf8JsonWriter writer, AppointmentId value, JsonSerializerOptions options)
+            => writer.WriteStringValue(value.Value);
+    }
+}

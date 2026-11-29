@@ -1,0 +1,2453 @@
+# K9Crush Event Model — v3, extends v2 with a wider adoption-lifecycle scope
+#
+# Source: NOT a board export. v1 (K9CRUSH.emlang.yaml) was the original
+# board export; v2 (K9CRUSH.emlang.v2.yaml) reverse-engineered the model
+# from the real implementation as it stood at the time. v3 (this file) =
+# v2 verbatim, PLUS a scope extension: four chapters modeling the fuller
+# adoption-organization lifecycle that surrounds a shelter's own listings -
+# an owner surrendering a dog into care, a dog spending time in foster
+# care before being listed as available, and volunteers (including a
+# dedicated home-check role feeding into application review). Two existing
+# v2 chapters (TheWouldBeAdopter, ShelterManagingListings) are also
+# enriched in place to connect to this wider scope (a fuller adoption
+# intake questionnaire, and an explicit listing status that now has
+# somewhere to come from other than "just added"). Donation/sponsorship-
+# style flows are deliberately excluded from this pass. As of 2026-07-22,
+# SurrenderingYourDog and FosteringADog are real and built (see their own
+# chapter comments); VolunteeringAndHomeChecks remains a scope proposal,
+# not yet built.
+#
+# Purpose: re-import onto an eventmodelers board to plan the next phase of
+# work.
+#
+# What changed vs v2, chapter by chapter:
+#   - 15 chapters below are REWRITTEN to match the real implementation
+#     (unchanged from v2 - see that file's own header for the v1->v2 diff).
+#   - 20 chapters are byte-identical to v1/v2, in their original positions -
+#     nothing has been built for them yet, so there is nothing to correct.
+#   - 3 chapters are NEW as of v2 (no v1 equivalent) - real, built slices
+#     that never had a home on the original board.
+#   - 3 chapters are NEW as of v3 (no v1 or v2 equivalent), appended in
+#     their own marked section at the very end: SurrenderingYourDog and
+#     FosteringADog ([BUILT] as of 2026-07-22), VolunteeringAndHomeChecks
+#     ([PLANNED], not yet built - it cross-references ShelterReviewsApplication
+#     - a completed home check can gate approval - via a `# v3 ENRICHMENT:`
+#     note on that existing chapter, rather than duplicating its steps).
+#   - 2 v2 chapters (TheWouldBeAdopter, ShelterManagingListings) are
+#     ENRICHED in place - marked with their own `# v3 ENRICHMENT:` comment
+#     at the point of change, distinct from v2's own `# DEVIATION:` comments
+#     (which describe reality vs v1, not new v3 scope).
+#
+# Every deliberate deviation from v1's original narrative is called out
+# with a `# DEVIATION:` comment at the point it occurs, so a board reviewer
+# can see at a glance where and why reality diverged from the original
+# design, rather than having to diff two large files. v3-only scope
+# additions use `# v3 ENRICHMENT:` or `# v3 NEW:` instead, to keep "what's
+# real" and "what's newly proposed" visually distinct at a glance.
+#
+# Chapter status key (each chapter is marked in its own leading comment,
+# immediately above the slice key):
+#   [BUILT]      - fully implemented and covered by automated tests
+#   [PARTIAL]    - some of the chapter's steps are implemented, the rest
+#                  deliberately deferred (reasons given inline)
+#   [PLANNED]    - v3 scope extension, not built at all yet
+#
+# Element type mapping, ordering rules, and swimlane-prefix conventions are
+# unchanged from v1 - see that file's header for the full explanation.
+#
+# ============================================================================
+# SCOPE NOTE (2026-07-23) - product direction pivot, nothing below rewritten yet
+# ============================================================================
+# User decided to descope the whole product away from its original "dog
+# dating app" framing, toward a shelter/rescue/foster/adoption operations
+# tool plus the administration of a non-profit/charity running it. Decision
+# made after reviewing several real shelter/rescue charity websites (Dogs
+# Trust Ireland, MADRA, RSPCA, ISPCA/NSPCA, Mission K9 Rescue) - none of
+# them have a swipe/matching mechanic, user-to-user chat, a social
+# activity feed, meetup/place reviews, or a vendor marketplace; all of
+# them have adopt/foster/surrender/volunteer/sponsor/donate as the real
+# core, plus training/advice content and (for larger ones) multi-centre
+# management.
+#
+# Modules/chapters this cuts - DONE, both in the codebase (Discovery, Chat,
+# Places, Moderation deleted 2026-07-24, see module-boundaries memory) and
+# in this file (chapters removed 2026-07-31, matching the eventmodelers
+# board which never carried them past this decision either):
+#   - Discovery/Matching (the swipe mechanic itself) - was SwipingAndMatching,
+#     TheWindowShopper, and the swipe/match half of ManagingSavedDogsSpots
+#   - Chat - was MessagingDirectGroup, ChatMatchTriggeredMessaging
+#   - Places (dog-park/cafe reviews, meetups) - was ClaimABusinessListing,
+#     LeaveAReviewRestaurantOrDogPark, TheSocialDogWalker, RSVPingDirectly,
+#     TheEventBrowser, and the "Spots" half of ManagingSavedDogsSpots
+#   - Moderation - was ModeratingFlaggedContentUserReports - nothing left to
+#     moderate once the above social/UGC surfaces are gone
+#   - Community (social feed/follow) - was ActivityFeed, FollowAProfile,
+#     ArrangeAPlaydate
+#   - Providers (vendor marketplace) - was DogServiceProviderApplication,
+#     ContactADogServiceProvider, ReviewingServiceProviderApplications
+#   - Shop - was ShopVendorApplication, TheGiftShopper (every reference
+#     site outsources this to an external platform rather than building
+#     it in-house)
+#
+# Profiles (was AddDogProfile, also removed) merged into ShelterAdoption -
+# a dog's photo/breed/bio lives on DogListing now, no separate "dating
+# profile" concept needed once there's nothing to swipe on.
+#
+# NOT cut despite living under a similarly-named old persona/tag:
+# TheCuriousNewDogOwner and TheSkepticalParent are kept for now (generic
+# guest-marketing-funnel chapters, no single cut module owns their content)
+# though both are visibly stale against the real rebuilt Home.razor
+# (welcome message + Adopt/Foster/Volunteer/Surrender cards) - worth a
+# deliberate look, not silently deleted as part of this pass. TheUrgentSearch
+# is also kept - despite its old board tag, its content (Lost Dog Listing,
+# Sighting Report, Notify Dog Owner) is real Lost & Found scope, not cut.
+#
+# Kept as-is: Identity, ShelterAdoption, Notifications, Media, Admin.
+# Kept on the roadmap, not yet built: Content (training/advice - every
+# reference site has this), Lost & Found (validated by MADRA/ISPCA).
+# Scheduling (not yet built) is repurposed away from its original unclear
+# scope toward internal shelter ops - volunteer shift rosters, home-check
+# appointments, foster handovers.
+#
+# New module, not yet modeled anywhere in this file: Donations/
+# Sponsorship (one-time/recurring donations, legacy giving, and
+# "sponsor this dog" ongoing support) - validated as a major feature on
+# every non-profit reference site, previously out of scope entirely (see
+# this file's own header: "Donation/sponsorship-style flows are
+# deliberately excluded from this pass").
+#
+# See memory (module-boundaries, project-descope-direction) for the full
+# reasoning trail.
+# ============================================================================
+
+slices:
+  TheCuriousNewDogOwner:
+    steps:
+    - t: Guest/Homepage
+    - c: Guest/View Homepage
+    - e: Guest/Homepage Viewed
+    - t: Guest/Content Hub
+    - c: Guest/View Content Hub
+    - e: Guest/Content Hub Viewed
+    - t: Guest/Reviews
+    - c: Guest/View Reviews
+    - e: Guest/Reviews Viewed
+    - t: Guest/Full Benefits
+    - c: Guest/View Full Benefits
+    - e: Guest/Full Benefits Viewed
+    - t: Guest/Sign-Up Incentive
+    - c: Guest/Show Sign-Up Incentive
+    - e: Guest/Sign-Up Incentive Shown
+      props:
+        incentiveMessage: Save your favorite spots and get alerts
+    - t: Member/Sign Up
+    - c: Member/Initiate Sign-Up
+    - e: Member/Sign-Up Initiated
+    - c: Member/Send Confirmation Email
+    - e: Member/Confirmation Email Sent
+    - t: Member/Confirm Profile
+    - c: Member/Confirm Profile
+    - e: Member/Profile Confirmed
+    tests:
+      HomepageViewed:
+        when:
+        - c: Guest/View Homepage
+        then:
+        - e: Guest/Homepage Viewed
+      ContentHubViewed:
+        given:
+        - e: Guest/Homepage Viewed
+        when:
+        - c: Guest/View Content Hub
+        then:
+        - e: Guest/Content Hub Viewed
+      ReviewsViewed:
+        given:
+        - e: Guest/Content Hub Viewed
+        when:
+        - c: Guest/View Reviews
+        then:
+        - e: Guest/Reviews Viewed
+      FullBenefitsViewed:
+        given:
+        - e: Guest/Reviews Viewed
+        when:
+        - c: Guest/View Full Benefits
+        then:
+        - e: Guest/Full Benefits Viewed
+      SignUpIncentiveShown:
+        given:
+        - e: Guest/Full Benefits Viewed
+        when:
+        - c: Guest/Show Sign-Up Incentive
+        then:
+        - e: Guest/Sign-Up Incentive Shown
+      SignUpInitiated:
+        given:
+        - e: Guest/Sign-Up Incentive Shown
+        when:
+        - c: Member/Initiate Sign-Up
+        then:
+        - e: Member/Sign-Up Initiated
+      ConfirmationEmailSent:
+        given:
+        - e: Member/Sign-Up Initiated
+        when:
+        - c: Member/Send Confirmation Email
+        then:
+        - e: Member/Confirmation Email Sent
+      ProfileConfirmed:
+        given:
+        - e: Member/Confirmation Email Sent
+        when:
+        - c: Member/Confirm Profile
+        then:
+        - e: Member/Profile Confirmed
+  # [PARTIAL] ShelterAdoption module. Browse/Detail are direct state-view
+  # queries (GetAdoptionListingsHandler/GetDogListingDetailsHandler, no
+  # per-shelter filter - every DogListing across every active shelter),
+  # not separate command+event pairs, same consolidation as everywhere
+  # else. shelterName is deliberately NOT in the real response -
+  # ShelterAccount.BusinessDetails is one free-text field
+  # ("Sunny Paws Rescue, EIN 12-3456789"), not a clean display name;
+  # fabricating one would be worse than just returning ShelterAccountId.
+  # DEVIATION: v1's "Gate Application Start" (with a draftApplicationId
+  # bridging prop) does not exist anywhere, real or external - dropped.
+  # The real draft flow (see ResumingADraftApplication) is unconditional:
+  # StartDraftApplicationHandler just creates a Draft, no gate.
+  # DEVIATION: the sign-up bridge is external (Supabase, ADR-005) - see
+  # TheWindowShopper's identical note, not repeated in full here.
+  # DEVIATION: "Auto-Reject Application"/"Notify Applicant Of
+  # Auto-Rejection" don't exist under those names - the real mechanism is
+  # ShelterManagingListings' CancelApplicationsForRemovedListing automation
+  # (DogListingRemovedV1 -> ApplicationCancelledV1 -> Notifications),
+  # triggered by the SHELTER removing a listing, not by a "no longer
+  # available" check at submission time. Dropped from here; see that
+  # chapter instead.
+  # v3 ENRICHMENT: "Submit Application" grows a full household/lifestyle
+  # intake questionnaire (props below) - Application.Details today is one
+  # free-text field, real enough to submit *something* but too thin to
+  # actually screen an applicant on. The questionnaire below is answered
+  # once and carried on the Application itself, not the Draft precursor -
+  # ResumingADraftApplication's EditApplicationDetails is still where a
+  # Draft's free-text Details field gets refined before submission; these
+  # structured fields are asked at the point of submission. Feeds
+  # ShelterReviewsApplication's review screen and, per
+  # VolunteeringAndHomeChecks, can trigger a home-check request.
+  TheWouldBeAdopter:
+    steps:
+    - v: Member/Adoption Listings
+      props:
+        dogListingId: dog_71
+        name: Biscuit
+        breed: Beagle mix
+        shelterAccountId: shelter_9f2a
+    - t: Member/Browse Listings
+    - v: Member/Dog Profile
+      props:
+        dogListingId: dog_71
+        name: Biscuit
+        ageInMonths: '24'
+        bio: Friendly, good with kids
+    - t: Member/Dog Details
+    - t: Member/Sign Up
+    - c: Member/Initiate Sign-Up
+    - e: Member/Sign-Up Initiated
+    - c: Member/Send Confirmation Email
+    - e: Member/Confirmation Email Sent
+    - t: Member/Confirm Profile
+    - c: Member/Confirm Profile
+    - e: Member/Profile Confirmed
+    - t: Member/Submit Application
+    - c: Member/Submit Application
+      props:
+        maxOpenApplications: '3'
+        householdSize: '3'
+        homeOwnership: Own | Rent
+        homeType: House | Apartment | Other
+        hasGarden: 'true'
+        gardenSize: Small | Medium | Large
+        gardenEnclosed: 'true'
+        hasChildren: 'false'
+        childrenAgeRange: n/a
+        hasOtherPets: 'false'
+        otherPetsDetails: n/a
+        dailyAloneHours: '4'
+        hasUpcomingExtendedAbsence: 'false'
+        preferredEnergyLevel: Low | Medium | High | NoPreference
+        dailyExerciseCommitment: Two 30-minute walks
+        pastDogOwnershipExperience: 'true'
+        willingToCareForMedicalNeedsDog: 'false'
+        willingToCareForNervousDog: 'true'
+        dataProcessingConsent: 'true'
+    - e: Member/Application Submitted
+      props:
+        wasDuplicate: 'false'
+    - t: Member/Application Limit Reached
+    - e: 'Member/Application Limit Reached'
+      props:
+        maxOpenApplications: '3'
+    - c: Member/Resubmit Same Application
+    - e: Member/Duplicate Submission Ignored
+      props:
+        wasDuplicate: 'true'
+    tests:
+      AdoptionListings:
+        then:
+        - v: Member/Adoption Listings
+      DogProfile:
+        then:
+        - v: Member/Dog Profile
+      SignUpInitiated:
+        when:
+        - c: Member/Initiate Sign-Up
+        then:
+        - e: Member/Sign-Up Initiated
+      ConfirmationEmailSent:
+        given:
+        - e: Member/Sign-Up Initiated
+        when:
+        - c: Member/Send Confirmation Email
+        then:
+        - e: Member/Confirmation Email Sent
+      ProfileConfirmed:
+        given:
+        - e: Member/Confirmation Email Sent
+        when:
+        - c: Member/Confirm Profile
+        then:
+        - e: Member/Profile Confirmed
+      ApplicationSubmitted:
+        given:
+        - e: Member/Profile Confirmed
+        when:
+        - c: Member/Submit Application
+        then:
+        - e: Member/Application Submitted
+      ApplicationLimitReached:
+        given:
+        - e: Member/Profile Confirmed
+        when:
+        - c: Member/Submit Application
+        then:
+        - e: 'Member/Application Limit Reached'
+      DuplicateSubmissionIgnored:
+        given:
+        - e: Member/Application Submitted
+        when:
+        - c: Member/Resubmit Same Application
+        then:
+        - e: Member/Duplicate Submission Ignored
+  # [BUILT] ShelterAdoption module. "Open Application Status Page" is a
+  # direct state-view query (GetApplicationStatusHandler), not a separate
+  # command+event, same consolidation as elsewhere. Ownership-gated
+  # (Forbid if caller isn't the applicant) - not shown in v1 but a real
+  # guard in the handler.
+  # DEVIATION: WithdrawApplicationHandler's guard only blocks
+  # Status==Approved specifically - every OTHER status (including
+  # Pending/UnderReview/ReturnedForAlteration/Rejected/Stale/Closed/
+  # Withdrawn itself) is allowed through, not just "not yet decided"
+  # statuses as v1's status list might imply.
+  CheckingApplicationStatus:
+    steps:
+    - v: Member/Application Status
+      props:
+        status: Pending | UnderReview | ReturnedForAlteration | Approved | Rejected | Withdrawn | Stale | Closed
+    - t: Member/Application Status
+    - t: Member/Withdraw Application
+    - c: Member/Withdraw Application
+    - e: Member/Application Withdrawn
+    - t: Member/Can't Withdraw
+    - e: 'Member/Withdrawal Blocked: Already Approved'
+    tests:
+      ApplicationStatus:
+        then:
+        - v: Member/Application Status
+      ApplicationWithdrawn:
+        when:
+        - c: Member/Withdraw Application
+        then:
+        - e: Member/Application Withdrawn
+      WithdrawalBlockedAlreadyApproved:
+        given:
+        - e: Shelter Staff/Application Approved
+        when:
+        - c: Member/Withdraw Application
+        then:
+        - e: 'Member/Withdrawal Blocked: Already Approved'
+  # [BUILT] ShelterAdoption module (staleness automations use ADR-026
+  # Wolverine scheduled messages, not a real-time scheduler service).
+  # DEVIATION: "Submit Additional Details" is the APPLICANT's action, not
+  # Shelter Staff's, despite the yaml's own swimlane label - it's the
+  # applicant responding to the shelter's request, gated to
+  # ApplicantOwnerId (VerifiedOwner policy), not the Shelter policy. Same
+  # kind of narrative-vs-actual-actor departure already made once for
+  # Identity's sign-up fragment.
+  # DEVIATION: "Send Rejection Reason"/"Send Approval Notification" are
+  # NOT separate commands - RejectApplication/ApproveApplication cascade
+  # ApplicationRejectedV1/ApplicationApprovedV1 directly (an integration
+  # event, not a further in-chapter command), consumed by the
+  # Notifications module's own automations. Dropped from here.
+  # v3 ENRICHMENT: see VolunteeringAndHomeChecks - a home check can be
+  # requested against an UnderReview application (typically once it's
+  # past the initial Review step) and its report becomes something a
+  # reviewer weighs before Approve/Reject, the same way
+  # RequestAdditionalDetails already gates progress on the applicant's
+  # own response. Not modeled as a hard precondition here (unlike, say,
+  # Approve requiring UnderReview) - a shelter can still decide either
+  # way regardless of whether a check was requested; this is left as a
+  # human judgment call, not a system-enforced gate.
+  ShelterReviewsApplication:
+    steps:
+    - v: Shelter Staff/Pending Applications Queue
+      props:
+        applicationId: app_309
+        dogListingId: dog_71
+        applicantOwnerId: owner_44
+        status: Pending
+    - t: Shelter Staff/Applications Queue
+    - t: Shelter Staff/Review Application
+    - c: Shelter Staff/Review Application
+    - e: Shelter Staff/Application Reviewed
+    - t: Shelter Staff/Request Additional Details
+    - c: Shelter Staff/Request Additional Details
+      props:
+        reason: Please provide vet references
+    - e: Shelter Staff/Additional Details Requested
+      props:
+        staleAfterDays: '15'
+    - c: Shelter Staff/Mark Application Stale
+    - e: Shelter Staff/Application Marked Stale
+      props:
+        closesAfterDays: '30'
+    - c: Shelter Staff/Close Stale Application
+    - e: Shelter Staff/Application Closed
+    - t: Member/Submit Additional Details
+    - c: Member/Submit Additional Details
+    - e: Member/Additional Details Submitted
+    - t: Shelter Staff/Reject Application
+    - c: Shelter Staff/Reject Application
+      props:
+        reason: Yard too small for this breed
+    - e: Shelter Staff/Application Rejected
+      props:
+        rejectionReason: Yard too small for this breed
+    - t: Shelter Staff/Approve Application
+    - c: Shelter Staff/Approve Application
+    - e: Shelter Staff/Application Approved
+    tests:
+      PendingApplicationsQueue:
+        then:
+        - v: Shelter Staff/Pending Applications Queue
+      ApplicationReviewed:
+        when:
+        - c: Shelter Staff/Review Application
+        then:
+        - e: Shelter Staff/Application Reviewed
+      AdditionalDetailsRequested:
+        given:
+        - e: Shelter Staff/Application Reviewed
+        when:
+        - c: Shelter Staff/Request Additional Details
+        then:
+        - e: Shelter Staff/Additional Details Requested
+      ApplicationMarkedStale:
+        given:
+        - e: Shelter Staff/Additional Details Requested
+        when:
+        - c: Shelter Staff/Mark Application Stale
+        then:
+        - e: Shelter Staff/Application Marked Stale
+      ApplicationClosed:
+        given:
+        - e: Shelter Staff/Application Marked Stale
+        when:
+        - c: Shelter Staff/Close Stale Application
+        then:
+        - e: Shelter Staff/Application Closed
+      AdditionalDetailsSubmitted:
+        given:
+        - e: Shelter Staff/Additional Details Requested
+        when:
+        - c: Member/Submit Additional Details
+        then:
+        - e: Member/Additional Details Submitted
+      ApplicationRejected:
+        given:
+        - e: Member/Additional Details Submitted
+        when:
+        - c: Shelter Staff/Reject Application
+        then:
+        - e: Shelter Staff/Application Rejected
+      ApplicationApproved:
+        given:
+        - e: Member/Additional Details Submitted
+        when:
+        - c: Shelter Staff/Approve Application
+        then:
+        - e: Shelter Staff/Application Approved
+  # [BUILT] ShelterAdoption module. "View Draft Applications" is a direct
+  # state-view query (GetDraftApplicationsHandler, own-drafts-only, no
+  # separate command+event), same consolidation as elsewhere - it
+  # resolves each draft's dogName via a per-draft DogListing lookup
+  # (N+1, deliberately not optimized - bounded by the 3-draft cap).
+  # DEVIATION: v1 has no "start a draft" step at all, assuming drafts
+  # just exist - the real entry point is StartDraftApplicationHandler
+  # (added here as "Start Draft Application"), called from a dog listing's
+  # detail page, distinct from Resume (reopening an existing one).
+  # DEVIATION: "Check Dog Availability On Resume" is not a separate
+  # command - ResumeDraftApplicationHandler itself checks the DogListing
+  # still exists and either leaves the draft as Draft or transitions it
+  # to ClosedDogNoLongerAvailable, both in the same 200 response.
+  ResumingADraftApplication:
+    steps:
+    - v: Member/Draft Applications
+      props:
+        maxDraftApplications: '3'
+        applicationId: app_412
+        dogName: Nova
+        lastEditedAt: '2026-07-12'
+    - t: Member/Draft Applications
+    - t: Member/Start Draft Application
+    - c: Member/Start Draft Application
+    - e: Member/Draft Application Started
+      props:
+        wasExisting: 'false'
+    - c: Member/Resume Draft Application
+    - e: Member/Draft Application Resumed
+      props:
+        status: Draft
+    - t: Member/Dog No Longer Available
+    - e: 'Member/Draft Application Closed: Dog No Longer Available'
+      props:
+        status: ClosedDogNoLongerAvailable
+    - c: Member/Edit Application Details
+    - e: Member/Application Details Edited
+    - c: Member/Submit Application
+    - e: Member/Application Submitted
+      props:
+        wasDuplicate: 'false'
+    tests:
+      DraftApplications:
+        then:
+        - v: Member/Draft Applications
+      DraftApplicationStarted:
+        when:
+        - c: Member/Start Draft Application
+        then:
+        - e: Member/Draft Application Started
+      DraftApplicationResumed:
+        given:
+        - e: Member/Draft Application Started
+        when:
+        - c: Member/Resume Draft Application
+        then:
+        - e: Member/Draft Application Resumed
+      DraftApplicationClosedDogNoLongerAvailable:
+        given:
+        - e: Member/Draft Application Started
+        when:
+        - c: Member/Resume Draft Application
+        then:
+        - e: 'Member/Draft Application Closed: Dog No Longer Available'
+      ApplicationDetailsEdited:
+        given:
+        - e: Member/Draft Application Started
+        when:
+        - c: Member/Edit Application Details
+        then:
+        - e: Member/Application Details Edited
+      ApplicationSubmitted:
+        given:
+        - e: Member/Application Details Edited
+        when:
+        - c: Member/Submit Application
+        then:
+        - e: Member/Application Submitted
+  # [BUILT] ShelterAdoption module (+Identity's PromoteOwnerToShelterOnAccountCreated
+  # automation, triggered by ShelterAccountCreatedV1 - the only mechanism
+  # by which OwnerRole.Shelter is ever reached).
+  # DEVIATION: Verify/FlagVerificationIssues/Reject/ApproveShelterAccount
+  # are gated by the Admin policy, not the "Shelter Staff" swimlane the
+  # yaml itself uses - these are platform-reviewer actions on someone
+  # else's request, not the requesting shelter's own actions.
+  # ResubmitShelterAccount stays on VerifiedOwner + an explicit ownership
+  # check instead (the requester fixing their own flagged application,
+  # and they aren't Shelter-role yet at this point in the lifecycle
+  # either - that only happens once the account actually activates).
+  # DEVIATION: "Add First Dog Listing" and ShelterManagingListings'
+  # "Add Dog Listing" are the exact same command (AddDogListingHandler) -
+  # the "first vs additional" distinction is narrative framing depending
+  # on whether other listings already exist for that shelter, not
+  # something the command itself branches on.
+  TheShelterRescueOrgSigningUp:
+    steps:
+    - t: Shelter Staff/Request Shelter Account
+    - c: Shelter Staff/Request Shelter Account
+      props:
+        businessDetails: Sunny Paws Rescue, EIN 12-3456789
+        utilityBillDocumentId: doc_9f2a
+    - e: Shelter Staff/Shelter Account Requested
+    - t: Admin/Verification Review
+    - c: Admin/Flag Verification Issues
+      props:
+        reason: Missing 501(c)(3) documentation
+    - e: Admin/Verification Issues Found
+    - t: Shelter Staff/Resubmit Shelter Request
+    - c: Shelter Staff/Resubmit Shelter Account Request
+    - e: Shelter Staff/Shelter Account Request Resubmitted
+    - c: Admin/Verify Shelter
+    - e: Admin/Shelter Reverified
+    - c: Admin/Verify Shelter
+    - e: Admin/Shelter Verified
+    - c: Shelter Staff/Create Shelter Account
+    - e: Shelter Staff/Shelter Account Created
+    - t: Shelter Staff/Add First Dog Listing
+    - c: Shelter Staff/Add Dog Listing
+    - e: Shelter Staff/Dog Listing Added
+    - c: Admin/Approve Shelter Account
+    - e: Admin/Shelter Account Created (Admin Override)
+    - c: Admin/Reject Shelter Application
+      props:
+        reason: Cannot verify legitimacy
+    - e: Admin/Shelter Application Rejected
+    tests:
+      ShelterAccountRequested:
+        when:
+        - c: Shelter Staff/Request Shelter Account
+        then:
+        - e: Shelter Staff/Shelter Account Requested
+      VerificationIssuesFound:
+        given:
+        - e: Shelter Staff/Shelter Account Requested
+        when:
+        - c: Admin/Flag Verification Issues
+        then:
+        - e: Admin/Verification Issues Found
+      ShelterAccountRequestResubmitted:
+        given:
+        - e: Admin/Verification Issues Found
+        when:
+        - c: Shelter Staff/Resubmit Shelter Account Request
+        then:
+        - e: Shelter Staff/Shelter Account Request Resubmitted
+      ShelterReverified:
+        given:
+        - e: Shelter Staff/Shelter Account Request Resubmitted
+        when:
+        - c: Admin/Verify Shelter
+        then:
+        - e: Admin/Shelter Reverified
+      ShelterVerified:
+        given:
+        - e: Shelter Staff/Shelter Account Requested
+        when:
+        - c: Admin/Verify Shelter
+        then:
+        - e: Admin/Shelter Verified
+      ShelterAccountCreatedVerifiedFirstTry:
+        given:
+        - e: Admin/Shelter Verified
+        when:
+        - c: Shelter Staff/Create Shelter Account
+        then:
+        - e: Shelter Staff/Shelter Account Created
+      DogListingAdded:
+        given:
+        - e: Shelter Staff/Shelter Account Created
+        when:
+        - c: Shelter Staff/Add Dog Listing
+        then:
+        - e: Shelter Staff/Dog Listing Added
+      AdminManuallyApprovesAFlaggedShelterApplication:
+        given:
+        - e: Shelter Staff/Shelter Account Requested
+        - e: Admin/Verification Issues Found
+        when:
+        - c: Admin/Approve Shelter Account
+        then:
+        - e: Admin/Shelter Account Created (Admin Override)
+      AdminRejectsAFlaggedShelterApplicationWithAReason:
+        given:
+        - e: Shelter Staff/Shelter Account Requested
+        - e: Admin/Verification Issues Found
+        when:
+        - c: Admin/Reject Shelter Application
+        then:
+        - e: Admin/Shelter Application Rejected
+  # [BUILT] ShelterAdoption module. "View Dog Listings" is a direct
+  # state-view query (GetShelterDogListingsHandler, ownership-gated),
+  # not a separate command+event. "Add Dog Listing" is the exact same
+  # command as TheShelterRescueOrgSigningUp's "Add First Dog Listing" -
+  # see that chapter's note.
+  # DEVIATION: "Cancel Applications For Removed Listing" and "Notify
+  # Applicant Of Listing Change" are same-module AUTOMATIONS (ADR-028 -
+  # they route through the shared k9crush.events exchange like any
+  # cross-module event, there's no separate local-only pub/sub), not
+  # further commands a Shelter Staff member issues - they fire on their
+  # own once Dog Listing Removed/Edited happens. "Notify Applicants Of
+  # Cancellation" is not a separate step either - CancelApplicationsForRemovedListing
+  # cascades ApplicationCancelledV1 directly to Notifications, one per
+  # affected applicant.
+  # v3 ENRICHMENT: real DogListings have no Status field at all today -
+  # "Update Listing Status" is a new manual command for Shelter Staff, but
+  # the status also has automatic sources once FosteringADog exists
+  # (Place/End a foster placement moves a listing to/from InFoster) and
+  # once an application is approved (ShelterReviewsApplication moves it to
+  # Adopted) - those two chapters cascade this same status change rather
+  # than duplicating the transition logic.
+  # v3 ENRICHMENT: "Update Listing Status" cannot set OR change away from
+  # Adopted (guard added 2026-07-22 after an event-modeling checklist pass
+  # flagged this chapter had no defined status transitions at all).
+  # Adopted is a one-way door reachable only via ShelterReviewsApplication's
+  # approval cascade above - never assertable by hand, and not editable
+  # once reached. A "dog returned after adoption" flow, if this product
+  # ever needs one, is a distinct not-yet-modeled chapter, not a side
+  # effect of this manual override.
+  ShelterManagingListings:
+    steps:
+    - v: Shelter Staff/Shelter Dog Listings
+      props:
+        dogListingId: dog_71
+        name: Biscuit
+        breed: Beagle mix
+        ageInMonths: '24'
+        status: Available | NotReadyYet | InFoster | PendingAdoption | Adopted
+    - t: Shelter Staff/Dog Listings
+    - t: Shelter Staff/Edit Listing
+    - c: Shelter Staff/Edit Dog Listing
+      props:
+        significantChange: 'true'
+    - e: Shelter Staff/Dog Listing Edited
+      props:
+        significantChange: 'true'
+    - t: Shelter Staff/Remove Listing
+    - c: Shelter Staff/Remove Dog Listing
+    - e: Shelter Staff/Dog Listing Removed
+    - t: Shelter Staff/Add Listing
+    - c: Shelter Staff/Add Dog Listing
+    - e: Shelter Staff/Dog Listing Added
+      props:
+        status: NotReadyYet
+    - t: Shelter Staff/Update Listing Status
+    - c: Shelter Staff/Update Listing Status
+      props:
+        status: Available | NotReadyYet | InFoster | PendingAdoption
+    - e: Shelter Staff/Listing Status Updated
+    - t: Shelter Staff/Status Change Blocked
+    - c: Shelter Staff/Update Listing Status
+      props:
+        status: Adopted
+    - e: 'Shelter Staff/Listing Status Update Blocked: Adopted Requires Approval'
+    - e: Shelter Staff/Applications Cancelled For Removed Listing
+      props:
+        cascadedTo: Notifications (ApplicationCancelledV1, one per affected applicant)
+    - e: Shelter Staff/Applicant Notified Of Listing Change
+      props:
+        cascadedTo: Notifications (ApplicationListingChangedV1, one per open applicant)
+    tests:
+      ShelterDogListings:
+        then:
+        - v: Shelter Staff/Shelter Dog Listings
+      DogListingEdited:
+        when:
+        - c: Shelter Staff/Edit Dog Listing
+        then:
+        - e: Shelter Staff/Dog Listing Edited
+      DogListingRemoved:
+        when:
+        - c: Shelter Staff/Remove Dog Listing
+        then:
+        - e: Shelter Staff/Dog Listing Removed
+      DogListingAdded:
+        when:
+        - c: Shelter Staff/Add Dog Listing
+        then:
+        - e: Shelter Staff/Dog Listing Added
+      ListingStatusUpdated:
+        given:
+        - e: Shelter Staff/Dog Listing Added
+        when:
+        - c: Shelter Staff/Update Listing Status
+        then:
+        - e: Shelter Staff/Listing Status Updated
+      ListingStatusUpdateBlockedWhenTargetIsAdopted:
+        given:
+        - e: Shelter Staff/Dog Listing Added
+        when:
+        - c: Shelter Staff/Update Listing Status
+        then:
+        - e: 'Shelter Staff/Listing Status Update Blocked: Adopted Requires Approval'
+      ListingStatusUpdateBlockedWhenCurrentlyAdopted:
+        given:
+        - e: Shelter Staff/Dog Listing Added
+        - e: Shelter Staff/Application Approved # cross-reference: ShelterReviewsApplication - the only path to Adopted
+        when:
+        - c: Shelter Staff/Update Listing Status
+        then:
+        - e: 'Shelter Staff/Listing Status Update Blocked: Adopted Requires Approval'
+      ApplicationsCancelledForRemovedListing:
+        given:
+        - e: Shelter Staff/Dog Listing Removed
+        then:
+        - e: Shelter Staff/Applications Cancelled For Removed Listing
+      ApplicantNotifiedOfListingChange:
+        given:
+        - e: Shelter Staff/Dog Listing Edited
+        then:
+        - e: Shelter Staff/Applicant Notified Of Listing Change
+  # [BUILT] Notifications module. "Open Notification Templates" is a
+  # direct state-view query (ViewNotificationTemplatesHandler, all
+  # templates, no filter), not a separate command+event. EditNotificationTemplateHandler
+  # submits the new content AND acquires the lock in one step (matches
+  # v1's own lockedBy prop, just folded into Edit rather than a separate
+  # "Lock" action). SaveNotificationTemplateHandler releases the lock;
+  # `appliesToAlreadyQueuedNotifications` is echoed back but has no
+  # functional effect (accepted, unused - disclosed no-op).
+  ShelterConfiguresNotificationTemplates:
+    steps:
+    - v: Shelter Staff/Notification Templates
+      props:
+        templateId: tmpl_approval
+        name: Application Approved
+        locked: 'false'
+    - t: Shelter Staff/Notification Templates
+    - t: Shelter Staff/Edit Template
+    - c: Shelter Staff/Edit Notification Template
+      props:
+        subject: Your application was approved!
+        body: Congratulations, {{applicantName}}...
+    - e: Shelter Staff/Notification Template Edited
+      props:
+        locked: 'true'
+    - t: Shelter Staff/Template Locked
+    - e: Shelter Staff/Template Edit Blocked
+      props:
+        reason: 'Template Edit Blocked.'
+    - c: Shelter Staff/Save Notification Template
+      props:
+        appliesToAlreadyQueuedNotifications: 'false'
+    - e: Shelter Staff/Notification Template Saved
+      props:
+        locked: 'false'
+    tests:
+      NotificationTemplates:
+        then:
+        - v: Shelter Staff/Notification Templates
+      NotificationTemplateEdited:
+        when:
+        - c: Shelter Staff/Edit Notification Template
+        then:
+        - e: Shelter Staff/Notification Template Edited
+      TemplateEditBlocked:
+        given:
+        - e: Shelter Staff/Notification Template Edited
+        when:
+        - c: Shelter Staff/Edit Notification Template
+        then:
+        - e: Shelter Staff/Template Edit Blocked
+      NotificationTemplateSaved:
+        given:
+        - e: Shelter Staff/Notification Template Edited
+        when:
+        - c: Shelter Staff/Save Notification Template
+        then:
+        - e: Shelter Staff/Notification Template Saved
+  ManagingTipsHealthContent:
+    steps:
+    - t: Admin/New Tip Editor
+    - c: Admin/Create Tip
+    - e: Admin/Tip Drafted
+    - t: Admin/Tip Preview
+    - c: Admin/Preview Tip
+    - e: Admin/Tip Previewed
+    - t: Admin/Tip Published
+    - c: Admin/Publish Tip
+    - e: Admin/Tip Published
+    - c: Admin/Edit Tip
+    - e: Admin/Tip Edited
+    - c: Admin/Unpublish Tip
+    - e: Admin/Tip Unpublished
+    tests:
+      StaffDraftsANewTip:
+        when:
+        - c: Admin/Create Tip
+        then:
+        - e: Admin/Tip Drafted
+      DraftTipPreviewedBeforePublishing:
+        given:
+        - e: Admin/Tip Drafted
+        when:
+        - c: Admin/Preview Tip
+        then:
+        - e: Admin/Tip Previewed
+      TipPublishedToTheContentHub:
+        given:
+        - e: Admin/Tip Drafted
+        - e: Admin/Tip Previewed
+        when:
+        - c: Admin/Publish Tip
+        then:
+        - e: Admin/Tip Published
+      PublishedTipEdited:
+        given:
+        - e: Admin/Tip Drafted
+        - e: Admin/Tip Previewed
+        - e: Admin/Tip Published
+        when:
+        - c: Admin/Edit Tip
+        then:
+        - e: Admin/Tip Edited
+      TipPulledFromTheContentHub:
+        given:
+        - e: Admin/Tip Drafted
+        - e: Admin/Tip Previewed
+        - e: Admin/Tip Published
+        when:
+        - c: Admin/Unpublish Tip
+        then:
+        - e: Admin/Tip Unpublished
+  # [BUILT] Admin module. Fed by Identity's FeedbackSubmittedV1 (see
+  # AccountProfileSettings' "Submit Feedback" - the actual submission
+  # entry point lives in Identity, not here; this chapter is entirely the
+  # Admin-side review of it). RespondToFeedback has no status guard
+  # (re-responding overwrites); ResolveFeedback requires a prior response
+  # (Conflict otherwise) - both confirmed real guards.
+  HandlingGeneralFeedbackSupport:
+    steps:
+    - v: Admin/Feedback Inbox
+      props:
+        feedbackId: fb_301
+        ownerId: owner_44
+        message: The onboarding flow was confusing.
+        status: Open
+    - t: Admin/Feedback Inbox
+    - t: Admin/Feedback Detail
+    - c: Admin/Respond To Feedback
+      props:
+        responseMessage: Thanks for the feedback - we're looking into it!
+    - e: Admin/Feedback Responded
+    - c: Admin/Resolve Feedback
+    - e: Admin/Feedback Resolved
+    tests:
+      InboxReflectsCurrentFeedbackItems:
+        then:
+        - v: Admin/Feedback Inbox
+      AdminRepliesToAFeedbackSubmission:
+        when:
+        - c: Admin/Respond To Feedback
+        then:
+        - e: Admin/Feedback Responded
+      FeedbackResolvedAfterAReply:
+        given:
+        - e: Admin/Feedback Responded
+        when:
+        - c: Admin/Resolve Feedback
+        then:
+        - e: Admin/Feedback Resolved
+  AdminDashboardLandingView:
+    steps:
+    - c: Admin/Log In As Admin
+    - e: Admin/Admin Logged In
+    - c: Admin/View Admin Dashboard
+    - e: Admin/Admin Dashboard Viewed
+    - v: Admin/Admin Dashboard Summary
+    - t: Admin/Admin Dashboard
+    - c: Admin/View Platform Health Snapshot
+    - e: Admin/Platform Health Snapshot Viewed
+    tests:
+      AdminLogsIntoTheDashboard:
+        when:
+        - c: Admin/Log In As Admin
+        then:
+        - e: Admin/Admin Logged In
+      AdminViewsTheDashboardAfterLoggingIn:
+        given:
+        - e: Admin/Admin Logged In
+        when:
+        - c: Admin/View Admin Dashboard
+        then:
+        - e: Admin/Admin Dashboard Viewed
+      DashboardSummaryReflectsCurrentQueueCounts:
+        given:
+        - e: Admin/Admin Logged In
+        then:
+        - v: Admin/Admin Dashboard Summary
+      AdminOpensThePlatformHealthSnapshotLinkOut:
+        given:
+        - e: Admin/Admin Logged In
+        when:
+        - c: Admin/View Platform Health Snapshot
+        then:
+        - e: Admin/Platform Health Snapshot Viewed
+  # [BUILT] Media module. This is also the real entity behind Profiles'
+  # AddDogProfile chapter's `mediaAssetId` - a caller calls Upload Media
+  # here first, then passes the resulting id into AddDogProfilePhoto.
+  # DEVIATION: "Reject Upload" -> "Upload Rejected: Invalid File" is not
+  # a separate command - UploadMediaRequest's own IValidatableObject
+  # checks the storage URL's file extension against the declared
+  # mediaType (photo: .jpg/.jpeg/.png/.gif/.webp, video: .mp4/.mov/.webm)
+  # and Wolverine.Http's DataAnnotations pipeline 400s it before
+  # UploadMediaHandler ever runs - folded into the Upload Media step
+  # below as its failure branch. This backend never touches raw file
+  # bytes (Supabase Storage owns the actual upload, ADR-005/024), so this
+  # is a disclosed simplification, not real content-type sniffing.
+  # `cascadeDeletesEngagement` on Remove Media is accepted but unused -
+  # no Engagement/comments/likes concept exists anywhere in this codebase
+  # yet for it to cascade into.
+  UploadShareRemovePhotosAndVideos:
+    steps:
+    - t: Member/Upload Media
+    - c: Member/Upload Media
+      props:
+        mediaType: Photo | Video
+        storageUrl: https://storage.example/photo.jpg
+    - e: Member/Media Uploaded
+    - e: 'Member/Upload Rejected: Invalid File'
+      props:
+        reason: extension does not match declared mediaType
+    - t: Member/Share Media
+    - c: Member/Share Media
+      props:
+        visibility: Public | FollowersOnly | SpecificPeople
+        sharedWithOwnerIds: '[owner_12, owner_45]'
+    - e: Member/Media Shared
+    - t: Member/Remove Media
+    - c: Member/Remove Media
+      props:
+        cascadeDeletesEngagement: 'true'
+    - e: Member/Media Removed
+    - c: Member/Report Media
+    - e: Member/Content Flagged
+    tests:
+      MediaUploaded:
+        when:
+        - c: Member/Upload Media
+        then:
+        - e: Member/Media Uploaded
+      UploadRejectedInvalidFile:
+        when:
+        - c: Member/Upload Media
+        then:
+        - e: 'Member/Upload Rejected: Invalid File'
+      MediaShared:
+        given:
+        - e: Member/Media Uploaded
+        when:
+        - c: Member/Share Media
+        then:
+        - e: Member/Media Shared
+      MediaRemoved:
+        given:
+        - e: Member/Media Uploaded
+        when:
+        - c: Member/Remove Media
+        then:
+        - e: Member/Media Removed
+      UserReportsContentReportMedia:
+        given:
+        - e: Member/Media Shared
+        when:
+        - c: Member/Report Media
+        then:
+        - e: Member/Content Flagged
+  TheUrgentSearch:
+    steps:
+    - t: Member/Lost Dog Listing
+    - c: Member/View Lost Dog Listing
+    - e: Member/Lost Dog Listing Viewed
+    - c: Member/Gate Sighting Report
+    - e: Member/Sighting Report Gated
+    - t: Member/Quick Guest Signup
+    - c: Member/Create Guest Account
+      props:
+        authProvider: google | facebook | apple | email
+    - e: Member/Guest Account Created
+      props:
+        authProvider: google | facebook | apple | email
+    - t: Member/Report Sighting
+    - c: Member/Report Sighting
+    - e: Member/Sighting Reported
+    - c: Member/Notify Dog Owner
+    - e: Member/Owner Notified Of Sighting
+    - t: Member/Get Notified
+    - c: Member/Prompt Notification Opt-In
+    - e: Member/Notification Opt-In Prompted
+    - c: Member/Merge Duplicate Sighting
+    - e: Member/Duplicate Sighting Merged
+    tests:
+      LostDogListingViewed:
+        when:
+        - c: Member/View Lost Dog Listing
+        then:
+        - e: Member/Lost Dog Listing Viewed
+      SightingReportGated:
+        given:
+        - e: Member/Lost Dog Listing Viewed
+        when:
+        - c: Member/Gate Sighting Report
+        then:
+        - e: Member/Sighting Report Gated
+      GuestAccountCreated:
+        given:
+        - e: Member/Sighting Report Gated
+        when:
+        - c: Member/Create Guest Account
+        then:
+        - e: Member/Guest Account Created
+      SightingReported:
+        given:
+        - e: Member/Guest Account Created
+        when:
+        - c: Member/Report Sighting
+        then:
+        - e: Member/Sighting Reported
+      OwnerNotifiedOfSighting:
+        given:
+        - e: Member/Sighting Reported
+        when:
+        - c: Member/Notify Dog Owner
+        then:
+        - e: Member/Owner Notified Of Sighting
+      NotificationOptInPrompted:
+        given:
+        - e: Member/Sighting Reported
+        when:
+        - c: Member/Prompt Notification Opt-In
+        then:
+        - e: Member/Notification Opt-In Prompted
+      DuplicateSightingMerged:
+        given:
+        - e: Member/Sighting Reported
+        when:
+        - c: Member/Merge Duplicate Sighting
+        then:
+        - e: Member/Duplicate Sighting Merged
+  TheSkepticalParent:
+    steps:
+    - t: Guest/Benefits Section
+    - c: Guest/View Benefits Section
+    - e: Guest/Benefits Section Viewed
+    - t: Guest/Testimonials
+    - c: Guest/View Testimonials
+    - e: Guest/Testimonials Viewed
+    - t: Member/Sign Up
+    - c: Member/Initiate Sign-Up
+    - e: Member/Sign-Up Initiated
+    - c: Member/Send Confirmation Email
+    - e: Member/Confirmation Email Sent
+    - t: Member/Confirm Profile
+    - c: Member/Confirm Profile
+    - e: Member/Profile Confirmed
+    - t: Member/Account Already Exists
+    - c: Member/Reject Sign-Up (Email Exists)
+      props:
+        attemptedEmail: parent@example.com
+    - e: 'Member/Sign-Up Rejected: Email Already Exists'
+      props:
+        attemptedEmail: parent@example.com
+    - t: Member/Log In or Reset
+    - c: Member/Prompt Login Or Reset
+    - e: Member/Login Or Reset Prompted
+    - t: Member/Request Password Reset
+    - c: Member/Request Password Reset
+    - e: Member/Password Reset Requested
+    - c: Member/Send Password Reset Email
+    - e: Member/Password Reset Email Sent
+    - t: Member/Set New Password
+    - c: Member/Reset Password
+    - e: Member/Password Reset Completed
+    tests:
+      BenefitsSectionViewed:
+        when:
+        - c: Guest/View Benefits Section
+        then:
+        - e: Guest/Benefits Section Viewed
+      TestimonialsViewed:
+        given:
+        - e: Guest/Benefits Section Viewed
+        when:
+        - c: Guest/View Testimonials
+        then:
+        - e: Guest/Testimonials Viewed
+      SignUpInitiated:
+        given:
+        - e: Guest/Testimonials Viewed
+        when:
+        - c: Member/Initiate Sign-Up
+        then:
+        - e: Member/Sign-Up Initiated
+      ConfirmationEmailSent:
+        given:
+        - e: Member/Sign-Up Initiated
+        when:
+        - c: Member/Send Confirmation Email
+        then:
+        - e: Member/Confirmation Email Sent
+      ProfileConfirmed:
+        given:
+        - e: Member/Confirmation Email Sent
+        when:
+        - c: Member/Confirm Profile
+        then:
+        - e: Member/Profile Confirmed
+      SignUpRejectedEmailAlreadyExists:
+        given:
+        - e: Guest/Testimonials Viewed
+        when:
+        - c: Member/Reject Sign-Up (Email Exists)
+        then:
+        - e: 'Member/Sign-Up Rejected: Email Already Exists'
+      LoginOrResetPrompted:
+        given:
+        - e: 'Member/Sign-Up Rejected: Email Already Exists'
+        when:
+        - c: Member/Prompt Login Or Reset
+        then:
+        - e: Member/Login Or Reset Prompted
+      PasswordResetRequested:
+        given:
+        - e: Member/Login Or Reset Prompted
+        when:
+        - c: Member/Request Password Reset
+        then:
+        - e: Member/Password Reset Requested
+      PasswordResetEmailSent:
+        given:
+        - e: Member/Password Reset Requested
+        when:
+        - c: Member/Send Password Reset Email
+        then:
+        - e: Member/Password Reset Email Sent
+      PasswordResetCompleted:
+        given:
+        - e: Member/Password Reset Email Sent
+        when:
+        - c: Member/Reset Password
+        then:
+        - e: Member/Password Reset Completed
+  TrainingAndTips:
+    steps:
+    - c: Member/Open Training Tips
+    - e: Member/Training Tips Page Opened
+    - v: Member/Training Tips
+      props:
+        tailoredToDogId: dog_71
+        tailoredByBreed: 'true'
+        tailoredByAge: 'true'
+    - t: Member/Training Tips
+    - c: Member/Save Tip
+      props:
+        savedToCollection: Favourites
+        itemCategory: training_tip
+    - e: Member/Tip Saved
+      props:
+        savedToCollection: Favourites
+        itemCategory: training_tip
+    tests:
+      TrainingTipsPageOpened:
+        when:
+        - c: Member/Open Training Tips
+        then:
+        - e: Member/Training Tips Page Opened
+      TrainingTips:
+        given:
+        - e: Member/Training Tips Page Opened
+        then:
+        - v: Member/Training Tips
+      TipSaved:
+        given:
+        - e: Member/Training Tips Page Opened
+        when:
+        - c: Member/Save Tip
+        then:
+        - e: Member/Tip Saved
+  # [PARTIAL] Identity module (deletion saga uses ADR-026 Wolverine
+  # scheduled messages for the 30-day grace period) + ShelterAdoption's
+  # WithdrawApplicationsOnAccountDeletionRequested (cross-module reaction
+  # to AccountDeletionRequestedV1).
+  # DEVIATION: "Open Items Flagged" (with openApplicationsCount/
+  # openPlaydatesCount props) is NOT built - showing a live count here
+  # would need either a forbidden cross-module query (module isolation)
+  # or an extra round-trip event nothing else needs yet, and
+  # openPlaydatesCount has no real source anyway (no Scheduling module
+  # exists). "Withdraw Applications Before Deletion" happens silently
+  # instead - ShelterAdoption just withdraws open applications in the
+  # background with no count ever surfaced to the member. The shelter-side
+  # "Flag Active Listings" branch is also not built - the yaml doesn't
+  # specify what happens to a shelter's listings after they're flagged,
+  # so there's no clear slice to build. "Log In During Grace Period" is
+  # exposed as an explicit RecoverAccount command the client calls right
+  # after a successful Supabase login (Supabase fires no webhook on
+  # ordinary sign-in, only user-created/user-confirmed), not an automatic
+  # webhook reaction.
+  AccountProfileSettings:
+    steps:
+    - t: Member/Profile Settings
+    - v: Member/Profile Settings
+      props:
+        displayName: Alex
+        role: Owner
+        deletionRequestedAt: null
+        gracePeriodEndsAt: null
+    - t: Member/Edit Profile
+    - c: Member/Update Profile Details
+      props:
+        displayName: Alex
+    - e: Member/Profile Details Updated
+    - t: Member/Delete Account
+    - c: Member/Request Account Deletion
+    - e: Member/Account Deletion Requested
+    - e: Member/Applications Withdrawn Before Deletion
+      props:
+        cascadedTo: ShelterAdoption (silently withdraws all open applications)
+    - t: Member/Confirm Deletion
+    - c: Member/Confirm Account Deletion
+      props:
+        gracePeriodDays: '30'
+        recoverable: 'true'
+    - e: Member/Account Deleted
+      props:
+        gracePeriodDays: '30'
+        recoverable: 'true'
+    - t: Member/Welcome Back
+    - c: Member/Log In During Grace Period
+    - e: Member/Account Recovered
+    - c: Member/Permanently Delete Account After Grace Period
+    - e: Member/Account Permanently Deleted
+    - t: Member/Submit Feedback
+    - c: Member/Submit Feedback
+    - e: Member/Feedback Submitted
+    tests:
+      ProfileSettings:
+        then:
+        - v: Member/Profile Settings
+      ProfileDetailsUpdated:
+        when:
+        - c: Member/Update Profile Details
+        then:
+        - e: Member/Profile Details Updated
+      AccountDeletionRequested:
+        when:
+        - c: Member/Request Account Deletion
+        then:
+        - e: Member/Account Deletion Requested
+      ApplicationsWithdrawnBeforeDeletion:
+        given:
+        - e: Member/Account Deletion Requested
+        then:
+        - e: Member/Applications Withdrawn Before Deletion
+      AccountDeleted:
+        given:
+        - e: Member/Account Deletion Requested
+        when:
+        - c: Member/Confirm Account Deletion
+        then:
+        - e: Member/Account Deleted
+      AccountRecovered:
+        given:
+        - e: Member/Account Deleted
+        when:
+        - c: Member/Log In During Grace Period
+        then:
+        - e: Member/Account Recovered
+      AccountPermanentlyDeleted:
+        given:
+        - e: Member/Account Deleted
+        when:
+        - c: Member/Permanently Delete Account After Grace Period
+        then:
+        - e: Member/Account Permanently Deleted
+      UserSubmitsFeedbackFromAccountSettings:
+        when:
+        - c: Member/Submit Feedback
+        then:
+        - e: Member/Feedback Submitted
+  # [BUILT] Notifications module. "View Notification Preferences" is a
+  # direct state-view (ViewNotificationPreferencesHandler) - if no
+  # NotificationPreference document exists yet, it computes an
+  # all-enabled default in-memory without persisting one, rather than a
+  # separate command+event. `mandatory` is accepted on Update but never
+  # stored/enforced (always reported false) - disclosed no-op, the yaml
+  # itself never specifies what "mandatory" should actually block.
+  # DEVIATION: notificationType gained a 5th value, `Matches` (Discovery's
+  # MatchCreatedV1 -> NotifyOnMatch), beyond the yaml's original 4 -
+  # a disclosed judgment call, since match notifications needed a
+  # category and none of the original four fit.
+  ManagingNotificationPreferences:
+    steps:
+    - t: Member/Notification Preferences
+    - v: Member/Notification Preferences
+      props:
+        notificationType: ApplicationStatus | Messages | PlaydateRequests | ActivityFeed | Matches
+        enabled: 'true'
+    - c: Member/Update Notification Preferences
+      props:
+        notificationType: ApplicationStatus | Messages | PlaydateRequests | ActivityFeed | Matches
+        mandatory: 'false'
+    - e: Member/Notification Preferences Updated
+      props:
+        notificationType: ApplicationStatus | Messages | PlaydateRequests | ActivityFeed | Matches
+        mandatory: 'false'
+    tests:
+      NotificationPreferences:
+        then:
+        - v: Member/Notification Preferences
+      NotificationPreferencesUpdated:
+        when:
+        - c: Member/Update Notification Preferences
+        then:
+        - e: Member/Notification Preferences Updated
+  # [BUILT, NEW - no v1 counterpart] Identity module. Covers three
+  # foundational Identity slices none of the 35 original chapters ever
+  # modeled, since they're platform plumbing rather than a member/shelter
+  # journey: how an OwnerAccount document comes into existence and gets
+  # verified at all (Supabase Auth owns signup/login/confirmation
+  # directly per ADR-005 - Identity only reacts to Database Webhooks
+  # after the fact), and how the very first Admin gets created (nothing
+  # else in this codebase can grant OwnerRole.Admin - there is no
+  # general-purpose AssignRole endpoint, deliberately, same as
+  # OwnerRole.Shelter only ever being reachable via
+  # ShelterAccountCreatedV1). BootstrapAdmin is a one-time self-promotion
+  # (never a target-owner parameter) that permanently 409s for everyone
+  # once any Admin exists - there is no way to reverse this or add a
+  # second admin via the API.
+  BootstrappingTheFirstAdmin:
+    steps:
+    - t: Guest/Supabase Signs Up A New User
+    - e: Guest/Supabase User Created
+    - c: Member/Provision Owner On Supabase Signup
+    - e: Member/Owner Registered
+    - e: Guest/Supabase Confirms User Email
+    - c: Member/Verify Owner On Supabase Confirmation
+    - e: Member/Owner Verified
+    - t: Member/Bootstrap Admin
+    - c: Member/Bootstrap Admin
+    - e: Member/Promoted To Admin
+    - t: Member/Bootstrap Blocked
+    - e: 'Member/Bootstrap Blocked: Admin Already Exists'
+    tests:
+      OwnerRegistered:
+        given:
+        - e: Guest/Supabase User Created
+        when:
+        - c: Member/Provision Owner On Supabase Signup
+        then:
+        - e: Member/Owner Registered
+      OwnerVerified:
+        given:
+        - e: Member/Owner Registered
+        - e: Guest/Supabase Confirms User Email
+        when:
+        - c: Member/Verify Owner On Supabase Confirmation
+        then:
+        - e: Member/Owner Verified
+      PromotedToAdminWhenNoAdminExistsYet:
+        given:
+        - e: Member/Owner Registered
+        when:
+        - c: Member/Bootstrap Admin
+        then:
+        - e: Member/Promoted To Admin
+      BootstrapBlockedOnceAnAdminAlreadyExists:
+        given:
+        - e: Member/Promoted To Admin
+        when:
+        - c: Member/Bootstrap Admin
+        then:
+        - e: 'Member/Bootstrap Blocked: Admin Already Exists'
+  # ============================================================
+  # v3 scope extension below. Three chapters widening ShelterAdoption's
+  # own lifecycle: a dog entering care by surrender rather than shelter
+  # intake, a dog spending time in foster care before (or instead of)
+  # direct listing, and the volunteer workforce that includes a dedicated
+  # home-check role feeding into application review. Donation/sponsorship-
+  # style flows are deliberately out of scope for this pass.
+  # ============================================================
+  # [BUILT] ShelterAdoption module extension (2026-07-22). A member
+  # surrendering their OWN dog into a shelter's care - distinct from
+  # TheWouldBeAdopter's applicant journey and from a shelter directly
+  # adding a listing (TheShelterRescueOrgSigningUp/ShelterManagingListings).
+  # Gated by Admin, same reviewer-role pattern as shelter-account
+  # verification - this is a platform-level intake decision, not the
+  # surrendering member's own action past the initial request. Accepting a
+  # surrender is the bridge into the existing listing lifecycle: it
+  # cascades into ShelterManagingListings' "Add Dog Listing" (status
+  # starts NotReadyYet, same as any newly added listing) rather than
+  # inventing a parallel listing-creation path - TemperamentNotes becomes
+  # the new listing's Bio, HealthNotes stays on the surrender record only.
+  # DEVIATION: "Accept Dog Surrender" needed a shelterAccountId prop added
+  # (disclosed gap-fill, same class as Places' CreatePlaceListing) - the
+  # yaml never specified which shelter receives the dog, but
+  # DogListing.Create requires one; Admin picks the destination shelter
+  # explicitly. "Submit Additional Surrender Details" and "Review
+  # Surrender Request" carry no request body, matching
+  # ShelterReviewsApplication's identically-shaped steps exactly (no
+  # captured content beyond the reason text already on the request side).
+  SurrenderingYourDog:
+    steps:
+    - t: Member/Surrender My Dog
+    - c: Member/Request Dog Surrender
+      props:
+        dogName: Cooper
+        breed: Terrier mix
+        ageInMonths: '48'
+        reasonForSurrender: Relocating for work, no longer able to care for him
+        temperamentNotes: Gentle, a little shy with strangers
+        healthNotes: Up to date on vaccinations, no known conditions
+    - e: Member/Dog Surrender Requested
+    - v: Admin/Surrender Review Queue
+      props:
+        surrenderId: surr_204
+        dogName: Cooper
+        ownerOwnerId: owner_61
+        status: Requested
+    - t: Admin/Surrender Review Queue
+    - c: Admin/Review Surrender Request
+    - e: Admin/Surrender Request Reviewed
+    - t: Admin/Request Additional Surrender Details
+    - c: Admin/Request Additional Surrender Details
+      props:
+        reason: Please confirm current vaccination records
+    - e: Admin/Additional Surrender Details Requested
+    - t: Member/Submit Additional Surrender Details
+    - c: Member/Submit Additional Surrender Details
+    - e: Member/Additional Surrender Details Submitted
+    - t: Admin/Accept Dog Surrender
+    - c: Admin/Accept Dog Surrender
+    - e: Admin/Dog Surrender Accepted
+      props:
+        cascadedTo: ShelterManagingListings (Add Dog Listing, status NotReadyYet)
+    - t: Admin/Decline Dog Surrender
+    - c: Admin/Decline Dog Surrender
+      props:
+        reason: Outside current intake capacity
+    - e: Admin/Dog Surrender Declined
+    tests:
+      DogSurrenderRequested:
+        when:
+        - c: Member/Request Dog Surrender
+        then:
+        - e: Member/Dog Surrender Requested
+      SurrenderReviewQueue:
+        given:
+        - e: Member/Dog Surrender Requested
+        then:
+        - v: Admin/Surrender Review Queue
+      SurrenderRequestReviewed:
+        given:
+        - e: Member/Dog Surrender Requested
+        when:
+        - c: Admin/Review Surrender Request
+        then:
+        - e: Admin/Surrender Request Reviewed
+      AdditionalSurrenderDetailsRequested:
+        given:
+        - e: Admin/Surrender Request Reviewed
+        when:
+        - c: Admin/Request Additional Surrender Details
+        then:
+        - e: Admin/Additional Surrender Details Requested
+      AdditionalSurrenderDetailsSubmitted:
+        given:
+        - e: Admin/Additional Surrender Details Requested
+        when:
+        - c: Member/Submit Additional Surrender Details
+        then:
+        - e: Member/Additional Surrender Details Submitted
+      DogSurrenderAccepted:
+        given:
+        - e: Admin/Surrender Request Reviewed
+        when:
+        - c: Admin/Accept Dog Surrender
+        then:
+        - e: Admin/Dog Surrender Accepted
+      DogSurrenderAcceptedAfterAdditionalDetails:
+        given:
+        - e: Member/Additional Surrender Details Submitted
+        when:
+        - c: Admin/Accept Dog Surrender
+        then:
+        - e: Admin/Dog Surrender Accepted
+      DogSurrenderDeclined:
+        given:
+        - e: Admin/Surrender Request Reviewed
+        when:
+        - c: Admin/Decline Dog Surrender
+        then:
+        - e: Admin/Dog Surrender Declined
+  # v3 ENRICHMENT: [PLANNED] "FullIntake" mode - a per-shelter alternative to
+  # the [BUILT] flow above, discovered by comparing this chapter against the
+  # eventmodelers board (1d0fbac8...), which already modeled a much more
+  # elaborate real-world intake pipeline than this yaml's original
+  # Request/Review/Accept-or-Decline shape. Rather than replace the [BUILT]
+  # flow (working, tested, committed), this is additive: ShelterAccount
+  # gains SurrenderIntakeMode (Simple | FullIntake, Simple = 0 default -
+  # same safe-default convention as DogListing.Status.Available = 0, no
+  # migration needed for existing shelters). Simple-mode shelters keep
+  # today's behavior byte-for-byte: Request -> Review -> (optional
+  # Additional Details loop) -> Accept (cascades straight into
+  # ShelterManagingListings' Add Dog Listing) or Decline, nothing below
+  # this comment applies to them. FullIntake-mode shelters take the exact
+  # same path through Accept (the DogListing is still created immediately,
+  # NotReadyYet, the same way) but "Dog Surrender Accepted" now also opens
+  # an in-progress intake record instead of closing the request, and the
+  # 9 Shelter Staff steps below become available. "List Dog For Adoption"
+  # is deliberately NOT a new command - it's ShelterManagingListings'
+  # existing "Update Listing Status" (-> Available), reused rather than
+  # duplicated, same restraint as FosteringADog's "Convert Foster To
+  # Adoption" reusing SubmitApplicationHandler. "Record Euthanasia
+  # Outcome" cascades into ShelterManagingListings' existing "Remove Dog
+  # Listing" (reason: euthanized) for the same reason - no new terminal
+  # DogListingStatus value needed. A minimal "Configure Surrender Intake
+  # Mode" step is included so the field is actually settable; a broader
+  # per-shelter preferences/settings chapter (the user also floated staff
+  # language preference) is explicitly out of scope here - deliberately
+  # not generalized until a real second use case exists.
+  SurrenderingYourDogFullIntake:
+    steps:
+    - t: Shelter Staff/Shelter Settings
+    - c: Shelter Staff/Configure Surrender Intake Mode
+      props:
+        mode: Simple | FullIntake
+    - e: Shelter Staff/Surrender Intake Mode Configured
+      props:
+        mode: Simple | FullIntake
+    - t: Shelter Staff/Surrender Intake Pipeline
+    - c: Shelter Staff/Add To Waiting List
+      props:
+        surrenderRequestId: srr_118
+    - e: Shelter Staff/Added To Waiting List
+      props:
+        waitlistPosition: '4'
+    - c: Shelter Staff/Schedule Intake Appointment
+      props:
+        surrenderRequestId: srr_118
+        appointmentDate: '2026-08-05'
+    - e: Shelter Staff/Intake Appointment Scheduled
+      props:
+        appointmentDate: '2026-08-05'
+    - c: Shelter Staff/Complete Surrender Paperwork
+      props:
+        surrenderRequestId: srr_118
+        legalTransferSigned: 'true'
+        ownershipProofType: dog_licence
+    - e: Shelter Staff/Surrender Paperwork Completed
+      props:
+        legalTransferSigned: 'true'
+        ownershipProofType: dog_licence
+    - c: Shelter Staff/Pay Surrender Fee
+      props:
+        surrenderRequestId: srr_118
+        feeAmount: '150'
+        feeWaived: 'false'
+    - e: Shelter Staff/Surrender Fee Paid
+      props:
+        feeAmount: '150'
+        feeWaived: 'false'
+    - c: Shelter Staff/Perform Health Check
+      props:
+        surrenderRequestId: srr_118
+        dogId: dog_71
+        performedBy: staff_213
+    - e: Shelter Staff/Health Check Completed
+      props:
+        vaccinesUpdated: 'true'
+        microchipStatus: registered
+        healthIssuesFound: 'false'
+    - c: Shelter Staff/Perform Behavior Test
+      props:
+        surrenderRequestId: srr_118
+        dogId: dog_71
+        performedBy: staff_213
+    - e: Shelter Staff/Behavior Test Completed
+      props:
+        suitableForRehoming: 'true'
+        behaviorNotes: Friendly, no aggression observed
+    - c: Shelter Staff/Finalize Ownership Transfer
+      props:
+        surrenderRequestId: srr_118
+        dogId: dog_71
+        shelterId: shelter_44
+    - e: Shelter Staff/Ownership Transferred
+      props:
+        previousOwnerId: user_812
+        transferredAt: '2026-07-15T10:00:00Z'
+    - t: Shelter Staff/List Dog For Adoption
+    - c: Shelter Staff/Update Listing Status
+      props:
+        status: Available
+        cascadedFrom: SurrenderingYourDogFullIntake (Finalize Ownership Transfer)
+    - e: Shelter Staff/Listing Status Updated
+    - t: Shelter Staff/Flag For Outcome Review
+    - c: Shelter Staff/Flag For Outcome Review
+      props:
+        dogId: dog_71
+        reason: Failed behavior test, not suitable for rehoming
+        flaggedBy: staff_213
+    - e: Shelter Staff/Outcome Review Flagged
+    - t: Shelter Staff/Record Euthanasia Outcome
+    - c: Shelter Staff/Record Euthanasia Outcome
+      props:
+        dogId: dog_71
+        reason: Untreatable illness, no safe placement available
+        authorizedBy: veterinarian
+    - e: Shelter Staff/Euthanasia Recorded
+      props:
+        cascadedTo: ShelterManagingListings (Remove Dog Listing, reason euthanized)
+    tests:
+      SurrenderIntakeModeConfigured:
+        when:
+        - c: Shelter Staff/Configure Surrender Intake Mode
+        then:
+        - e: Shelter Staff/Surrender Intake Mode Configured
+      AddedToWaitingList:
+        given:
+        - e: Admin/Dog Surrender Accepted
+        when:
+        - c: Shelter Staff/Add To Waiting List
+        then:
+        - e: Shelter Staff/Added To Waiting List
+      IntakeAppointmentScheduled:
+        given:
+        - e: Admin/Dog Surrender Accepted
+        when:
+        - c: Shelter Staff/Schedule Intake Appointment
+        then:
+        - e: Shelter Staff/Intake Appointment Scheduled
+      SurrenderPaperworkCompleted:
+        given:
+        - e: Admin/Dog Surrender Accepted
+        when:
+        - c: Shelter Staff/Complete Surrender Paperwork
+        then:
+        - e: Shelter Staff/Surrender Paperwork Completed
+      SurrenderFeePaid:
+        given:
+        - e: Admin/Dog Surrender Accepted
+        when:
+        - c: Shelter Staff/Pay Surrender Fee
+        then:
+        - e: Shelter Staff/Surrender Fee Paid
+      HealthCheckCompleted:
+        given:
+        - e: Admin/Dog Surrender Accepted
+        when:
+        - c: Shelter Staff/Perform Health Check
+        then:
+        - e: Shelter Staff/Health Check Completed
+      BehaviorTestCompleted:
+        given:
+        - e: Admin/Dog Surrender Accepted
+        when:
+        - c: Shelter Staff/Perform Behavior Test
+        then:
+        - e: Shelter Staff/Behavior Test Completed
+      OwnershipTransferred:
+        given:
+        - e: Shelter Staff/Behavior Test Completed
+        when:
+        - c: Shelter Staff/Finalize Ownership Transfer
+        then:
+        - e: Shelter Staff/Ownership Transferred
+      DogListedForAdoptionAfterIntake:
+        given:
+        - e: Shelter Staff/Ownership Transferred
+        when:
+        - c: Shelter Staff/Update Listing Status
+        then:
+        - e: Shelter Staff/Listing Status Updated
+      OutcomeReviewFlagged:
+        given:
+        - e: Shelter Staff/Behavior Test Completed
+        when:
+        - c: Shelter Staff/Flag For Outcome Review
+        then:
+        - e: Shelter Staff/Outcome Review Flagged
+      EuthanasiaRecorded:
+        given:
+        - e: Shelter Staff/Outcome Review Flagged
+        when:
+        - c: Shelter Staff/Record Euthanasia Outcome
+        then:
+        - e: Shelter Staff/Euthanasia Recorded
+  # [BUILT] ShelterAdoption module extension (2026-07-22). A member (the
+  # "Foster Caregiver" swimlane below) providing temporary care for a
+  # shelter's dog. Foster placement is modeled as a status change on an
+  # EXISTING DogListing (see ShelterManagingListings' v3 enrichment), not
+  # a separate document - a listing moves InFoster and back to Available
+  # (or straight to Adopted via foster-to-adopt) rather than a foster
+  # placement owning its own parallel lifecycle. DogListing.
+  # CurrentFosterCaregiverOwnerId (new field, not in this yaml as a prop
+  # since it's implementation detail, not a modeled field anywhere)
+  # tracks who's currently fostering - deliberately survives "Mark Foster
+  # Dog Ready For Adoption" (status goes back to Available so other
+  # applicants can apply too, but the caregiver is still fostering until
+  # "End Foster Placement" resolves it either way). "Convert Foster To
+  # Adoption" is NOT a separate command in code - it IS TheWouldBeAdopter's
+  # "Submit Application", called by the current foster caregiver for the
+  # dog they're fostering, no special-casing (see SubmitApplicationHandler's
+  # own comment).
+  # DEVIATION: "Place Dog In Foster" takes fosterApplicationId, not the
+  # yaml's bare fosterCaregiverOwnerId - a disclosed traceability fix
+  # (same event-modeling checklist pass that found DogListing.Status's
+  # missing Adopted guard): nothing linked this step back to *which*
+  # approved application authorized the caregiver. The handler derives
+  # the caregiver's owner id from the loaded, Approved FosterApplication.
+  # DEVIATION: UpdateListingStatusHandler (ShelterManagingListings) now
+  # also rejects any manual status change while CurrentFosterCaregiverOwnerId
+  # is set - a manual flip out of InFoster would otherwise leave that
+  # field stale. Use "End Foster Placement" first.
+  FosteringADog:
+    steps:
+    - t: Foster Caregiver/Foster Program
+    - c: Foster Caregiver/Apply To Foster
+      props:
+        homeType: House | Apartment | Other
+        hasGarden: 'true'
+        hasOtherPets: 'false'
+        availableFrom: '2026-08-01'
+    - e: Foster Caregiver/Foster Application Submitted
+    - v: Admin/Foster Applications Queue
+      props:
+        fosterApplicationId: foster_318
+        applicantOwnerId: owner_77
+        status: Submitted
+    - t: Admin/Foster Applications Queue
+    - c: Admin/Review Foster Application
+    - e: Admin/Foster Application Reviewed
+    - t: Admin/Approve Foster Caregiver
+    - c: Admin/Approve Foster Caregiver
+    - e: Admin/Foster Caregiver Approved
+    - t: Admin/Reject Foster Application
+    - c: Admin/Reject Foster Application
+      props:
+        reason: Home visit could not confirm a secure garden
+    - e: Admin/Foster Application Rejected
+    - t: Admin/Place Dog In Foster
+    - c: Admin/Place Dog In Foster
+      props:
+        dogListingId: dog_71
+        fosterApplicationId: foster_318
+    - e: Admin/Dog Placed In Foster
+      props:
+        cascadedTo: ShelterManagingListings (Update Listing Status -> InFoster)
+    - t: Foster Caregiver/Foster Dog Ready For Adoption
+    - c: Admin/Mark Foster Dog Ready For Adoption
+    - e: Admin/Foster Dog Marked Ready For Adoption
+      props:
+        cascadedTo: ShelterManagingListings (Update Listing Status -> Available)
+    - t: Foster Caregiver/Adopt My Foster Dog
+    - c: Foster Caregiver/Convert Foster To Adoption
+    - e: Foster Caregiver/Foster Converted To Adoption
+      props:
+        cascadedTo: TheWouldBeAdopter (Submit Application)
+    - t: Admin/End Foster Placement
+    - c: Admin/End Foster Placement
+      props:
+        reason: MovedToNewFoster | ReturnedToShelter | AdoptedByFosterCaregiver
+    - e: Admin/Foster Placement Ended
+    tests:
+      FosterApplicationSubmitted:
+        when:
+        - c: Foster Caregiver/Apply To Foster
+        then:
+        - e: Foster Caregiver/Foster Application Submitted
+      FosterApplicationsQueue:
+        given:
+        - e: Foster Caregiver/Foster Application Submitted
+        then:
+        - v: Admin/Foster Applications Queue
+      FosterApplicationReviewed:
+        given:
+        - e: Foster Caregiver/Foster Application Submitted
+        when:
+        - c: Admin/Review Foster Application
+        then:
+        - e: Admin/Foster Application Reviewed
+      FosterCaregiverApproved:
+        given:
+        - e: Admin/Foster Application Reviewed
+        when:
+        - c: Admin/Approve Foster Caregiver
+        then:
+        - e: Admin/Foster Caregiver Approved
+      FosterApplicationRejected:
+        given:
+        - e: Admin/Foster Application Reviewed
+        when:
+        - c: Admin/Reject Foster Application
+        then:
+        - e: Admin/Foster Application Rejected
+      DogPlacedInFoster:
+        given:
+        - e: Admin/Foster Caregiver Approved
+        when:
+        - c: Admin/Place Dog In Foster
+        then:
+        - e: Admin/Dog Placed In Foster
+      FosterDogMarkedReadyForAdoption:
+        given:
+        - e: Admin/Dog Placed In Foster
+        when:
+        - c: Admin/Mark Foster Dog Ready For Adoption
+        then:
+        - e: Admin/Foster Dog Marked Ready For Adoption
+      FosterConvertedToAdoption:
+        given:
+        - e: Admin/Dog Placed In Foster
+        when:
+        - c: Foster Caregiver/Convert Foster To Adoption
+        then:
+        - e: Foster Caregiver/Foster Converted To Adoption
+      FosterPlacementEnded:
+        given:
+        - e: Admin/Dog Placed In Foster
+        when:
+        - c: Admin/End Foster Placement
+        then:
+        - e: Admin/Foster Placement Ended
+  # [PLANNED] ShelterAdoption module extension (or a new Community/
+  # Operations module, if volunteer roles grow beyond home checks -
+  # deliberately not decided yet, kept here alongside Foster/Surrender
+  # since a home check's only real consumer today is ShelterReviewsApplication).
+  # A Volunteer is a Member playing a role, not a new OwnerRole - approval
+  # just marks them eligible to be assigned checks, same "role via
+  # cross-module event, not a general AssignRole endpoint" restraint
+  # already used for OwnerRole.Shelter/Admin elsewhere in this codebase.
+  # Home Check is the concrete link back into ShelterReviewsApplication -
+  # see that chapter's v3 enrichment note; deliberately advisory, not a
+  # hard precondition on Approve/Reject.
+  VolunteeringAndHomeChecks:
+    steps:
+    - t: Volunteer/Volunteer Program
+    - c: Volunteer/Apply To Volunteer
+      props:
+        areasOfInterest: Transport | Fundraising | Events | Administration | HomeChecks | FosterSupport
+    - e: Volunteer/Volunteer Application Submitted
+    - v: Admin/Volunteer Applications Queue
+      props:
+        volunteerApplicationId: vol_552
+        applicantOwnerId: owner_90
+        areasOfInterest: HomeChecks
+        status: Submitted
+    - t: Admin/Volunteer Applications Queue
+    - c: Admin/Review Volunteer Application
+    - e: Admin/Volunteer Application Reviewed
+    - t: Admin/Approve Volunteer
+    - c: Admin/Approve Volunteer
+    - e: Admin/Volunteer Approved
+    - t: Admin/Reject Volunteer Application
+    - c: Admin/Reject Volunteer Application
+      props:
+        reason: Outside our current coverage area
+    - e: Admin/Volunteer Application Rejected
+    - t: Admin/Request Home Check
+    - c: Admin/Request Home Check
+      props:
+        applicationId: app_309
+    - e: Admin/Home Check Requested
+    - t: Volunteer/Home Check Assigned
+    - c: Volunteer/Accept Home Check Assignment
+    - e: Volunteer/Home Check Assignment Accepted
+    - t: Volunteer/Submit Home Check Report
+    - c: Volunteer/Submit Home Check Report
+      props:
+        outcome: Pass | Fail | NeedsFollowUp
+        notes: Secure garden, calm household, good fit for a shy dog
+    - e: Volunteer/Home Check Report Submitted
+    tests:
+      VolunteerApplicationSubmitted:
+        when:
+        - c: Volunteer/Apply To Volunteer
+        then:
+        - e: Volunteer/Volunteer Application Submitted
+      VolunteerApplicationsQueue:
+        given:
+        - e: Volunteer/Volunteer Application Submitted
+        then:
+        - v: Admin/Volunteer Applications Queue
+      VolunteerApplicationReviewed:
+        given:
+        - e: Volunteer/Volunteer Application Submitted
+        when:
+        - c: Admin/Review Volunteer Application
+        then:
+        - e: Admin/Volunteer Application Reviewed
+      VolunteerApproved:
+        given:
+        - e: Admin/Volunteer Application Reviewed
+        when:
+        - c: Admin/Approve Volunteer
+        then:
+        - e: Admin/Volunteer Approved
+      VolunteerApplicationRejected:
+        given:
+        - e: Admin/Volunteer Application Reviewed
+        when:
+        - c: Admin/Reject Volunteer Application
+        then:
+        - e: Admin/Volunteer Application Rejected
+      HomeCheckRequested:
+        given:
+        - e: Shelter Staff/Application Reviewed
+        when:
+        - c: Admin/Request Home Check
+        then:
+        - e: Admin/Home Check Requested
+      HomeCheckAssignmentAccepted:
+        given:
+        - e: Admin/Home Check Requested
+        - e: Admin/Volunteer Approved
+        when:
+        - c: Volunteer/Accept Home Check Assignment
+        then:
+        - e: Volunteer/Home Check Assignment Accepted
+      HomeCheckReportSubmitted:
+        given:
+        - e: Volunteer/Home Check Assignment Accepted
+        when:
+        - c: Volunteer/Submit Home Check Report
+        then:
+        - e: Volunteer/Home Check Report Submitted
+  # ============================================================
+  # Board-only additions below (added to the eventmodelers board
+  # 2026-07-30, never before in this yaml). All [PLANNED], no code, no
+  # field specs decided on the board itself - props intentionally omitted
+  # below rather than invented, unlike this file's other [PLANNED]
+  # chapters. See memory (scheduling-module-scope, donations-module-scope,
+  # gdpr-sar-requirement) for the full design reasoning.
+  # ============================================================
+  # [PLANNED] New Scheduling module (chapter c28df10c-...). A single
+  # generic, purpose-tagged Appointment concept (HomeCheck | FosterHandover
+  # | SurrenderIntake, linking back to the source entity id) reused across
+  # three automation entry points rather than three separate booking flows.
+  # "System/Propose ... Appointment" steps below have no human actor on the
+  # board (an AUTOMATION node, not a SCREEN) - each is triggered by an
+  # existing event in another chapter, noted via `triggeredBy`. Actor
+  # attribution for the shared downstream lifecycle (Confirm/Reschedule/
+  # Complete/Cancel/No-Show) is a judgment call made while writing this
+  # into the yaml (Shelter Staff runs the lifecycle, the counterparty can
+  # request a reschedule) - not yet confirmed on the board itself.
+  BookingAppointments:
+    steps:
+    - c: System/Propose Home Check Appointment
+      props:
+        triggeredBy: VolunteeringAndHomeChecks (Accept Home Check Assignment)
+    - e: System/Home Check Appointment Proposed
+    - c: System/Propose Foster Handover Appointment
+      props:
+        triggeredBy: FosteringADog (Place Dog In Foster)
+    - e: System/Foster Handover Appointment Proposed
+    - c: System/Propose Surrender Intake Appointment
+      props:
+        triggeredBy: SurrenderingYourDogFullIntake (Review Surrender Request)
+    - e: System/Surrender Intake Appointment Proposed
+    - v: Shelter Staff/Appointments Queue
+    - v: Member/My Appointments
+    - t: Shelter Staff/Confirm Appointment
+    - c: Shelter Staff/Confirm Appointment
+    - e: Shelter Staff/Appointment Confirmed
+    - t: Member/Request Reschedule
+    - c: Member/Request Reschedule
+    - e: Member/Appointment Reschedule Requested
+    - t: Shelter Staff/Reschedule Appointment
+    - c: Shelter Staff/Reschedule Appointment
+    - e: Shelter Staff/Appointment Rescheduled
+    - t: Shelter Staff/Complete Appointment
+    - c: Shelter Staff/Complete Appointment
+    - e: Shelter Staff/Appointment Completed
+    - t: Shelter Staff/Cancel Appointment
+    - c: Shelter Staff/Cancel Appointment
+    - e: Shelter Staff/Appointment Cancelled
+    - t: Shelter Staff/Record Appointment No-Show
+    - c: Shelter Staff/Record Appointment No-Show
+    - e: Shelter Staff/Appointment No-Show Recorded
+    tests:
+      HomeCheckAppointmentProposed:
+        when:
+        - c: System/Propose Home Check Appointment
+        then:
+        - e: System/Home Check Appointment Proposed
+      FosterHandoverAppointmentProposed:
+        when:
+        - c: System/Propose Foster Handover Appointment
+        then:
+        - e: System/Foster Handover Appointment Proposed
+      SurrenderIntakeAppointmentProposed:
+        when:
+        - c: System/Propose Surrender Intake Appointment
+        then:
+        - e: System/Surrender Intake Appointment Proposed
+      AppointmentConfirmed:
+        given:
+        - e: System/Home Check Appointment Proposed
+        when:
+        - c: Shelter Staff/Confirm Appointment
+        then:
+        - e: Shelter Staff/Appointment Confirmed
+      AppointmentRescheduleRequested:
+        given:
+        - e: Shelter Staff/Appointment Confirmed
+        when:
+        - c: Member/Request Reschedule
+        then:
+        - e: Member/Appointment Reschedule Requested
+      AppointmentRescheduled:
+        given:
+        - e: Member/Appointment Reschedule Requested
+        when:
+        - c: Shelter Staff/Reschedule Appointment
+        then:
+        - e: Shelter Staff/Appointment Rescheduled
+      AppointmentCompleted:
+        given:
+        - e: Shelter Staff/Appointment Confirmed
+        when:
+        - c: Shelter Staff/Complete Appointment
+        then:
+        - e: Shelter Staff/Appointment Completed
+      AppointmentCancelled:
+        given:
+        - e: Shelter Staff/Appointment Confirmed
+        when:
+        - c: Shelter Staff/Cancel Appointment
+        then:
+        - e: Shelter Staff/Appointment Cancelled
+      AppointmentNoShowRecorded:
+        given:
+        - e: Shelter Staff/Appointment Confirmed
+        when:
+        - c: Shelter Staff/Record Appointment No-Show
+        then:
+        - e: Shelter Staff/Appointment No-Show Recorded
+  # [PLANNED] Scheduling module, chapter B (252fff51-...). Deliberately kept
+  # simple - no recurrence-template/auto-generation engine, just individual
+  # shift instances Shelter Staff create directly. A recurrence engine was
+  # considered and explicitly deferred, not an oversight.
+  VolunteerShiftRoster:
+    steps:
+    - t: Shelter Staff/Create Shift
+    - c: Shelter Staff/Create Shift
+    - e: Shelter Staff/Shift Created
+    - v: Volunteer/Open Shifts
+    - t: Volunteer/Sign Up For Shift
+    - c: Volunteer/Sign Up For Shift
+    - e: Volunteer/Volunteer Signed Up For Shift
+    - v: Shelter Staff/Shift Roster
+    - t: Volunteer/Cancel Shift Signup
+    - c: Volunteer/Cancel Shift Signup
+    - e: Volunteer/Shift Signup Cancelled
+    - t: Shelter Staff/Cancel Shift
+    - c: Shelter Staff/Cancel Shift
+    - e: Shelter Staff/Shift Cancelled
+    tests:
+      ShiftCreated:
+        when:
+        - c: Shelter Staff/Create Shift
+        then:
+        - e: Shelter Staff/Shift Created
+      OpenShifts:
+        given:
+        - e: Shelter Staff/Shift Created
+        then:
+        - v: Volunteer/Open Shifts
+      VolunteerSignedUpForShift:
+        given:
+        - e: Shelter Staff/Shift Created
+        when:
+        - c: Volunteer/Sign Up For Shift
+        then:
+        - e: Volunteer/Volunteer Signed Up For Shift
+      ShiftRoster:
+        given:
+        - e: Volunteer/Volunteer Signed Up For Shift
+        then:
+        - v: Shelter Staff/Shift Roster
+      ShiftSignupCancelled:
+        given:
+        - e: Volunteer/Volunteer Signed Up For Shift
+        when:
+        - c: Volunteer/Cancel Shift Signup
+        then:
+        - e: Volunteer/Shift Signup Cancelled
+      ShiftCancelled:
+        given:
+        - e: Shelter Staff/Shift Created
+        when:
+        - c: Shelter Staff/Cancel Shift
+        then:
+        - e: Shelter Staff/Shift Cancelled
+  # [PLANNED] New Donations module, chapter A (4bbee2ff-...). A shared
+  # payment shape (Start Donation -> gateway processes it -> Payment
+  # Succeeded/Payment Failed -> Donation Completed) with a recurring
+  # branch on top. Guest checkout allowed (AskUserQuestion decision,
+  # 2026-07-30) - no forced OwnerAccount signup, matching every reference
+  # shelter site reviewed. "Complete Donation" and "Start Recurring
+  # Subscription" are automations (System actor, no SCREEN on the board)
+  # triggered by Payment Succeeded, not user-issued commands.
+  MakingADonation:
+    steps:
+    - t: Guest/Make A Donation
+    - c: Guest/Start Donation
+      props:
+        isRecurring: 'true'
+    - e: Guest/Donation Started
+    - c: System/Charge Payment
+    - e: System/Payment Succeeded
+    - c: System/Report Payment Failure
+    - e: System/Payment Failed
+    - c: System/Complete Donation
+      props:
+        triggeredBy: Payment Succeeded
+    - e: System/Donation Completed
+    - c: System/Start Recurring Subscription
+      props:
+        triggeredBy: Payment Succeeded, isRecurring true
+    - e: System/Recurring Donation Subscription Started
+    - v: Member/My Donations
+    - v: Shelter Staff/Donations Received
+    tests:
+      DonationStarted:
+        when:
+        - c: Guest/Start Donation
+        then:
+        - e: Guest/Donation Started
+      PaymentSucceeded:
+        given:
+        - e: Guest/Donation Started
+        when:
+        - c: System/Charge Payment
+        then:
+        - e: System/Payment Succeeded
+      PaymentFailed:
+        given:
+        - e: Guest/Donation Started
+        when:
+        - c: System/Report Payment Failure
+        then:
+        - e: System/Payment Failed
+      DonationCompleted:
+        given:
+        - e: System/Payment Succeeded
+        when:
+        - c: System/Complete Donation
+        then:
+        - e: System/Donation Completed
+      RecurringDonationSubscriptionStarted:
+        given:
+        - e: System/Payment Succeeded
+        when:
+        - c: System/Start Recurring Subscription
+        then:
+        - e: System/Recurring Donation Subscription Started
+  # [PLANNED] Donations module, chapter B (41afcec8-...). Reuses the same
+  # Payment Succeeded/Payment Failed event names as MakingADonation's
+  # cross-chapter trigger labels (same convention as BookingAppointments'
+  # triggeredBy notes). Charge Recurring Donation's success feeds back into
+  # MakingADonation's Complete Donation automation - not duplicated here.
+  ManagingARecurringDonation:
+    steps:
+    - c: System/Charge Recurring Donation
+      props:
+        triggeredBy: Recurring Charge Due
+    - e: System/Recurring Donation Charged
+    - c: System/Report Recurring Payment Failure
+      props:
+        triggeredBy: Recurring Charge Due
+    - e: System/Recurring Donation Charge Failed
+    - c: System/Flag Recurring Payment Failed
+      props:
+        triggeredBy: Payment Failed
+    - e: System/Recurring Payment Failed
+    - t: Member/Cancel Recurring Donation
+    - c: Member/Cancel Recurring Donation
+    - e: Member/Recurring Donation Cancelled
+    tests:
+      RecurringDonationCharged:
+        when:
+        - c: System/Charge Recurring Donation
+        then:
+        - e: System/Recurring Donation Charged
+      RecurringDonationChargeFailed:
+        when:
+        - c: System/Report Recurring Payment Failure
+        then:
+        - e: System/Recurring Donation Charge Failed
+      RecurringPaymentFlaggedFailed:
+        given:
+        - e: System/Recurring Donation Charge Failed
+        when:
+        - c: System/Flag Recurring Payment Failed
+        then:
+        - e: System/Recurring Payment Failed
+      RecurringDonationCancelled:
+        when:
+        - c: Member/Cancel Recurring Donation
+        then:
+        - e: Member/Recurring Donation Cancelled
+  # [PLANNED] GDPR/SAR handling (scoped 2026-07-30, gap analysis done
+  # 2026-07-24). Chapter A (ed0643fd-...): a tracked, deadline-bound SAR
+  # process. "Approve Erasure Request" bridges into Identity's *existing*
+  # "Request Account Deletion" command (reused, not duplicated). "Flag
+  # Request Overdue" is an automation mirroring ShelterAdoption's existing
+  # MarkApplicationStale time-based pattern. Access fulfillment is a manual
+  # admin compile step for v1, not an automated per-module data-compilation
+  # fan-out (deferred as unnecessary complexity, AskUserQuestion decision).
+  HandlingDataSubjectRequests:
+    steps:
+    - t: Member/Submit Data Subject Request
+    - c: Member/Submit Data Subject Request
+      props:
+        requestType: Access | Rectification | Erasure
+    - e: Member/Data Subject Request Submitted
+    - t: Admin/Log Data Subject Request
+    - c: Admin/Log Data Subject Request
+      props:
+        requestType: Access | Rectification | Erasure
+        channel: Email | Phone | Post
+    - e: Admin/Data Subject Request Logged
+    - v: Admin/Data Subject Requests Queue
+    - t: Admin/Start Reviewing Request
+    - c: Admin/Start Reviewing Request
+    - e: Admin/Data Subject Request Review Started
+    - t: Admin/Approve Erasure Request
+    - c: Admin/Approve Erasure Request
+    - e: Admin/Erasure Request Approved
+    - c: System/Request Account Deletion
+      props:
+        triggeredBy: Erasure Request Approved
+        crossReference: AccountProfileSettings (existing command, reused not duplicated)
+    - e: System/Account Deletion Requested
+    - t: Admin/Compile Data Export
+    - c: Admin/Compile Data Export
+    - e: Admin/Data Export Compiled
+    - t: Admin/Apply Rectification
+    - c: Admin/Apply Rectification
+      props:
+        crossReference: whichever existing per-module edit command covers the field
+    - e: Admin/Rectification Applied
+    - t: Admin/Fulfil Request
+    - c: Admin/Fulfil Request
+    - e: Admin/Data Subject Request Fulfilled
+    - t: Admin/Reject Request
+    - c: Admin/Reject Request
+      props:
+        reason: Unable to verify requester identity
+    - e: Admin/Data Subject Request Rejected
+    - c: System/Flag Request Overdue
+      props:
+        triggeredBy: same time-based pattern as ShelterAdoption's MarkApplicationStale
+    - e: System/Data Subject Request Overdue Flagged
+    tests:
+      DataSubjectRequestSubmitted:
+        when:
+        - c: Member/Submit Data Subject Request
+        then:
+        - e: Member/Data Subject Request Submitted
+      DataSubjectRequestLogged:
+        when:
+        - c: Admin/Log Data Subject Request
+        then:
+        - e: Admin/Data Subject Request Logged
+      DataSubjectRequestsQueue:
+        given:
+        - e: Member/Data Subject Request Submitted
+        then:
+        - v: Admin/Data Subject Requests Queue
+      DataSubjectRequestReviewStarted:
+        given:
+        - e: Member/Data Subject Request Submitted
+        when:
+        - c: Admin/Start Reviewing Request
+        then:
+        - e: Admin/Data Subject Request Review Started
+      ErasureRequestApproved:
+        given:
+        - e: Admin/Data Subject Request Review Started
+        when:
+        - c: Admin/Approve Erasure Request
+        then:
+        - e: Admin/Erasure Request Approved
+      AccountDeletionRequestedFromErasure:
+        given:
+        - e: Admin/Erasure Request Approved
+        when:
+        - c: System/Request Account Deletion
+        then:
+        - e: System/Account Deletion Requested
+      DataExportCompiled:
+        given:
+        - e: Admin/Data Subject Request Review Started
+        when:
+        - c: Admin/Compile Data Export
+        then:
+        - e: Admin/Data Export Compiled
+      RectificationApplied:
+        given:
+        - e: Admin/Data Subject Request Review Started
+        when:
+        - c: Admin/Apply Rectification
+        then:
+        - e: Admin/Rectification Applied
+      DataSubjectRequestFulfilled:
+        given:
+        - e: Admin/Data Export Compiled
+        when:
+        - c: Admin/Fulfil Request
+        then:
+        - e: Admin/Data Subject Request Fulfilled
+      DataSubjectRequestRejected:
+        given:
+        - e: Admin/Data Subject Request Review Started
+        when:
+        - c: Admin/Reject Request
+        then:
+        - e: Admin/Data Subject Request Rejected
+      DataSubjectRequestOverdueFlagged:
+        given:
+        - e: Admin/Data Subject Request Logged
+        when:
+        - c: System/Flag Request Overdue
+        then:
+        - e: System/Data Subject Request Overdue Flagged
+  # [PLANNED] GDPR/SAR handling, chapter B (20ad9318-...). All three columns
+  # triggered by the same "Account Permanently Deleted" event (reusing that
+  # exact title from AccountProfileSettings' existing grace-period deletion
+  # column as the automation trigger label, same convention as
+  # BookingAppointments' 3-purpose Propose Appointment triggers). The real
+  # code gap this needs first: OwnerAccountPermanentlyDeletedV1 is
+  # Identity-internal only today, never promoted to Identity.Contracts.
+  ErasureCascade:
+    steps:
+    - c: System/Anonymize Application Data
+      props:
+        triggeredBy: Account Permanently Deleted
+        module: ShelterAdoption
+    - e: System/Application Data Anonymized
+    - c: System/Purge Notification History
+      props:
+        triggeredBy: Account Permanently Deleted
+        module: Notifications
+    - e: System/Notification History Purged
+    - c: System/Remove Owner's Media Assets
+      props:
+        triggeredBy: Account Permanently Deleted
+        module: Media
+    - e: System/Media Assets Removed
+    tests:
+      ApplicationDataAnonymized:
+        when:
+        - c: System/Anonymize Application Data
+        then:
+        - e: System/Application Data Anonymized
+      NotificationHistoryPurged:
+        when:
+        - c: System/Purge Notification History
+        then:
+        - e: System/Notification History Purged
+      MediaAssetsRemoved:
+        when:
+        - c: System/Remove Owner's Media Assets
+        then:
+        - e: System/Media Assets Removed

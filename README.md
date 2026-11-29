@@ -21,7 +21,7 @@ docker compose down
 
 | Sample | Original Project | Description | Patterns |
 |--------|-----------------|-------------|----------|
-| [CritterCrush](CritterCrush/) | [Powerworks/K9DatingApp](https://github.com/Powerworks/K9DatingApp) | Dog-dating app rebuilt spec-first from a declared Event Model | Curated event-model file, Bobcat specs bound by identity, aggregate handler workflow, event-forwarded automation, async multi-stream projection |
+| [CritterCrush](CritterCrush/) | [Powerworks-Global/K9DatingApp](https://github.com/Powerworks-Global/K9DatingApp) | Two chapters of the K9CRUSH board, generated and built with the spec-driven loop | `bobcat import-event-model` with strong-typed ids, `wolverine write-specs` and `wolverine scaffold`, Bobcat specs over Wolverine.HTTP, event-forwarded automation, async multi-stream projections |
 | [CqrsMinimalApi](CqrsMinimalApi/) | [matjazbravc/CQRS.MinimalAPI.Demo](https://github.com/matjazbravc/CQRS.MinimalAPI.Demo) | Student CRUD — simplest MediatR → Wolverine port | Wolverine.HTTP, Marten documents, `[Entity]`, Alba tests |
 | [CleanArchitectureTodos](CleanArchitectureTodos/) | [jasontaylordev/CleanArchitecture](https://github.com/jasontaylordev/CleanArchitecture) | Todo lists — Clean Architecture unraveling (67 files → 11) | FluentValidation middleware, `ValidateAsync`, one-file-per-request layout |
 | [DocumentIndexing](DocumentIndexing/) | Original | Orders stored as JSON documents in Marten and in Polecat, with the SQL and query plan printed for each index | Computed, multi-property, unique, partial and covering indexes, GIN and GiST, child collection containment and JSONPath, `ToCommand()` / `ExplainAsync()`, index migrations |

@@ -1,122 +1,147 @@
-# CritterCrush — built from the raw Event Model, not by hand
+# CritterCrush — the spec-driven loop, run on a real board
 
-This sample is **generated from a declared Event Model** through the first-party Critter Stack
-pipeline. Nothing here was written by reading code and imitating it: the board came first, the
-curated model came from the board, the scaffold came from the model, and the implementation was
-filled against Bobcat specs whose identities the model declared.
+CritterCrush is the Critter Stack's own dogfood for spec-driven development: an Event Model on a board, the
+stubs and the specifications generated from it, the skeletons scaffolded from the model, and the
+implementation filled in until the specifications pass. Two chapters of the K9CRUSH board are built here,
+and every generated file was committed as the generator wrote it before anything was filled in, so the
+hand work is the diff.
 
 ## Where it came from
 
 The board is the K9CRUSH Event Model from
-[Powerworks/K9DatingApp](https://github.com/Powerworks/K9DatingApp) (MIT) — 28 chapters and 161
-slices of raw `emlang` YAML. **Two** of those chapters are built here:
+[Powerworks-Global/K9DatingApp](https://github.com/Powerworks-Global/K9DatingApp) (MIT): 28 chapters, 161
+slices. Its export is committed as `models/K9CRUSH.emlang.v3.2026-07-31.yaml`; `models/README.md` records
+where and when it came from and how to run the import again. Two chapters are built:
 
 | Chapter | Slices | Why this one |
 |---|---|---|
-| **BookingAppointments** | 6 commands, 3 automations, 2 views | Exercises every Event Modeling slice pattern between them |
-| **VolunteeringAndHomeChecks** | 7 commands, 1 view | It *emits the event BookingAppointments waits for*. With both in the model, that trigger stops being an integration contract and becomes a link — which is the only way to exercise cross-chapter structure at all |
+| **BookingAppointments** | 6 commands, 3 automations, 2 views | Every slice pattern, including automations triggered from other chapters and multi-stream views |
+| **VolunteeringAndHomeChecks** | 7 commands, 1 view | It emits the event one of those automations waits for, so the cross-chapter link is a real link and not an integration contract |
+
+## The loop
 
 ```
-Spec/K9CRUSH.emlang.v3.2026-07-31.yaml   (the board's own export, 161 slices)
-        │  bobcat import-event-model      ← 11 + 8 slices, no warnings
+models/K9CRUSH.emlang.v3.2026-07-31.yaml            the board's export, 161 slices
+        │  bobcat import-event-model (Bobcat 1.2.0)
+        │    --strong-typed-ids --starts-stream RequestHomeCheck=HomeCheck
         ▼
-models/CritterCrush.emodel.yaml           ← CURATED: the aggregate, the field shapes, the
-        │                                    routing ids, the edge cases, the hotspots
-        │  models/Scaffolder  (Bobcat.EventModel.Scaffolding)
+CritterCrush/Features/{Chapter}/*.cs                19 slices: 25 stub files, Identities.cs, one
+                                                     EventModelDefinition per chapter
+        │  dotnet run -- write-specs … --acts board  (WolverineFx.Bobcat.EventModel)
         ▼
-CritterCrush/{Scheduling,Volunteering}/    ← 30 files: every mechanical decision made,
-CritterCrush.Specs/Features/*.feature        every judgment a named TODO
-models/crittercrush-plan.yaml             ← the Stoat plan, derived from the same model
-        │  the critterstack-sdd skills fill the judgment
+CritterCrush.Specs/{Chapter}/*.cs                   17 specifications, one per board example, and the
+                                                     spec project around them
+        │  dotnet run -- scaffold
         ▼
-37 scenarios green
+Features/{Chapter}/*.cs                             13 HTTP endpoints, 3 automation handlers, the Apply
+                                                     and Create methods, every body a TODO
+        │  the implementation, one slice at a time
+        ▼
+63 specifications green
 ```
 
-The board export is **not** committed here. It belongs to the upstream repository and is fetched
-when the model is re-derived, so this repository never carries a stale copy of somebody else's
-design.
+Of the 63, the 17 the generator wrote are untouched and all green; 46 are hand-written beside them in the
+same feature classes, for what the board never shows: each guard's refusal paired with `ThenNoEvents`, the
+404 for a write model that does not exist, the happy paths with their values pinned, the three automations
+from their trigger events through to the stream they start, and the multi-stream folds of the shelter
+queue and the owner's page. None are pending. Every spec that was green before this regeneration is
+green again, except two whose rule no longer exists (below).
 
-## What the import knew, and what curation had to decide
+## What the generators decided, and what was corrected
 
-The import got all eleven slices, all three automation patterns, and — because the board says so in
-prose — which flow triggers each one. It knew nothing else, and said so: the board's own comment
-records that its props were *"intentionally omitted rather than invented"*.
+The import reads a board that names no fields and no streams, so it infers aggregates and stream starts
+from the examples and says so in `⚠` comments in the two definitions. Everything it inferred for these
+chapters stood, with one question it asked out loud: Request Home Check's example gives an event from a
+chapter not imported here, so the import could not tell whether the command appends to a home check or
+starts one. `--starts-stream RequestHomeCheck=HomeCheck` is the answer.
 
-So the substance of `CritterCrush.emodel.yaml` is curation, and four decisions in it are worth
-reading before the code:
+Three edits were made to the generated definitions before scaffolding, each the one-line kind the
+generator asks for:
+
+- The thirteen person-triggered commands declare `TriggerKind.Http`. A person on the board imports as
+  `TriggerKind.Human`, which the scaffold turns into a message handler; `write-specs --acts board` had already
+  written their acts as POSTs at the scaffold's routes, so the declaration says what the specs say.
+- The two appointment views and the applications queue declare the events they fold with `.On<T>()`. The
+  board draws the events and the views but does not connect them (My Appointments consumes nothing at all,
+  which the import reports), and a view with no declared events gets no `Apply` methods and no spec.
+- `AppointmentsQueue` is keyed by shelter, not by appointment, so its declared identity is a `Guid`.
+
+Two corrections to what `write-specs` wrote for the spec project, both visible in the commit history: Alba
+`9.0.0` in place of the generated `8.5.2`, which `WolverineFx.Bobcat.Http 7.0.0-rc.1` rejects as a downgrade,
+and the removal of `services.MartenDaemonModeIsSolo()` from `TestSupport.cs`, which on Marten 10 replaces
+the store's projection coordinator with one nothing in the suite drives, so no daemon ran and every
+read-model wait timed out. The application's `AddAsyncDaemon(DaemonMode.Solo)` is what the specs want.
+
+<!-- JEREMY: the two items above look like upstream defects (write-specs' Alba pin; MartenDaemonModeIsSolo on
+     Marten 10 under a Bobcat suite). I have not opened issues for them. -->
+
+## Decisions worth reading before the code
 
 | Decision | Why |
 |---|---|
-| **One purpose-tagged `Appointment`**, `kind` + `sourceId` | The board asked for it in prose: *"a single generic, purpose-tagged Appointment concept … reused across three automation entry points rather than three separate booking flows"* |
-| **`ownerId` and `shelterId` on every event** | Both views fold many appointment streams into one document. A multi-stream projection can only route an event that carries the id it groups by — fan-out routing constrains event shape |
-| **The appointment's stream id IS the thing that asked for it** | An assignment, a foster application or a surrender request. Nothing upstream invents an appointment id, and a redelivered trigger collides on `StartStream` instead of quietly booking a second visit |
-| **`wasConfirmed` on `AppointmentCancelled` alone** | It is the one closing event reachable from either state, and a counting projection has no prior state to consult. The aggregate knows, so the aggregate says |
+| **One purpose-tagged `Appointment`**, `Kind` + `SourceId` | The board asks for it in prose: one generic appointment concept reused across three automation entry points rather than three booking flows |
+| **`OwnerId` and `ShelterId` on every appointment event** | Both views fold many appointment streams into one document and can only route an event that carries the id they group by |
+| **The appointment's stream id IS the id of the thing that asked for it** | An assignment, a foster application or a surrender request. Nothing upstream invents an appointment id, and a redelivered trigger collides on `StartStream` instead of quietly booking a second visit |
+| **`WasConfirmed` on `AppointmentCancelled`** | The one closing event reachable from either queue bucket, and a counting projection has no prior state to consult. The aggregate knows, so the aggregate says |
+| **`AcceptHomeCheckAssignment` decides over two streams** | The board's example gives both `HomeCheckRequested` and `VolunteerApproved`, so the import declared both aggregates and the spec arranges both. An unapproved volunteer is refused; the volunteer's own stream gains nothing |
+| **Strong-typed identities** | `AppointmentId`, `HomeCheckId`, `VolunteerApplicationId` in `Identities.cs`, threaded through every command, aggregate, read model and spec by `--strong-typed-ids` |
 
-Three questions the board could not settle are **hotspots** on the model rather than guesses in the
-code: whether a rejected surrender review should still book an intake, whether a shelter may move an
-appointment nobody asked to move, and what happens when one source entity needs a second visit.
+Two guards from the previous version of this sample are gone, because the board's commands no longer carry
+the ids they relied on: `ApplyToVolunteer` and `RequestHomeCheck` now mint their own identities, as the
+scaffold wrote them, so "applying twice" and "requesting the same home check twice" have nothing to collide
+on. The board does not show either refusal.
 
-## Reading the current state
-
-Nineteen slices across two chapters, every one specified and built, **37 scenarios green**. All six
-`.feature` files regenerate from the model **byte for byte**; see `models/README.md`. Two of the
-thirty scaffolded files ship exactly as the generator emitted them — the inbound integration
-contracts for the two trigger events no chapter here owns — and two files are hand-written additions
-the scaffold has no opinion about (the shared 404 refusals).
-
-Two of those scenarios are worth singling out, because each was deliberately broken to prove it can
-fail before it was believed:
-
-- **`An owner's page spans every appointment stream they have`** is the fan-out check. Route one of
-  the projection's identity rules to the wrong key and this scenario alone goes red
-  (`AwaitingConfirmation: expected 1, was 0`). It needs `stream:` in the curated `given:`
-  ([bobcat#311](https://github.com/JasperFx/bobcat/issues/311), Bobcat 0.21.0) to arrange two
-  streams in one scenario at all.
-- **`An appointment cancelled before anyone confirmed it leaves the awaiting count`** is what makes
-  `wasConfirmed` load-bearing. Decrement the naive counter instead and this scenario alone goes red
-  (`Confirmed: expected 0, was -1`).
-- **`Accepting an assignment books the home check as an appointment`** is the only scenario that
-  crosses the chapter boundary at runtime: a POST to Volunteering, and an assertion on an
-  Appointments read model two hops later. Put `[WolverineIgnore]` on the appointments automation and
-  exactly two scenarios redden — this one, and the automation's own.
+<!-- JEREMY: those two were hotspots on the old curated model. If the one-application-per-person rule still
+     matters, it wants a lookup by applicant rather than the stream id, and a spec. -->
 
 ## Where the two chapters meet
 
-`AcceptHomeCheckAssignment` (Volunteering) emits `HomeCheckAssignmentAccepted`;
-`ProposeHomeCheckAppointment` (Scheduling) handles it. Because both chapters are in one model the
-trigger resolves as **Emitted** rather than **Inbound**, so the emitting slice owns the record and
-the consuming slice declares no external system — the scaffolder stops writing a second copy of the
-contract, and the cross-namespace reference in `GlobalUsings.cs` is the code-side shape of the link.
+`AcceptHomeCheckAssignment` (Volunteering) appends `HomeCheckAssignmentAccepted`; Marten forwards it to
+Wolverine, where `ProposeHomeCheckAppointmentHandler` turns it into the `ProposeHomeCheckAppointment`
+command and the command's handler starts the appointment stream. The specification
+`accepting_an_assignment_books_the_home_check_as_an_appointment` is the only one that crosses the boundary
+at runtime: a POST to Volunteering, the automation two hops later, and an assertion on the owner's page
+after the async projection. The other two automations are triggered by events from chapters this model
+does not build, so their trigger records (`DogPlacedInFoster`, `SurrenderRequestReviewed`) are inbound
+contracts kept beside the slice that consumes them.
 
-One decision had to change shape to survive this. BookingAppointments makes an appointment's stream
-id the source entity's id, which is what lets its automations be specified at all — and Marten's
-stream id space is **global across aggregate types**, so the moment a `HomeCheck` stream took the
-same id, `StartStream<Appointment>` would collide. Hence `assignmentId` is the *assignment's* own
-identity, minted when a volunteer accepts, and not the home check's stream id. An assignment is
-genuinely its own thing (the board draws "Home Check Assigned" as its own step, and a reassignment is
-a second assignment), and the id is fixed once written, so redelivery still lands on one appointment.
-
-The two chapters also demonstrate the two **View** shapes on purpose: Appointments' two views are
-multi-stream fan-outs keyed by an owner and a shelter, while Volunteering's one view is
-single-stream, one document per application folded from that application's own stream.
+`dotnet run --project CritterCrush -- describe-event-model` prints the declared model merged with what
+Wolverine and Marten derive from the code. It reports no hotspots: the code does what the board said.
 
 ## Running it
 
 ```bash
-docker compose up -d                                    # Postgres on 5433, from the repo root
-docker exec -it $(docker ps -qf "publish=5433") psql -U postgres -c "CREATE DATABASE crittercrush;"
-./CritterCrush.Specs/bin/Debug/net10.0/CritterCrush.Specs
+docker compose up -d
+```
+
+```bash
+dotnet test --project CritterCrush.Specs
+```
+
+```bash
 dotnet run --project CritterCrush
 ```
 
-⚠️ **`dotnet test CritterCrush.Specs` collects zero tests here and exits 0** — a green that ran
-nothing. The specs are a Microsoft.Testing.Platform executable; run the binary. `--filter-feature
-BookingAppointments` narrows it to one feature.
+Postgres is on port 5433 from the repository's `docker-compose.yml`; the application creates its own
+database on first start. `global.json` selects the Microsoft.Testing.Platform runner, which is what lets
+`dotnet test` run this xUnit v3 project; `--filter-class "*confirm_appointment"` narrows it to one slice.
+`dotnet run` uses the Development profile in `Properties/launchSettings.json`; Wolverine 7's Production
+profile loads pre-generated code, so a production build runs `dotnet run -- codegen write` first.
 
-The spec project has **no hand-written `Main`**: Bobcat's generator emits the entry point and calls
-`[BobcatConfiguration]` (see `SuiteConfiguration.cs`).
+## Versions
+
+| | |
+|---|---|
+| Bobcat | 1.2.0 (`Bobcat`, `Bobcat.Xunit`, `Bobcat.Generators`; the `bobcat` tool is `Bobcat.Console` 1.2.0) |
+| Wolverine | 7.0.0-rc.1 (`WolverineFx.Http.Marten`, `WolverineFx.RuntimeCompilation`, `WolverineFx.Bobcat`, `WolverineFx.Bobcat.Http`, `WolverineFx.Bobcat.EventModel`) |
+| JasperFx.Events | 3.17.0, pinned because rc.1 floats JasperFx at 3.16.0 and the imported definitions declare field shapes |
+| Marten | 10.0.0-rc.3, through `WolverineFx.Http.Marten` |
+
+`write-specs --acts board` is on Wolverine `main` (JasperFx/wolverine#6004) and not yet in rc.1; the
+committed specs were written with a local build of `main`. Everything committed builds and runs on the
+released packages.
 
 ## The parked v1
 
-`../CritterCrush.v1-parked/` is the hand-written review vehicle that proved the idioms and the
-tooling. It did its job; this is the version the pipeline built.
+`../CritterCrush.v1-parked/` is the hand-written review vehicle that proved the idioms and the tooling. It
+did its job; this is the version the pipeline built.

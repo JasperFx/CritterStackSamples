@@ -1,35 +1,48 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- The 0.10.0 zero-ceremony setup (bobcat #207): no hand-written Main. Bobcat.Generators
-       sees Bobcat.Mtp referenced with no entry point declared and emits one; resources are
-       registered on a [BobcatConfiguration] method. -->
+  <!--
+    Written by `write-specs` (WolverineFx.Bobcat.EventModel) because the spec directory held no project.
+    Nothing regenerates it. An xUnit v3 test host on Microsoft.Testing.Platform 2: `dotnet test`
+    runs it in the platform's mode (see global.json), and Microsoft.NET.Test.Sdk with
+    xunit.runner.visualstudio is the bridge Rider and Visual Studio discover tests through.
+  -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <EmitCompilerGeneratedFiles>true</EmitCompilerGeneratedFiles>
-    <!-- Lane A: xUnit owns the entry point. Bobcat.Generators otherwise emits a Main that runs the
-         Bobcat.Mtp host (issue #207), which IS the process — so xUnit never runs and `dotnet test`
-         collects nothing. This is the documented opt-out. The .feature files still generate and
-         still read, they just no longer execute; that is the trade Lane A makes. -->
-    <BobcatGenerateEntryPoint>false</BobcatGenerateEntryPoint>
-    <!-- xunit.v3 runs on Microsoft.Testing.Platform; `dotnet test` needs the bridge turned on. -->
-    <TestingPlatformDotnetTestSupport>true</TestingPlatformDotnetTestSupport>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <RootNamespace>CritterCrush.Specs</RootNamespace>
     <UseMicrosoftTestingPlatformRunner>true</UseMicrosoftTestingPlatformRunner>
+    <TestingPlatformDotnetTestSupport>true</TestingPlatformDotnetTestSupport>
+    <!-- BOBCAT037: the generator's step interceptors live in Bobcat.Generated. The Bobcat.Generators
+         package adds this too; stated here so the project builds the same without its props. -->
+    <InterceptorsNamespaces>$(InterceptorsNamespaces);Bobcat.Generated</InterceptorsNamespaces>
+  </PropertyGroup>
+
+  <!-- Override either with -p:Name=Version or in a Directory.Build.props. -->
+  <PropertyGroup>
+    <BobcatVersion Condition="'$(BobcatVersion)' == ''">1.2.0</BobcatVersion>
+    <WolverineFxBobcatVersion Condition="'$(WolverineFxBobcatVersion)' == ''">7.0.0-rc.1</WolverineFxBobcatVersion>
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Bobcat" Version="0.27.3" />
-    <PackageReference Include="Bobcat.Mtp" Version="0.27.3" />
-    <PackageReference Include="Bobcat.Generators" Version="0.27.3" />
-    <PackageReference Include="Bobcat.Alba" Version="0.27.3" />
-    <!-- Lane A: the specs are ordinary xUnit tests bound to slices with [BobcatSlice], so the
-         runner is xUnit and Bobcat.Xunit is the adapter that reports each scenario's verdict.
-         Bobcat.Mtp stays for now — the .feature files are still here for side-by-side review. -->
-    <PackageReference Include="xunit.v3" Version="3.2.2" />
-    <PackageReference Include="Bobcat.Xunit" Version="0.27.3" />
-    <AdditionalFiles Include="Features/**/*.feature" />
+    <PackageReference Include="xunit.v3" Version="4.0.2" />
+    <PackageReference Include="Bobcat" Version="$(BobcatVersion)" />
+    <PackageReference Include="Bobcat.Xunit" Version="$(BobcatVersion)" />
+    <PackageReference Include="Bobcat.Generators" Version="$(BobcatVersion)">
+      <IncludeAssets>analyzers; build; buildtransitive</IncludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+    <PackageReference Include="WolverineFx.Bobcat" Version="$(WolverineFxBobcatVersion)" />
+    <PackageReference Include="WolverineFx.Bobcat.Http" Version="$(WolverineFxBobcatVersion)" />
+    <PackageReference Include="Alba" Version="9.0.0" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="4.0.1">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
   </ItemGroup>
 
   <ItemGroup>
