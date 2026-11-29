@@ -77,7 +77,8 @@ read-model wait timed out. The application's `AddAsyncDaemon(DaemonMode.Solo)` i
      (the template) and JasperFx/marten#6200 (the helper itself swaps in an ExplicitProjectionCoordinator that
      nothing starts). Two more came out of the same run: the re-import's `slice-aggregate-differs` false positive
      for a chapter default written as `model.ForAggregate<T>().IdentifiedBy<TId>()` is JasperFx/bobcat#865
-     (JasperFx/wolverine#6025 points at it), and `ThenReadModel<T>(id, ...)` having no load path for a
+     (JasperFx/wolverine#6025 points at it; fixed in Bobcat 1.2.2: re-running the import on the 1.2.2 tool and
+     `write-specs` on Bobcat.EventModel 1.2.2 report none of the nine, while rc.1's floated 1.1.0 still does), and `ThenReadModel<T>(id, ...)` having no load path for a
      strong-typed id, which is why the queue specs use `ThenSingleReadModel`, is JasperFx/wolverine#6026. -->
 
 ## Decisions worth reading before the code
@@ -135,10 +136,10 @@ profile loads pre-generated code, so a production build runs `dotnet run -- code
 
 ## Versions
 
-<!-- JEREMY: pins moved to the .NET 11 train (Bobcat 1.2.1, JasperFx.Events 3.18.0); check the wording. -->
+<!-- JEREMY: pins moved to the .NET 11 train (Bobcat 1.2.2, JasperFx.Events 3.18.0); check the wording. -->
 | | |
 |---|---|
-| Bobcat | 1.2.1 (`Bobcat`, `Bobcat.Xunit`, `Bobcat.Generators`); the import above was run with the `bobcat` tool, `Bobcat.Console` 1.2.0 |
+| Bobcat | 1.2.2 (`Bobcat`, `Bobcat.Xunit`, `Bobcat.Generators`, and `Bobcat.EventModel` pinned in the application so `write-specs` runs on it); the import above was run with the `bobcat` tool, `Bobcat.Console` 1.2.0 |
 | Wolverine | 7.0.0-rc.1 (`WolverineFx.Http.Marten`, `WolverineFx.RuntimeCompilation`, `WolverineFx.Bobcat`, `WolverineFx.Bobcat.Http`, `WolverineFx.Bobcat.EventModel`) |
 | JasperFx.Events | 3.18.0, pinned because rc.1 floats JasperFx at 3.16.0 and the imported definitions declare field shapes (JasperFx 3.17.0 or later) |
 | Marten | 10.0.0-rc.3, through `WolverineFx.Http.Marten` |

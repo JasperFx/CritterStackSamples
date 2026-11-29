@@ -15,6 +15,10 @@
     <!-- Carries `write-specs`, the command that writes the Bobcat specs from the board (and `scaffold` runs
          through the same RunJasperFxCommands). -->
     <PackageReference Include="WolverineFx.Bobcat.EventModel" Version="7.0.0-rc.1" />
+    <!-- WolverineFx.Bobcat.EventModel 7.0.0-rc.1 floats Bobcat.EventModel at 1.1.0, whose re-import check
+         reports a false `slice-aggregate-differs` for every slice under a chapter's ForAggregate<T>()
+         default (bobcat#865). Bobcat 1.2.2 fixes it, so `write-specs` runs on 1.2.2 here. -->
+    <PackageReference Include="Bobcat.EventModel" Version="1.2.2" />
   </ItemGroup>
 
 </Project>
