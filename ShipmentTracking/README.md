@@ -524,10 +524,16 @@ dotnet list package --include-transitive | grep -i wolverine
 ```
 
 `CritterWatch.SqlServer` 1.0.1 actually resolves WolverineFx **6.29.1**, JasperFx 2.52.1 and
-Polecat 5.19.0 — not the 6.30.0 / 2.55.0 / 5.19.2 the docs quoted. The console is therefore
-pinned to 6.29.1 and stays internally consistent; ShipmentTracking stays on 6.30.0. They are
+Polecat 5.19.0 — not the 6.30.0 / 2.55.0 / 5.19.2 the docs quoted. The console was therefore
+pinned to 6.29.1 and stayed internally consistent; ShipmentTracking stayed on 6.30.0. They are
 separate processes, so what has to line up is *within* each host, and the wire format between
 them is version-tolerant brotli JSON.
+
+<!-- JEREMY: written when the sample moved to the .NET 11 train; check the wording. -->
+On the .NET 11 train both hosts are on WolverineFx 7.0.0-rc.1 and Polecat 6.0.0-rc.3, and the
+only CritterWatch packages compiled against Wolverine 7 are `Wolverine.CritterWatch` and
+`CritterWatch.SqlServer` **2.0.0-alpha.1**, so that is what both projects pin. The same
+`dotnet list package --include-transitive` check applies when a later 2.0 build appears.
 
 ### Verified, not assumed
 
