@@ -17,4 +17,22 @@ public class request_home_check(AppFixture app) : CritterCrushHttpSpec(app)
 
         ThenEvents(Specify<HomeCheckRequested>());
     }
+
+    // ---- Hand-written, beside the board's example: the edge cases the board never showed. Bound to the same
+    // ---- slice by the class's [BobcatSlice]; each refusal is paired with ThenNoEvents.
+
+    [Fact]
+    public async Task an_admin_requests_a_home_check()
+    {
+        var application = Guid.CreateVersion7();
+        var owner = Guid.CreateVersion7();
+        var shelter = Guid.CreateVersion7();
+
+        await WhenPosted(new RequestHomeCheck(application, owner, shelter), "/api/request-home-check");
+
+        await ThenStreamIsStartedWithEvents<HomeCheck>(Specify<HomeCheckRequested>()
+            .With(x => x.ApplicationId, application)
+            .With(x => x.OwnerId, owner)
+            .With(x => x.ShelterId, shelter));
+    }
 }

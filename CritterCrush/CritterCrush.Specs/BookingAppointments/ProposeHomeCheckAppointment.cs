@@ -14,4 +14,31 @@ public class propose_home_check_appointment(AppFixture app) : CritterCrushSpec(a
 
         await ThenStreamIsStartedWithEvents<Appointment>(Specify<HomeCheckAppointmentProposed>());
     }
+
+    // ---- Hand-written, beside the board's example: the edge cases the board never showed. Bound to the same
+    // ---- slice by the class's [BobcatSlice]; each refusal is paired with ThenNoEvents.
+
+    /// <summary>
+    /// The automation as the board draws it: the other chapter's event comes in, the command goes out, and
+    /// the appointment's stream is the id of the thing that asked for it, so a redelivered trigger collides
+    /// on StartStream instead of booking a second visit.
+    /// </summary>
+    [Fact]
+    public async Task an_accepted_home_check_assignment_proposes_a_visit()
+    {
+        var assignment = Guid.CreateVersion7();
+        var owner = Guid.CreateVersion7();
+        var shelter = Guid.CreateVersion7();
+        var proposedFor = new DateTimeOffset(2026, 10, 1, 15, 0, 0, TimeSpan.Zero);
+
+        await WhenReceived(new HomeCheckAssignmentAccepted(assignment, owner, shelter, new VolunteerApplicationId(Guid.CreateVersion7()), proposedFor));
+
+        ThenMessageSent(Specify<ProposeHomeCheckAppointment>().With(x => x.AssignmentId, assignment));
+        ThenCaused(Specify<HomeCheckAppointmentProposed>()
+            .With(x => x.OwnerId, owner)
+            .With(x => x.ShelterId, shelter)
+            .With(x => x.SourceId, assignment)
+            .With(x => x.ScheduledFor, proposedFor));
+        await ThenStreamIsStarted<Appointment>(new AppointmentId(assignment));
+    }
 }

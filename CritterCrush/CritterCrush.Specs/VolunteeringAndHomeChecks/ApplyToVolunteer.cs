@@ -14,4 +14,19 @@ public class apply_to_volunteer(AppFixture app) : CritterCrushHttpSpec(app)
 
         await ThenStreamIsStartedWithEvents<VolunteerApplication>(Specify<VolunteerApplicationSubmitted>());
     }
+
+    // ---- Hand-written, beside the board's example: the edge cases the board never showed. Bound to the same
+    // ---- slice by the class's [BobcatSlice]; each refusal is paired with ThenNoEvents.
+
+    [Fact]
+    public async Task somebody_applies_to_volunteer()
+    {
+        var applicant = Guid.CreateVersion7();
+
+        await WhenPosted(new ApplyToVolunteer(applicant, "HomeChecks"), "/api/apply-to-volunteer");
+
+        await ThenStreamIsStartedWithEvents<VolunteerApplication>(Specify<VolunteerApplicationSubmitted>()
+            .With(x => x.ApplicantOwnerId, applicant)
+            .With(x => x.AreasOfInterest, "HomeChecks"));
+    }
 }
