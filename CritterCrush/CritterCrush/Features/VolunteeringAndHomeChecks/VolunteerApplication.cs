@@ -12,4 +12,27 @@ namespace CritterCrush.VolunteeringAndHomeChecks;
 /// the stream started by ApplyToVolunteer.
 /// the aggregate behind ReviewVolunteerApplication, ApproveVolunteer, RejectVolunteerApplication, AcceptHomeCheckAssignment.
 /// </summary>
-public class VolunteerApplication { public VolunteerApplicationId Id { get; set; } }
+public class VolunteerApplication
+{
+    public VolunteerApplicationId Id { get; set; }
+
+    public void Apply(VolunteerApplicationSubmitted e)
+    {
+        // TODO: fold VolunteerApplicationSubmitted into the aggregate
+    }
+
+    public void Apply(VolunteerApproved e)
+    {
+        // TODO: fold VolunteerApproved into the aggregate
+    }
+
+    public void Apply(VolunteerApplicationRejected e)
+    {
+        // TODO: fold VolunteerApplicationRejected into the aggregate
+    }
+
+    public void Apply(VolunteerApplicationReviewed e)
+    {
+        // TODO: fold VolunteerApplicationReviewed into the aggregate
+    }
+}

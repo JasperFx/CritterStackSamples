@@ -23,7 +23,7 @@ public class VolunteeringAndHomeChecksModel : EventModelDefinition
         // From chapter 'VolunteeringAndHomeChecks', actor 'Volunteer'.
         // ⚠ inferred: starts the VolunteerApplication stream — no example gives it an earlier VolunteerApplication event; 'VolunteerApplication' is the subject 3 of its 4 events share.
         model.Command<ApplyToVolunteer>()
-            .TriggeredBy("Volunteer Program", TriggerKind.Human)
+            .TriggeredBy("Volunteer Program", TriggerKind.Http)
             .StartsStream<VolunteerApplication>()
             .Emits<VolunteerApplicationSubmitted>()
             .OnStream<VolunteerApplication>()
@@ -37,7 +37,7 @@ public class VolunteeringAndHomeChecksModel : EventModelDefinition
         // From chapter 'VolunteeringAndHomeChecks', actor 'Admin'.
         // ⚠ inferred: decides against VolunteerApplication — its examples give VolunteerApplication events before it appends; 'VolunteerApplication' is the subject 3 of its 4 events share.
         model.Command<ReviewVolunteerApplication>()
-            .TriggeredBy("Volunteer Applications Queue", TriggerKind.Human)
+            .TriggeredBy("Volunteer Applications Queue", TriggerKind.Http)
             .Emits<VolunteerApplicationReviewed>()
             .OnStream<VolunteerApplication>()
             .LinksToSpecification("ReviewVolunteerApplication/volunteer application reviewed");
@@ -45,7 +45,7 @@ public class VolunteeringAndHomeChecksModel : EventModelDefinition
         // From chapter 'VolunteeringAndHomeChecks', actor 'Admin'.
         // ⚠ inferred: decides against VolunteerApplication — its examples give VolunteerApplication events before it appends; 'VolunteerApplication' is the subject 3 of its 4 events share.
         model.Command<ApproveVolunteer>()
-            .TriggeredBy("Approve Volunteer", TriggerKind.Human)
+            .TriggeredBy("Approve Volunteer", TriggerKind.Http)
             .Emits<VolunteerApproved>()
             .OnStream<VolunteerApplication>()
             .LinksToSpecification("ApproveVolunteer/volunteer approved");
@@ -53,14 +53,14 @@ public class VolunteeringAndHomeChecksModel : EventModelDefinition
         // From chapter 'VolunteeringAndHomeChecks', actor 'Admin'.
         // ⚠ inferred: decides against VolunteerApplication — its examples give VolunteerApplication events before it appends; 'VolunteerApplication' is the subject 3 of its 4 events share.
         model.Command<RejectVolunteerApplication>()
-            .TriggeredBy("Reject Volunteer Application", TriggerKind.Human)
+            .TriggeredBy("Reject Volunteer Application", TriggerKind.Http)
             .Emits<VolunteerApplicationRejected>()
             .OnStream<VolunteerApplication>()
             .LinksToSpecification("RejectVolunteerApplication/volunteer application rejected");
 
         // From chapter 'VolunteeringAndHomeChecks', actor 'Admin'.
         model.Command<RequestHomeCheck>()
-            .TriggeredBy("Request Home Check", TriggerKind.Human)
+            .TriggeredBy("Request Home Check", TriggerKind.Http)
             .StartsStream<HomeCheck>()
             .Emits<HomeCheckRequested>()
             .OnStream<HomeCheck>()
@@ -70,7 +70,7 @@ public class VolunteeringAndHomeChecksModel : EventModelDefinition
         // ⚠ inferred: decides against VolunteerApplication — its examples give VolunteerApproved from the VolunteerApplication stream; 'VolunteerApplication' is the subject 3 of its 4 events share.
         // ⚠ draws on several streams (HomeCheck, VolunteerApplication): choose several [WriteModel] IEventStream<T> parameters or a DCB decider (bobcat#443).
         model.Command<AcceptHomeCheckAssignment>()
-            .TriggeredBy("Home Check Assigned", TriggerKind.Human)
+            .TriggeredBy("Home Check Assigned", TriggerKind.Http)
             .Against<HomeCheck>()
             .Against<VolunteerApplication>()
             .Emits<HomeCheckAssignmentAccepted>()
@@ -79,7 +79,7 @@ public class VolunteeringAndHomeChecksModel : EventModelDefinition
 
         // From chapter 'VolunteeringAndHomeChecks', actor 'Volunteer'.
         model.Command<SubmitHomeCheckReport>()
-            .TriggeredBy("Submit Home Check Report", TriggerKind.Human)
+            .TriggeredBy("Submit Home Check Report", TriggerKind.Http)
             .Against<HomeCheck>()
             .Emits<HomeCheckReportSubmitted>()
             .OnStream<HomeCheck>()

@@ -11,4 +11,11 @@ namespace CritterCrush.VolunteeringAndHomeChecks;
 /// <summary>
 /// the read model of VolunteerApplicationsQueue.
 /// </summary>
-public record VolunteerApplicationsQueue(VolunteerApplicationId Id, VolunteerApplicationId VolunteerApplicationId, Guid ApplicantOwnerId, string AreasOfInterest, string Status);
+public record VolunteerApplicationsQueue(VolunteerApplicationId Id, VolunteerApplicationId VolunteerApplicationId, Guid ApplicantOwnerId, string AreasOfInterest, string Status)
+{
+    public static VolunteerApplicationsQueue Create(VolunteerApplicationSubmitted e)
+    {
+        // TODO: build the view from VolunteerApplicationSubmitted, the first event it sees
+        throw new NotImplementedException("TODO: VolunteerApplicationsQueue from VolunteerApplicationSubmitted");
+    }
+}

@@ -5,6 +5,10 @@
 // behaviour takes shape. Nothing regenerates this file, so your edits are safe.
 
 using System;
+using Microsoft.AspNetCore.Mvc;
+using Wolverine;
+using Wolverine.Http;
+using Wolverine.Persistence.EventSourcing;
 
 namespace CritterCrush.VolunteeringAndHomeChecks;
 
@@ -17,3 +21,27 @@ public record ApproveVolunteer(VolunteerApplicationId Id);
 /// emitted by ApproveVolunteer.
 /// </summary>
 public record VolunteerApproved;
+
+// Scaffolded by `wolverine scaffold` from the declared Event Model slice 'ApproveVolunteer'.
+// It is yours now: the scaffold never writes to this class again.
+public static class ApproveVolunteerEndpoint
+{
+    public static ProblemDetails Validate(ApproveVolunteer command, VolunteerApplication volunteerApplication)
+    {
+        // TODO: the guards your specifications describe. Return a ProblemDetails to refuse the request.
+        return WolverineContinue.NoProblems;
+    }
+
+    [WolverinePost("/api/approve-volunteer")]
+    [EmptyResponse]
+    public static VolunteerApproved? Post(
+        ApproveVolunteer command,
+        [WriteModel] VolunteerApplication volunteerApplication)
+    {
+        // Fill this in and delete the throw -- the shape is:
+        //     return new VolunteerApproved(...);   // or null when there is nothing to record
+        // If the stream may not exist yet, make the parameter VolunteerApplication?
+        // -- [WriteModel] then does not require it
+        throw new NotImplementedException("TODO: ApproveVolunteer");
+    }
+}

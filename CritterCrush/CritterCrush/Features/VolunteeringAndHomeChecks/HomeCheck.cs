@@ -12,4 +12,22 @@ namespace CritterCrush.VolunteeringAndHomeChecks;
 /// the stream started by RequestHomeCheck.
 /// the aggregate behind AcceptHomeCheckAssignment, SubmitHomeCheckReport.
 /// </summary>
-public class HomeCheck { public HomeCheckId Id { get; set; } }
+public class HomeCheck
+{
+    public HomeCheckId Id { get; set; }
+
+    public void Apply(HomeCheckRequested e)
+    {
+        // TODO: fold HomeCheckRequested into the aggregate
+    }
+
+    public void Apply(HomeCheckAssignmentAccepted e)
+    {
+        // TODO: fold HomeCheckAssignmentAccepted into the aggregate
+    }
+
+    public void Apply(HomeCheckReportSubmitted e)
+    {
+        // TODO: fold HomeCheckReportSubmitted into the aggregate
+    }
+}

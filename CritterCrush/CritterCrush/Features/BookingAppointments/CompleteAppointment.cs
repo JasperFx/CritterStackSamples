@@ -5,6 +5,10 @@
 // behaviour takes shape. Nothing regenerates this file, so your edits are safe.
 
 using System;
+using Microsoft.AspNetCore.Mvc;
+using Wolverine;
+using Wolverine.Http;
+using Wolverine.Persistence.EventSourcing;
 
 namespace CritterCrush.BookingAppointments;
 
@@ -17,3 +21,25 @@ public record CompleteAppointment(AppointmentId Id);
 /// emitted by CompleteAppointment.
 /// </summary>
 public record AppointmentCompleted;
+
+// Scaffolded by `wolverine scaffold` from the declared Event Model slice 'CompleteAppointment'.
+// It is yours now: the scaffold never writes to this class again.
+public static class CompleteAppointmentEndpoint
+{
+    public static ProblemDetails Validate(CompleteAppointment command, Appointment appointment)
+    {
+        // TODO: the guards your specifications describe. Return a ProblemDetails to refuse the request.
+        return WolverineContinue.NoProblems;
+    }
+
+    [WolverinePost("/api/complete-appointment")]
+    [EmptyResponse]
+    public static AppointmentCompleted? Post(CompleteAppointment command, [WriteModel] Appointment appointment)
+    {
+        // Fill this in and delete the throw -- the shape is:
+        //     return new AppointmentCompleted(...);   // or null when there is nothing to record
+        // If the stream may not exist yet, make the parameter Appointment?
+        // -- [WriteModel] then does not require it
+        throw new NotImplementedException("TODO: CompleteAppointment");
+    }
+}

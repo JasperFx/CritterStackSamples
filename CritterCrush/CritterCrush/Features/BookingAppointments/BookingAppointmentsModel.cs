@@ -53,16 +53,30 @@ public class BookingAppointmentsModel : EventModelDefinition
         model.View<AppointmentsQueue>()
             .On<HomeCheckAppointmentProposed>()
             .On<FosterHandoverAppointmentProposed>()
-            .On<SurrenderIntakeAppointmentProposed>();
+            .On<SurrenderIntakeAppointmentProposed>()
+            // The board lists the three proposals; the queue also has to see an appointment leave its buckets.
+            .On<AppointmentConfirmed>()
+            .On<AppointmentCompleted>()
+            .On<AppointmentCancelled>()
+            .On<AppointmentNoShowRecorded>();
 
         // From chapter 'BookingAppointments', actor 'Member'.
         // ⚠ slice 'MyAppointments': the view consumes no event — no event precedes 'MyAppointments' in any chapter.
-        model.View<MyAppointments>();
+        // The board draws MyAppointments after the three proposals, consuming nothing. The view is the owner's
+        // page over every appointment stream they have, so it folds the same seven events the queue does.
+        model.View<MyAppointments>()
+            .On<HomeCheckAppointmentProposed>()
+            .On<FosterHandoverAppointmentProposed>()
+            .On<SurrenderIntakeAppointmentProposed>()
+            .On<AppointmentConfirmed>()
+            .On<AppointmentCompleted>()
+            .On<AppointmentCancelled>()
+            .On<AppointmentNoShowRecorded>();
 
         // From chapter 'BookingAppointments', actor 'Shelter Staff'.
         // ⚠ inferred: decides against Appointment — its examples give Appointment events before it appends; 'Appointment' is the subject 7 of its 7 events share.
         model.Command<ConfirmAppointment>()
-            .TriggeredBy("Confirm Appointment", TriggerKind.Human)
+            .TriggeredBy("Confirm Appointment", TriggerKind.Http)
             .Emits<AppointmentConfirmed>()
             .OnStream<Appointment>()
             .LinksToSpecification("ConfirmAppointment/appointment confirmed");
@@ -70,7 +84,7 @@ public class BookingAppointmentsModel : EventModelDefinition
         // From chapter 'BookingAppointments', actor 'Member'.
         // ⚠ inferred: decides against Appointment — its examples give Appointment events before it appends; 'Appointment' is the subject 7 of its 7 events share.
         model.Command<RequestReschedule>()
-            .TriggeredBy("Request Reschedule", TriggerKind.Human)
+            .TriggeredBy("Request Reschedule", TriggerKind.Http)
             .Emits<AppointmentRescheduleRequested>()
             .OnStream<Appointment>()
             .LinksToSpecification("RequestReschedule/appointment reschedule requested");
@@ -78,7 +92,7 @@ public class BookingAppointmentsModel : EventModelDefinition
         // From chapter 'BookingAppointments', actor 'Shelter Staff'.
         // ⚠ inferred: decides against Appointment — its examples give Appointment events before it appends; 'Appointment' is the subject 7 of its 7 events share.
         model.Command<RescheduleAppointment>()
-            .TriggeredBy("Reschedule Appointment", TriggerKind.Human)
+            .TriggeredBy("Reschedule Appointment", TriggerKind.Http)
             .Emits<AppointmentRescheduled>()
             .OnStream<Appointment>()
             .LinksToSpecification("RescheduleAppointment/appointment rescheduled");
@@ -86,7 +100,7 @@ public class BookingAppointmentsModel : EventModelDefinition
         // From chapter 'BookingAppointments', actor 'Shelter Staff'.
         // ⚠ inferred: decides against Appointment — its examples give Appointment events before it appends; 'Appointment' is the subject 7 of its 7 events share.
         model.Command<CompleteAppointment>()
-            .TriggeredBy("Complete Appointment", TriggerKind.Human)
+            .TriggeredBy("Complete Appointment", TriggerKind.Http)
             .Emits<AppointmentCompleted>()
             .OnStream<Appointment>()
             .LinksToSpecification("CompleteAppointment/appointment completed");
@@ -94,7 +108,7 @@ public class BookingAppointmentsModel : EventModelDefinition
         // From chapter 'BookingAppointments', actor 'Shelter Staff'.
         // ⚠ inferred: decides against Appointment — its examples give Appointment events before it appends; 'Appointment' is the subject 7 of its 7 events share.
         model.Command<CancelAppointment>()
-            .TriggeredBy("Cancel Appointment", TriggerKind.Human)
+            .TriggeredBy("Cancel Appointment", TriggerKind.Http)
             .Emits<AppointmentCancelled>()
             .OnStream<Appointment>()
             .LinksToSpecification("CancelAppointment/appointment cancelled");
@@ -102,7 +116,7 @@ public class BookingAppointmentsModel : EventModelDefinition
         // From chapter 'BookingAppointments', actor 'Shelter Staff'.
         // ⚠ inferred: decides against Appointment — its examples give Appointment events before it appends; 'Appointment' is the subject 7 of its 7 events share.
         model.Command<RecordAppointmentNoShow>()
-            .TriggeredBy("Record Appointment No-Show", TriggerKind.Human)
+            .TriggeredBy("Record Appointment No-Show", TriggerKind.Http)
             .Emits<AppointmentNoShowRecorded>()
             .OnStream<Appointment>()
             .LinksToSpecification("RecordAppointmentNoShow/appointment no show recorded");

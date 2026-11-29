@@ -5,6 +5,11 @@
 // behaviour takes shape. Nothing regenerates this file, so your edits are safe.
 
 using System;
+using CritterCrush;
+using Microsoft.AspNetCore.Mvc;
+using Wolverine;
+using Wolverine.Http;
+using Wolverine.Persistence;
 
 namespace CritterCrush.VolunteeringAndHomeChecks;
 
@@ -18,3 +23,23 @@ public record ApplyToVolunteer(string AreasOfInterest);
 /// consumed by VolunteerApplicationsQueue.
 /// </summary>
 public record VolunteerApplicationSubmitted;
+
+// Scaffolded by `wolverine scaffold` from the declared Event Model slice 'ApplyToVolunteer'.
+// It is yours now: the scaffold never writes to this class again.
+public static class ApplyToVolunteerEndpoint
+{
+    public static ProblemDetails Validate(ApplyToVolunteer command)
+    {
+        // TODO: the guards your specifications describe. Return a ProblemDetails to refuse the request.
+        return WolverineContinue.NoProblems;
+    }
+
+    [WolverinePost("/api/apply-to-volunteer")]
+    public static (CreationResponse<VolunteerApplicationId>, StartStream) Post(ApplyToVolunteer command)
+    {
+        // Fill this in and delete the throw -- the shape is:
+        //     var id = new VolunteerApplicationId(Guid.CreateVersion7());
+        //     return (new CreationResponse<VolunteerApplicationId>($"/api/volunteer-application/{id.Value}", id), Storage.StartStream<VolunteerApplication>(id.Value, new VolunteerApplicationSubmitted(...)));
+        throw new NotImplementedException("TODO: ApplyToVolunteer");
+    }
+}
