@@ -77,6 +77,9 @@ public class TheShelterRescueOrgSigningUpModel : EventModelDefinition
         // From chapter 'TheShelterRescueOrgSigningUp', actor 'Admin'.
         // ⚠ inferred: decides against Shelter — its examples give Shelter events before it appends; 'Shelter' is the subject 7 of its 8 events share.
         model.Command<VerifyShelter>()
+            // The board draws no screen before it, so the import declared no trigger and the scaffold would not
+            // choose one; its generated spec acts with WhenReceived, so it is a message handler.
+            .TriggeredBy("Verify Shelter", TriggerKind.MessageHandler)
             .Emits<ShelterReverified>()
             .OnStream<Shelter>()
             .Emits<ShelterVerified>()
@@ -109,6 +112,9 @@ public class TheShelterRescueOrgSigningUpModel : EventModelDefinition
         // From chapter 'TheShelterRescueOrgSigningUp', actor 'Shelter Staff'.
         // ⚠ inferred: decides against Shelter — its examples give Shelter events before it appends; 'Shelter' is the subject 7 of its 8 events share.
         model.Command<CreateShelterAccount>()
+            // The board draws no screen before it, so the import declared no trigger and the scaffold would not
+            // choose one; its generated spec acts with WhenReceived, so it is a message handler.
+            .TriggeredBy("Create Shelter Account", TriggerKind.MessageHandler)
             .Emits<ShelterAccountCreated>()
             .OnStream<Shelter>()
             .LinksToSpecification("CreateShelterAccount/shelter account created verified first try", new SpecificationBody
@@ -148,6 +154,9 @@ public class TheShelterRescueOrgSigningUpModel : EventModelDefinition
         // From chapter 'TheShelterRescueOrgSigningUp', actor 'Admin'.
         // ⚠ inferred: decides against Shelter — its examples give Shelter events before it appends; 'Shelter' is the subject 7 of its 8 events share.
         model.Command<ApproveShelterAccount>()
+            // The board draws no screen before it, so the import declared no trigger and the scaffold would not
+            // choose one; its generated spec acts with WhenReceived, so it is a message handler.
+            .TriggeredBy("Approve Shelter Account", TriggerKind.MessageHandler)
             .Emits<ShelterAccountCreatedAdminOverride>()
             .OnStream<Shelter>()
             .LinksToSpecification("ApproveShelterAccount/admin manually approves a flagged shelter application", new SpecificationBody
@@ -167,6 +176,9 @@ public class TheShelterRescueOrgSigningUpModel : EventModelDefinition
         // From chapter 'TheShelterRescueOrgSigningUp', actor 'Admin'.
         // ⚠ inferred: decides against Shelter — its examples give Shelter events before it appends; 'Shelter' is the subject 7 of its 8 events share.
         model.Command<RejectShelterApplication>()
+            // The board draws no screen before it, so the import declared no trigger and the scaffold would not
+            // choose one; its generated spec acts with WhenReceived, so it is a message handler.
+            .TriggeredBy("Reject Shelter Application", TriggerKind.MessageHandler)
             .Emits<ShelterApplicationRejected>()
             .OnStream<Shelter>()
             .LinksToSpecification("RejectShelterApplication/admin rejects a flagged shelter application with a reason", new SpecificationBody
