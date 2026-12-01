@@ -192,3 +192,55 @@ public readonly record struct DogListingId(Guid Value) : IParsable<DogListingId>
             => writer.WriteStringValue(value.Value);
     }
 }
+
+/// <summary>The identity of SignUp, and of everything that addresses its stream.</summary>
+[JsonConverter(typeof(SignUpId.Converter))]
+public readonly record struct SignUpId(Guid Value) : IParsable<SignUpId>
+{
+    public override string ToString() => Value.ToString();
+
+    public static SignUpId Parse(string s, IFormatProvider? provider) => new(Guid.Parse(s));
+
+    public static bool TryParse(string? s, IFormatProvider? provider, out SignUpId result)
+    {
+        var parsed = Guid.TryParse(s, out var value);
+        result = new SignUpId(value);
+        return parsed;
+    }
+
+    /// <summary>So the wire carries the value, not an object wrapping it.</summary>
+    public sealed class Converter : JsonConverter<SignUpId>
+    {
+        public override SignUpId Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+            => new(reader.GetGuid());
+
+        public override void Write(Utf8JsonWriter writer, SignUpId value, JsonSerializerOptions options)
+            => writer.WriteStringValue(value.Value);
+    }
+}
+
+/// <summary>The identity of Application, and of everything that addresses its stream.</summary>
+[JsonConverter(typeof(ApplicationId.Converter))]
+public readonly record struct ApplicationId(Guid Value) : IParsable<ApplicationId>
+{
+    public override string ToString() => Value.ToString();
+
+    public static ApplicationId Parse(string s, IFormatProvider? provider) => new(Guid.Parse(s));
+
+    public static bool TryParse(string? s, IFormatProvider? provider, out ApplicationId result)
+    {
+        var parsed = Guid.TryParse(s, out var value);
+        result = new ApplicationId(value);
+        return parsed;
+    }
+
+    /// <summary>So the wire carries the value, not an object wrapping it.</summary>
+    public sealed class Converter : JsonConverter<ApplicationId>
+    {
+        public override ApplicationId Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+            => new(reader.GetGuid());
+
+        public override void Write(Utf8JsonWriter writer, ApplicationId value, JsonSerializerOptions options)
+            => writer.WriteStringValue(value.Value);
+    }
+}
