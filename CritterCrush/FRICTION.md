@@ -405,3 +405,161 @@ ApplicationApprovedV1 / ApplicationRejectedV1 → Notifications; FosteringADog's
 TheWouldBeAdopter's Submit Application (batch 1's list; the board's note makes it the caregiver calling Submit
 Application, not an automation); ShelterManagingListings' Cancel Applications For Removed Listing → this batch's
 applications; AccountProfileSettings' Applications Withdrawn Before Deletion → withdraws all open applications.
+
+### Batch 4: ResumingADraftApplication, SurrenderingYourDogFullIntake
+
+Run with the `bobcat` tool `Bobcat.Console` 1.2.5 (not the global 1.2.2), `write-specs` and `scaffold` from WolverineFx
+7.0.0-rc.2 with `Bobcat.EventModel` 1.2.5 pinned in the app, Bobcat 1.2.5, Marten 10.0.0-rc.4. 14 slices:
+ResumingADraftApplication 3 commands (endpoints) and 1 view, SurrenderingYourDogFullIntake 10 commands (endpoints).
+17 generated specifications (5 as acceptance, not yet passing, item 6), 62 hand-written. The suite: 335, 317 green,
+18 acceptance-not-yet-passing (this batch's 5, batches 2 and 3's 13), 0 failed. `describe-event-model --hotspots-only`:
+0 slices.
+
+**The import's answers.** A trial import into a scratch copy, with no answers, kept `DraftApplication` for the draft
+("the subject 3 of its 4 events share"), with Start Draft Application starting it; that stood. For the intake it inferred
+two new aggregates: `SurrenderIntakeMode`, a stream of its own started by Configure Surrender Intake Mode, and
+`DogSurrender` ("no subject is shared by most of … so named for DogSurrenderAccepted") for the nine staff steps, with
+six "starts the DogSurrender stream?" callouts, because `DogSurrenderAccepted`, given by their examples, comes from
+SurrenderingYourDog, which `--chapter` left out. Answered with
+
+```
+--aggregate ConfigureSurrenderIntakeMode=Shelter
+            AddToWaitingList=Surrender ScheduleIntakeAppointment=Surrender CompleteSurrenderPaperwork=Surrender
+            PaySurrenderFee=Surrender PerformHealthCheck=Surrender PerformBehaviorTest=Surrender
+            FinalizeOwnershipTransfer=Surrender FlagForOutcomeReview=Surrender RecordEuthanasiaOutcome=Surrender
+```
+
+and the same flags to `write-specs`. The intake is the accepted surrender request's own `Surrender` stream, not a stream
+of its own: the board's note has "Dog Surrender Accepted" open the in-progress intake "instead of closing the request",
+every staff step names the request it works on (`surrenderRequestId`), and every example arranges `DogSurrenderAccepted`,
+which SurrenderingYourDog's Accept appends to the Surrender stream. A separate intake stream would need an opening event
+the board does not have, and the examples' givens would be on the wrong stream; with no second stream, no new id needs
+minting. The mode is the board's `ShelterAccount.SurrenderIntakeMode`, so Configure appends to TheShelterRescueOrgSigningUp's
+`Shelter`. `DogSurrenderAccepted` records the reviewing shelter's mode (`IntakeMode`, defaulting to `Simple`), read when it
+is accepted: Simple closes the request as before, FullIntake opens the intake, and the staff steps are refused on
+anything else.
+
+**What 1.2.5 fixed, as it came out.** JasperFx/bobcat#888: `Shelter` and `Surrender` were reported as
+`[type-declared-elsewhere]` (a code in `--json` too) and the definition got both `using` lines; the app built straight
+after the import. JasperFx/bobcat#889: `--aggregate ConfigureSurrenderIntakeMode=Shelter` on a given-less example
+gave `.Against<Shelter>()` and `ConfigureSurrenderIntakeMode(ShelterId Id, …)`, with a `stream-start-overridden` callout
+saying so. JasperFx/bobcat#890: Submit Application (ResumingADraftApplication) and Update Listing Status
+(SurrenderingYourDogFullIntake) became no slices here; the code is `slice-from-unimported-chapter`, not
+`slice-declared-elsewhere`, and its text says each slice's chapter "was not imported", though both are in the project
+from earlier batches (it means "not named in `--chapter`"). JasperFx/bobcat#891: "Draft Application Closed: Dog No
+Longer Available", an event after a screen with no command, was attached to Resume Draft Application, whose example
+produces it (`event-attached-from-example`). JasperFx/bobcat#892: the given-less `configure_surrender_intake_mode`
+spec's unbound `ShelterId` now fills with a fresh id, so it gets Wolverine's 404 for a missing shelter, not batch 3's
+400 "identity … missing".
+
+**1. The import marks its guesses `.Inferred()`, and the scaffold warns on them (skill-guidance gap).** New in 1.2.5:
+`model.ForAggregate<DraftApplication>().IdentifiedBy<DraftApplicationId>().Inferred()` and `.StartsStream<DraftApplication>().Inferred()`.
+`scaffold --dry-run` printed `⚠ WARN EditApplicationDetails: 'decides against DraftApplication' is marked .Inferred()
+on the model: a guess, not a decision. It was taken as declared. Decide it, then delete the .Inferred() after
+ForAggregate.` (and the same for Resume and Start). The skills' review step says nothing about the marker. Deleted
+in its own commit (c27a390) once the draft stream was decided; the intake chapter had none, since `--aggregate`
+answered every slice.
+
+**2. A screen triggers only the next command; the rest of the run gets no trigger (Bobcat import inference).** Three
+shapes in these two chapters:
+- `t: Draft Applications`, `t: Start Draft Application`, `c: Start Draft Application`, `e: …`, `c: Resume Draft
+  Application`: the first screen "is followed by no command — it triggers nothing" (`trigger-without-command`), and
+  Resume, which is what that screen is for, got no trigger.
+- `t: Dog No Longer Available`, `e: Draft Application Closed: …`, `c: Edit Application Details`: the screen is Resume's
+  outcome (its event was attached to Resume, item above), yet it became Edit's trigger.
+- `t: Surrender Intake Pipeline` then seven staff commands with no screen between them: Add To Waiting List got the
+  trigger, the next six got none, so `write-specs --acts board` wrote their acts as `WhenReceived`.
+Repro: `t: S`, `c: A`, `e: A Done`, `c: B`, `e: B Done`, with a test for B; B has no `.TriggeredBy(…)` and its spec
+acts on the bus. Expected, perhaps: B triggered by S, or a callout naming S. The review (5215986) declared every
+person-triggered command `TriggerKind.Http`, the six intake steps and Resume on their screens, and Edit on "Draft
+Applications" (a draft's details are edited from the draft; a closed draft refuses the edit). Batch 2 made its
+screenless admin commands message handlers because the specs said so; here the board's screens and swimlanes say these
+are a person's requests, so the seven generated acts were matched to the endpoints instead, the act only, in their own
+commit (5dd5664): `WhenPosted` to the scaffold's route on the HTTP base.
+
+**3. Eight generated partial objects given the values the behaviour has (write-specs; the skills' legitimate edit).** In
+one commit (d0abe6c), no assertion changed:
+- six givens are `Specify<DogSurrenderAccepted>().With(x => x.IntakeMode, SurrenderIntakeMode.FullIntake)`
+  (`added_to_waiting_list`, `intake_appointment_scheduled`, `surrender_paperwork_completed`, `surrender_fee_paid`,
+  `health_check_completed`, `behavior_test_completed`). The examples are this chapter's, so FullIntake, but the board's
+  event has no fields and the fill policy's first enum value is `Simple`, which closes the request;
+- `ownership_transferred`'s given is `Specify<BehaviorTestCompleted>().With(x => x.SuitableForRehoming, true)`: the
+  transfer waits for a passed test (a failed one goes to Flag For Outcome Review, whose example is the same given), and
+  `bool` fills `false`;
+- `surrender_paperwork_completed`'s act carries the board's `legalTransferSigned: true`, which the step has as a prop and
+  the example does not bring to the act (batch 2, item 4's shape); unsigned paperwork is refused.
+
+**4. A `write-specs` re-run puts back a member the review removed (WolverineFx.Bobcat.EventModel `write-specs`).** With
+`--aggregate X=Surrender`, the import gave each intake command both `SurrenderId Id` and the board's own
+`Guid SurrenderRequestId` (batch 1's `FosterApplication` case lined up only because the prop was named `{aggregate}Id`).
+The review removed the duplicate from the seven commands and their `Shape`s. A second `write-specs` run with the batch's
+exact flags then printed `Stubs …: wrote 0, merged the members the specifications need into 7` and `Added 1 field
+(AddToWaitingList.SurrenderRequestId) to …` for each, though no generated or hand-written spec names `SurrenderRequestId`,
+and positional records would then break every hand-written spec that constructs them. Members added by hand were
+reported as `field-removed-on-board` and left; a member removed by hand was silently restored. Repro: a board command
+`c: Do X` with prop `xRequestId`, `--aggregate DoX=X` so the stub is `DoX(XId Id, Guid XRequestId)`; delete
+`XRequestId`; re-run `write-specs` with the same flags. Expected: nothing changed (no spec needs it), or a callout.
+Workaround: the re-run's changes were discarded (`git checkout`); nothing committed from it. The re-run otherwise wrote
+no spec and reported the expected review drift (batch 1, item 3): 6 `slice-trigger-differs`, 1 `slice-role-removed-on-board`,
+18 `field-removed-on-board`, 7 `field-differs-from-board` for the types the code corrected (below).
+
+**5. `--json` is not JSON on 1.2.5 (Bobcat.Console).** `bobcat import-event-model … --json` writes the JSON document and
+then, on the same stdout, the deprecation notice ("bobcat import-event-model has moved to the critterstack CLI and is
+removed in the next Bobcat release. The same import, with the same flags and --json: …"). `json.load` fails with
+"Extra data: line 309 column 1". Repro: any `bobcat import-event-model <board> --json | python3 -m json.tool`.
+Workaround: `json.JSONDecoder().raw_decode` on the trial's output. The `critterstack` CLI the notice points to was not
+used (the brief pins the Bobcat 1.2.5 tool).
+
+**6. Five generated specifications the board's examples make unsatisfiable ([JasperFx/wolverine#6077](https://github.com/JasperFx/wolverine/issues/6077)).**
+Bodies and assertions as generated; `[Fact]` is `[BobcatSpec(Lifecycle = Lifecycle.Acceptance)]` with the two-line
+comment (f9aad85).
+- `draft_applications_feature.draft_applications`: a view example with no given, `ThenSingleReadModel<T>()` on an empty
+  store. Two hand-written view specs cover it.
+- `resume_draft_application.draft_application_resumed`: the same given (`DraftApplicationStarted`) and act as
+  `draft_application_closed_dog_no_longer_available`, with no listing arranged for the draft's dog, so Resume closes the
+  draft (the board's note: Resume checks the listing still exists). The board's own two examples cannot both pass, as
+  batch 3's `application_limit_reached`. The hand-written `a_draft_whose_dog_is_still_listed_is_resumed_as_a_draft` is
+  the example with its listing.
+- `configure_surrender_intake_mode.surrender_intake_mode_configured`: the example arranges no shelter, so the spec is
+  `ThenStreamIsStartedWithEvents<Shelter>` with nothing bound, while the definition says `.Against<Shelter>()` (batch 3,
+  item 3: `write-specs` reads the example, not the declaration). Wolverine answers 404.
+- `resuming_a_draft_application.application_submitted`, `surrendering_your_dog_full_intake.dog_listed_for_adoption_after_intake`:
+  the unattached examples of other chapters' slices (Submit Application, Update Listing Status), written `WhenReceived`
+  on the `CritterCrushSpec` base against HTTP endpoints (`IndeterminateRoutesException`), each with its given on this
+  chapter's stream (`ApplicationDetailsEdited` on a DraftApplication, `OwnershipTransferred` on the Surrender) where the
+  slice reads another stream. Batch 2's `shelter_managing_listings.dog_listing_added` shape.
+
+**7. Smaller.** Each new definition carries a `using` for the other new chapter's namespace though neither references
+the other (harmless). `write-specs` again said "Merged new specifications into 1 file(s) that already exist. Kept 1" for a
+run that wrote only new files (batch 1, item 4). The scaffold had no UNKNOWN triggers (the review declared them all).
+A `(DraftApplicationStart, StartStream?)` return with a null `StartStream` appends nothing on rc.2, which is how a second
+start for the same dog answers with the open draft. Types the code corrected from the board's: `ConfigureSurrenderIntakeMode.Mode`
+and the event's (`SurrenderIntakeMode`, an enum with `Simple` the zero value, the board's default), the draft events'
+`Status` (`DraftApplicationStatus`), `FeeAmount` (`decimal`), and `DraftApplications`' `Id` / `ApplicationId`
+(`DraftApplicationId`); the `Shape`s say the same. Fields the board does not name, added because the behaviour needs them:
+`ApplicantOwnerId` and `DogListingId` on `StartDraftApplication` and `DraftApplicationStarted` (whose draft, which dog),
+`DogName` on `DraftApplicationStarted` (the drafts list shows it; the listing's name when the draft starts, empty if
+the listing does not exist, since the board puts no gate on starting), `Details` on `EditApplicationDetails` and its event,
+the findings on `PerformHealthCheck` / `PerformBehaviorTest` (the board has them on the events only) and `PerformedBy` on
+both events, `Reason` / `FlaggedBy` on `OutcomeReviewFlagged`, `Reason` / `AuthorizedBy` on `EuthanasiaRecorded`, and
+`IntakeMode` on `DogSurrenderAccepted` (defaulted, so SurrenderingYourDog's hand-written specs that construct it are
+unchanged). The board's `dogId` on the intake commands is the listing's id in the board's data (`dog_71`), but no listing
+exists for a surrendered dog (below), so it stays an unused `Guid` as the board names it. The waiting-list position counts
+the shelter's other surrenders still waiting (a LINQ count over the Inline `Surrender` snapshots); the transfer waits for a
+passed behavior test, not for the paperwork or the fee, since the board's example gives the test alone. The draft cap
+(`maxDraftApplications: 3`) is Start's one refusal; a second start for the same dog returns the draft already open
+(`wasExisting`).
+
+**BookingAppointments' Propose Surrender Intake Appointment.** Its `triggeredBy: SurrenderingYourDogFullIntake (Review
+Surrender Request)` still names a step this chapter does not have: its steps are Configure, the nine staff steps, List Dog
+For Adoption and nothing before them. The automation stays on SurrenderingYourDog's `SurrenderRequestReviewed`, as batch 1
+wired it, with the board's label. This chapter's Schedule Intake Appointment is a different slice: the pipeline's own date
+on the surrender, and it books no `Appointment`.
+
+**Deferred cross-chapter links, still deferred** (the board declares no slice for them): `DogSurrenderAccepted` → Add Dog
+Listing, NotReadyYet (batch 1's list), so a surrendered dog has no listing; Finalize Ownership Transfer → Update Listing
+Status → Available, the board's "List Dog For Adoption" (a person's screen with `cascadedFrom`, folded into
+ShelterManagingListings' slice, its example unattached, item 6); `EuthanasiaRecorded` → Remove Dog Listing, reason
+euthanized (`cascadedTo`; `RemoveDogListing` still has no reason). ResumingADraftApplication's Submit Application is
+TheWouldBeAdopter's slice, already built; nothing closes or links a draft when its application is submitted (the board
+gives no event for it, and `SubmitApplication` carries no draft id), so a submitted draft stays in the member's list.
