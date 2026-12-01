@@ -10,10 +10,13 @@ public class complete_surrender_paperwork(AppFixture app) : CritterCrushHttpSpec
     public async Task surrender_paperwork_completed()
     {
         var theSurrender = new SurrenderId(Guid.CreateVersion7());
-        await GivenEvents<Surrender>(theSurrender, Specify<DogSurrenderAccepted>());
+        // Hand edit, the given's partial object only: the behaviour opens the intake only for a FullIntake shelter's
+        // acceptance, and the example (this chapter's) names no mode, so the fill policy's Simple would close the request
+        await GivenEvents<Surrender>(theSurrender, Specify<DogSurrenderAccepted>().With(x => x.IntakeMode, SurrenderIntakeMode.FullIntake));
 
-        // Hand edit, the act only: CompleteSurrenderPaperwork is an HTTP endpoint (TriggerKind.Http), so the act posts to the route scaffold wrote
-        await WhenPosted(Specify<CompleteSurrenderPaperwork>().With(x => x.Id, theSurrender), "/api/complete-surrender-paperwork");
+        // Hand edit, the act only: CompleteSurrenderPaperwork is an HTTP endpoint (TriggerKind.Http), so the act posts to the route scaffold wrote;
+        // and it carries the board's legalTransferSigned: true, which the example does not bring to the act (unsigned paperwork is refused)
+        await WhenPosted(Specify<CompleteSurrenderPaperwork>().With(x => x.Id, theSurrender).With(x => x.LegalTransferSigned, true), "/api/complete-surrender-paperwork");
 
         ThenEvents(Specify<SurrenderPaperworkCompleted>());
     }

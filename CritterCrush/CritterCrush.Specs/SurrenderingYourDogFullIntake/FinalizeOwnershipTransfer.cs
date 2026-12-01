@@ -10,7 +10,9 @@ public class finalize_ownership_transfer(AppFixture app) : CritterCrushHttpSpec(
     public async Task ownership_transferred()
     {
         var theSurrender = new SurrenderId(Guid.CreateVersion7());
-        await GivenEvents<Surrender>(theSurrender, Specify<BehaviorTestCompleted>());
+        // Hand edit, the given's partial object only: the transfer waits for a passed behavior test (a failed one goes to
+        // Flag For Outcome Review), and the example names no result, so the fill policy's false would refuse it
+        await GivenEvents<Surrender>(theSurrender, Specify<BehaviorTestCompleted>().With(x => x.SuitableForRehoming, true));
 
         // Hand edit, the act only: FinalizeOwnershipTransfer is an HTTP endpoint (TriggerKind.Http), so the act posts to the route scaffold wrote
         await WhenPosted(Specify<FinalizeOwnershipTransfer>().With(x => x.Id, theSurrender), "/api/finalize-ownership-transfer");

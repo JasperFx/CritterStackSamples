@@ -10,7 +10,9 @@ public class perform_health_check(AppFixture app) : CritterCrushHttpSpec(app)
     public async Task health_check_completed()
     {
         var theSurrender = new SurrenderId(Guid.CreateVersion7());
-        await GivenEvents<Surrender>(theSurrender, Specify<DogSurrenderAccepted>());
+        // Hand edit, the given's partial object only: the behaviour opens the intake only for a FullIntake shelter's
+        // acceptance, and the example (this chapter's) names no mode, so the fill policy's Simple would close the request
+        await GivenEvents<Surrender>(theSurrender, Specify<DogSurrenderAccepted>().With(x => x.IntakeMode, SurrenderIntakeMode.FullIntake));
 
         // Hand edit, the act only: PerformHealthCheck is an HTTP endpoint (TriggerKind.Http), so the act posts to the route scaffold wrote
         await WhenPosted(Specify<PerformHealthCheck>().With(x => x.Id, theSurrender), "/api/perform-health-check");

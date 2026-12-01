@@ -10,7 +10,9 @@ public class add_to_waiting_list(AppFixture app) : CritterCrushHttpSpec(app)
     public async Task added_to_waiting_list()
     {
         var theSurrender = new SurrenderId(Guid.CreateVersion7());
-        await GivenEvents<Surrender>(theSurrender, Specify<DogSurrenderAccepted>());
+        // Hand edit, the given's partial object only: the behaviour opens the intake only for a FullIntake shelter's
+        // acceptance, and the example (this chapter's) names no mode, so the fill policy's Simple would close the request
+        await GivenEvents<Surrender>(theSurrender, Specify<DogSurrenderAccepted>().With(x => x.IntakeMode, SurrenderIntakeMode.FullIntake));
 
         // The board gives AddToWaitingList no apiEndpoint, so this is the route scaffold writes for it
         await WhenPosted(Specify<AddToWaitingList>().With(x => x.Id, theSurrender), "/api/add-to-waiting-list");
