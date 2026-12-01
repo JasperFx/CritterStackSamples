@@ -27,4 +27,70 @@ public class verify_shelter(AppFixture app) : CritterCrushSpec(app)
 
         ThenEvents(Specify<ShelterVerified>());
     }
+
+    // ---- Hand-written, beside the board's example: the edge cases the board never showed. Bound to the same
+    // ---- slice by the class's [BobcatSlice]; each refusal is paired with ThenNoEvents.
+
+    [Fact]
+    public async Task a_request_verified_first_time_reads_as_verified()
+    {
+        var theShelter = new ShelterId(Guid.CreateVersion7());
+        await GivenEvents<Shelter>(theShelter, new ShelterAccountRequested("Sunny Paws Rescue, EIN 12-3456789", Guid.CreateVersion7()));
+
+        await WhenReceived(new VerifyShelter(theShelter));
+
+        ThenEvents(Specify<ShelterVerified>());
+        await ThenAggregate<Shelter>(theShelter, Specify<Shelter>()
+            .With(x => x.Status, ShelterStatus.Verified)
+            .With(x => x.BusinessDetails, "Sunny Paws Rescue, EIN 12-3456789"));
+    }
+
+    [Fact]
+    public async Task a_request_with_open_issues_is_not_verified()
+    {
+        var theShelter = new ShelterId(Guid.CreateVersion7());
+        await GivenEvents<Shelter>(theShelter, new ShelterAccountRequested("Sunny Paws Rescue, EIN 12-3456789", Guid.CreateVersion7()), new VerificationIssuesFound("Missing 501(c)(3) documentation"));
+
+        await WhenReceived(new VerifyShelter(theShelter));
+
+        ThenCommandRefused();
+        ThenNoEvents();
+    }
+
+    [Fact]
+    public async Task a_verified_request_is_not_verified_again()
+    {
+        var theShelter = new ShelterId(Guid.CreateVersion7());
+        await GivenEvents<Shelter>(theShelter, new ShelterAccountRequested("Sunny Paws Rescue, EIN 12-3456789", Guid.CreateVersion7()), new ShelterVerified());
+
+        await WhenReceived(new VerifyShelter(theShelter));
+
+        ThenCommandRefused();
+        ThenNoEvents();
+    }
+
+    [Fact]
+    public async Task a_rejected_request_is_not_verified()
+    {
+        var theShelter = new ShelterId(Guid.CreateVersion7());
+        await GivenEvents<Shelter>(theShelter,
+            new ShelterAccountRequested("Sunny Paws Rescue, EIN 12-3456789", Guid.CreateVersion7()),
+            new VerificationIssuesFound("Missing 501(c)(3) documentation"),
+            new ShelterApplicationRejected("Cannot verify legitimacy"));
+
+        await WhenReceived(new VerifyShelter(theShelter));
+
+        ThenCommandRefused();
+        ThenNoEvents();
+    }
+
+    /// <summary>A message handler has no 404 to answer: a request that does not exist is dropped, and nothing is recorded.</summary>
+    [Fact]
+    public async Task verifying_a_request_that_does_not_exist_records_nothing()
+    {
+        await WhenReceived(new VerifyShelter(new ShelterId(Guid.CreateVersion7())));
+
+        ThenCommandRefused();
+        ThenNoEvents();
+    }
 }

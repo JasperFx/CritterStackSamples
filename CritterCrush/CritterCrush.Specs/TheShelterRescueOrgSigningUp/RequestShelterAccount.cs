@@ -14,4 +14,19 @@ public class request_shelter_account(AppFixture app) : CritterCrushHttpSpec(app)
 
         await ThenStreamIsStartedWithEvents<Shelter>(Specify<ShelterAccountRequested>());
     }
+
+    // ---- Hand-written, beside the board's example: the edge cases the board never showed. Bound to the same
+    // ---- slice by the class's [BobcatSlice]; each refusal is paired with ThenNoEvents.
+
+    [Fact]
+    public async Task a_rescue_asks_for_a_shelter_account()
+    {
+        var utilityBill = Guid.CreateVersion7();
+
+        await WhenPosted(new RequestShelterAccount("Sunny Paws Rescue, EIN 12-3456789", utilityBill), "/api/request-shelter-account");
+
+        await ThenStreamIsStartedWithEvents<Shelter>(Specify<ShelterAccountRequested>()
+            .With(x => x.BusinessDetails, "Sunny Paws Rescue, EIN 12-3456789")
+            .With(x => x.UtilityBillDocumentId, utilityBill));
+    }
 }

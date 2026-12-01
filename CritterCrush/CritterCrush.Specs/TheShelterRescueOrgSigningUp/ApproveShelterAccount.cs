@@ -18,4 +18,49 @@ public class approve_shelter_account(AppFixture app) : CritterCrushSpec(app)
 
         ThenEvents(Specify<ShelterAccountCreatedAdminOverride>());
     }
+
+    // ---- Hand-written, beside the board's example: the edge cases the board never showed. Bound to the same
+    // ---- slice by the class's [BobcatSlice]; each refusal is paired with ThenNoEvents.
+
+    [Fact]
+    public async Task an_admin_overrides_a_resubmitted_request_into_an_active_account()
+    {
+        var theShelter = new ShelterId(Guid.CreateVersion7());
+        await GivenEvents<Shelter>(theShelter,
+            new ShelterAccountRequested("Sunny Paws Rescue, EIN 12-3456789", Guid.CreateVersion7()),
+            new VerificationIssuesFound("Missing 501(c)(3) documentation"),
+            new ShelterAccountRequestResubmitted());
+
+        await WhenReceived(new ApproveShelterAccount(theShelter));
+
+        ThenEvents(Specify<ShelterAccountCreatedAdminOverride>());
+        await ThenAggregate<Shelter>(theShelter, Specify<Shelter>().With(x => x.Status, ShelterStatus.Active));
+    }
+
+    [Fact]
+    public async Task a_request_nobody_flagged_is_not_approved_by_override()
+    {
+        var theShelter = new ShelterId(Guid.CreateVersion7());
+        await GivenEvents<Shelter>(theShelter, new ShelterAccountRequested("Sunny Paws Rescue, EIN 12-3456789", Guid.CreateVersion7()));
+
+        await WhenReceived(new ApproveShelterAccount(theShelter));
+
+        ThenCommandRefused();
+        ThenNoEvents();
+    }
+
+    [Fact]
+    public async Task a_rejected_request_is_not_approved_by_override()
+    {
+        var theShelter = new ShelterId(Guid.CreateVersion7());
+        await GivenEvents<Shelter>(theShelter,
+            new ShelterAccountRequested("Sunny Paws Rescue, EIN 12-3456789", Guid.CreateVersion7()),
+            new VerificationIssuesFound("Missing 501(c)(3) documentation"),
+            new ShelterApplicationRejected("Cannot verify legitimacy"));
+
+        await WhenReceived(new ApproveShelterAccount(theShelter));
+
+        ThenCommandRefused();
+        ThenNoEvents();
+    }
 }
