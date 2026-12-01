@@ -140,3 +140,55 @@ public readonly record struct FosterApplicationId(Guid Value) : IParsable<Foster
             => writer.WriteStringValue(value.Value);
     }
 }
+
+/// <summary>The identity of Shelter, and of everything that addresses its stream.</summary>
+[JsonConverter(typeof(ShelterId.Converter))]
+public readonly record struct ShelterId(Guid Value) : IParsable<ShelterId>
+{
+    public override string ToString() => Value.ToString();
+
+    public static ShelterId Parse(string s, IFormatProvider? provider) => new(Guid.Parse(s));
+
+    public static bool TryParse(string? s, IFormatProvider? provider, out ShelterId result)
+    {
+        var parsed = Guid.TryParse(s, out var value);
+        result = new ShelterId(value);
+        return parsed;
+    }
+
+    /// <summary>So the wire carries the value, not an object wrapping it.</summary>
+    public sealed class Converter : JsonConverter<ShelterId>
+    {
+        public override ShelterId Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+            => new(reader.GetGuid());
+
+        public override void Write(Utf8JsonWriter writer, ShelterId value, JsonSerializerOptions options)
+            => writer.WriteStringValue(value.Value);
+    }
+}
+
+/// <summary>The identity of DogListing, and of everything that addresses its stream.</summary>
+[JsonConverter(typeof(DogListingId.Converter))]
+public readonly record struct DogListingId(Guid Value) : IParsable<DogListingId>
+{
+    public override string ToString() => Value.ToString();
+
+    public static DogListingId Parse(string s, IFormatProvider? provider) => new(Guid.Parse(s));
+
+    public static bool TryParse(string? s, IFormatProvider? provider, out DogListingId result)
+    {
+        var parsed = Guid.TryParse(s, out var value);
+        result = new DogListingId(value);
+        return parsed;
+    }
+
+    /// <summary>So the wire carries the value, not an object wrapping it.</summary>
+    public sealed class Converter : JsonConverter<DogListingId>
+    {
+        public override DogListingId Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+            => new(reader.GetGuid());
+
+        public override void Write(Utf8JsonWriter writer, DogListingId value, JsonSerializerOptions options)
+            => writer.WriteStringValue(value.Value);
+    }
+}
