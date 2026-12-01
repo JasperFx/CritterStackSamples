@@ -115,6 +115,11 @@ contracts kept beside the slice that consumes them.
 `dotnet run --project CritterCrush -- describe-event-model` prints the declared model merged with what
 Wolverine and Marten derive from the code. It reports no hotspots: the code does what the board said.
 
+## Friction log
+
+[`FRICTION.md`](FRICTION.md) records, chapter batch by chapter batch, every workaround the skills and
+generators needed, the upstream issues filed for them, and where the next batch starts.
+
 ## Running it
 
 ```bash
