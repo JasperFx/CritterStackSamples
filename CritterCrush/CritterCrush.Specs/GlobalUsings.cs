@@ -16,3 +16,5 @@ global using CritterCrush.VolunteeringAndHomeChecks;
 global using CritterCrush.BookingAppointments;
 global using CritterCrush.SurrenderingYourDog;
 global using CritterCrush.FosteringADog;
+global using CritterCrush.TheShelterRescueOrgSigningUp;
+global using CritterCrush.ShelterManagingListings;
