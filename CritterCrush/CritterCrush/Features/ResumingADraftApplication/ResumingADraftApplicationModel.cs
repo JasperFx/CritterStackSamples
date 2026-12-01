@@ -123,10 +123,10 @@ public class ResumingADraftApplicationModel : EventModelDefinition
             .Field("WasExisting").OfType<bool>();
 
         model.Shape<DraftApplicationResumed>()
-            .Field("Status").OfType<string>();
+            .Field("Status").OfType<DraftApplicationStatus>();
 
         model.Shape<DraftApplicationClosedDogNoLongerAvailable>()
-            .Field("Status").OfType<string>();
+            .Field("Status").OfType<DraftApplicationStatus>();
 
         // One row per draft, keyed by the draft's identity; the board's applicationId is the draft's.
         model.Shape<DraftApplications>()

@@ -1,10 +1,13 @@
-// Imported from an event model by `bobcat import-event-model`.
+// Imported from an event model by `bobcat import-event-model`, then filled in by hand.
 //
-// A stub has only the fields the model names, typed from what it declares or from its
-// example values, plus an Id where the model names no identity. Add the rest as the
-// behaviour takes shape. Nothing regenerates this file, so your edits are safe.
+// The records and the handler skeleton are the generator's; the fields, the guards and the bodies
+// are the implementation. Nothing regenerates this file.
 
 using System;
+using System.Threading;
+using System.Threading.Tasks;
+using CritterCrush.TheShelterRescueOrgSigningUp;
+using Marten;
 using Microsoft.AspNetCore.Mvc;
 using Wolverine;
 using Wolverine.Http;
@@ -13,36 +16,44 @@ using Wolverine.Persistence.EventSourcing;
 namespace CritterCrush.ResumingADraftApplication;
 
 /// <summary>
-/// the command of ResumeDraftApplication.
+/// the command of ResumeDraftApplication: the member reopens a draft from their list.
 /// </summary>
 public record ResumeDraftApplication(DraftApplicationId Id);
 
 /// <summary>
-/// emitted by ResumeDraftApplication.
+/// emitted by ResumeDraftApplication: the dog is still listed, and the draft stays a Draft.
 /// </summary>
-public record DraftApplicationResumed(string Status);
+public record DraftApplicationResumed(DraftApplicationStatus Status);
 
 /// <summary>
-/// emitted by ResumeDraftApplication.
+/// emitted by ResumeDraftApplication: the dog's listing is gone, so the draft closes.
 /// </summary>
-public record DraftApplicationClosedDogNoLongerAvailable(string Status);
+public record DraftApplicationClosedDogNoLongerAvailable(DraftApplicationStatus Status);
 
-// Scaffolded by `wolverine scaffold` from the declared Event Model slice 'ResumeDraftApplication'.
-// It is yours now: the scaffold never writes to this class again.
+/// <summary>Whether the draft's dog is still listed: a listing that exists and was not removed.</summary>
+public record DogStillListed(bool IsListed);
+
+/// <summary>
+/// The board's note: Resume itself checks the listing and either leaves the draft a Draft or closes it, in the same
+/// response. A closed draft is not reopened; a missing draft is Wolverine's own 404.
+/// </summary>
 public static class ResumeDraftApplicationEndpoint
 {
-    public static ProblemDetails Validate(ResumeDraftApplication command, DraftApplication draftApplication)
+    public static async Task<DogStillListed> LoadAsync(DraftApplication draftApplication, IQuerySession session, CancellationToken token)
     {
-        // TODO: the guards your specifications describe. Return a ProblemDetails to refuse the request.
-        return WolverineContinue.NoProblems;
+        var listing = await session.LoadAsync<DogListing>(draftApplication.DogListingId, token);
+        return new DogStillListed(listing is { IsRemoved: false });
     }
+
+    public static ProblemDetails Validate(DraftApplication draftApplication)
+        => draftApplication.IsClosed
+            ? new ProblemDetails { Detail = "This draft application is closed", Status = 400 }
+            : WolverineContinue.NoProblems;
 
     [WolverinePost("/api/resume-draft-application")]
     [EmptyResponse]
-    public static EventsToAppend Post(ResumeDraftApplication command, [WriteModel] DraftApplication draftApplication)
-    {
-        // Fill this in and delete the throw -- the shape is:
-        //     return new EventsToAppend { new DraftApplicationResumed(...), new DraftApplicationClosedDogNoLongerAvailable(...) };
-        throw new NotImplementedException("TODO: ResumeDraftApplication");
-    }
+    public static EventsToAppend Post(ResumeDraftApplication command, [WriteModel] DraftApplication draftApplication, DogStillListed dog)
+        => dog.IsListed
+            ? new EventsToAppend { new DraftApplicationResumed(DraftApplicationStatus.Draft) }
+            : new EventsToAppend { new DraftApplicationClosedDogNoLongerAvailable(DraftApplicationStatus.ClosedDogNoLongerAvailable) };
 }

@@ -1,6 +1,7 @@
 using CritterCrush.BookingAppointments;
 using CritterCrush.CheckingApplicationStatus;
 using CritterCrush.FosteringADog;
+using CritterCrush.ResumingADraftApplication;
 using CritterCrush.ShelterManagingListings;
 using CritterCrush.ShelterReviewsApplication;
 using CritterCrush.SurrenderingYourDog;
@@ -41,6 +42,7 @@ builder.Services.AddMarten((StoreOptions opts) =>
         opts.Projections.Snapshot<Shelter>(SnapshotLifecycle.Inline);
         opts.Projections.Snapshot<DogListing>(SnapshotLifecycle.Inline);
         opts.Projections.Snapshot<Application>(SnapshotLifecycle.Inline);
+        opts.Projections.Snapshot<DraftApplication>(SnapshotLifecycle.Inline);
 
         // An approved adoption application, keyed by the listing it is for. Inline, because UpdateListingStatus
         // decides on it: ShelterReviewsApplication's approval does not cascade into the listing's own status.
@@ -66,6 +68,9 @@ builder.Services.AddMarten((StoreOptions opts) =>
         // The shelter's review queue and the applicant's status page: one row per application, from its own stream.
         opts.Projections.Snapshot<PendingApplicationsQueue>(SnapshotLifecycle.Async);
         opts.Projections.Snapshot<ApplicationStatus>(SnapshotLifecycle.Async);
+
+        // The member's own draft applications: one row per draft, from the draft's own stream.
+        opts.Projections.Snapshot<DraftApplications>(SnapshotLifecycle.Async);
     })
     .IntegrateWithWolverine(m => m.UseFastEventForwarding = true)
     .AddAsyncDaemon(DaemonMode.Solo)

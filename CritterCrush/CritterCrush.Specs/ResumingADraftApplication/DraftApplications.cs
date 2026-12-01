@@ -13,4 +13,37 @@ public class draft_applications_feature(AppFixture app) : CritterCrushSpec(app)
         // several, name the one this example means: await ThenReadModel<DraftApplications>(id, ...);
         await ThenSingleReadModel<DraftApplications>();
     }
+
+    // ---- Hand-written, beside the board's example: the edge cases the board never showed. Bound to the same
+    // ---- slice by the class's [BobcatSlice]; each refusal is paired with ThenNoEvents.
+
+    [Fact]
+    public async Task a_started_draft_is_listed_for_its_member()
+    {
+        var theMember = Guid.CreateVersion7();
+        var theDogListing = new DogListingId(Guid.CreateVersion7());
+        var theDraft = new DraftApplicationId(Guid.CreateVersion7());
+        await GivenEvents<DraftApplication>(theDraft, new DraftApplicationStarted(theMember, theDogListing, "Nova", false));
+
+        await ThenReadModel<DraftApplications>(theDraft, Specify<DraftApplications>()
+            .With(x => x.Id, theDraft)
+            .With(x => x.ApplicationId, theDraft)
+            .With(x => x.ApplicantOwnerId, theMember)
+            .With(x => x.DogListingId, theDogListing)
+            .With(x => x.DogName, "Nova")
+            .With(x => x.MaxDraftApplications, 3)
+            .With(x => x.Status, "Draft"));
+    }
+
+    [Fact]
+    public async Task a_draft_closed_on_resume_shows_as_closed()
+    {
+        var theDraft = new DraftApplicationId(Guid.CreateVersion7());
+        await GivenEvents<DraftApplication>(theDraft,
+            new DraftApplicationStarted(Guid.CreateVersion7(), new DogListingId(Guid.CreateVersion7()), "Nova", false),
+            new DraftApplicationClosedDogNoLongerAvailable(DraftApplicationStatus.ClosedDogNoLongerAvailable));
+
+        await ThenReadModel<DraftApplications>(theDraft, Specify<DraftApplications>()
+            .With(x => x.Status, "ClosedDogNoLongerAvailable"));
+    }
 }
