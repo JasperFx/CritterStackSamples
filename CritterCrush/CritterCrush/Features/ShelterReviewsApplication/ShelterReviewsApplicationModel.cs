@@ -8,8 +8,6 @@ using JasperFx.Events.EventModeling;
 using CritterCrush;
 using CritterCrush.TheWouldBeAdopter;
 using CritterCrush.CheckingApplicationStatus;
-using CritterCrush.ShelterManagingListings;
-using CritterCrush.VolunteeringAndHomeChecks;
 
 namespace CritterCrush.ShelterReviewsApplication;
 
@@ -23,6 +21,17 @@ public class ShelterReviewsApplicationModel : EventModelDefinition
         // From chapter 'ShelterReviewsApplication', actor 'Shelter Staff'.
         // ⚠ slice 'PendingApplicationsQueue': the view consumes no event — no event precedes 'PendingApplicationsQueue' in any chapter.
         model.View<PendingApplicationsQueue>()
+            // The board draws the queue first in the chapter and connects no event to it: one row per application, folded
+            // from the application's own stream, as the three earlier admin queues are.
+            .On<ApplicationSubmitted>()
+            .On<ApplicationReviewed>()
+            .On<AdditionalDetailsRequested>()
+            .On<AdditionalDetailsSubmitted>()
+            .On<ApplicationMarkedStale>()
+            .On<ApplicationClosed>()
+            .On<ApplicationRejected>()
+            .On<ApplicationApproved>()
+            .On<ApplicationWithdrawn>()
             .LinksToSpecification("PendingApplicationsQueue/pending applications queue", new SpecificationBody
             {
                 Outcomes =
@@ -33,8 +42,10 @@ public class ShelterReviewsApplicationModel : EventModelDefinition
 
         // From chapter 'ShelterReviewsApplication', actor 'Shelter Staff'.
         model.Command<ReviewApplication>()
-            .TriggeredBy("Review Application", TriggerKind.Human)
-            .StartsStream<Application>()
+            .TriggeredBy("Review Application", TriggerKind.Http)
+            // The board's example gives no earlier event, so the import inferred a stream start even with
+            // --aggregate ReviewApplication=Application (JasperFx/bobcat#889); a review appends to the application.
+            .Against<Application>()
             .Emits<ApplicationReviewed>()
             .OnStream<Application>()
             .LinksToSpecification("ReviewApplication/application reviewed", new SpecificationBody
@@ -48,7 +59,7 @@ public class ShelterReviewsApplicationModel : EventModelDefinition
 
         // From chapter 'ShelterReviewsApplication', actor 'Shelter Staff'.
         model.Command<RequestAdditionalDetails>()
-            .TriggeredBy("Request Additional Details", TriggerKind.Human)
+            .TriggeredBy("Request Additional Details", TriggerKind.Http)
             .Emits<AdditionalDetailsRequested>()
             .OnStream<Application>()
             .LinksToSpecification("RequestAdditionalDetails/additional details requested", new SpecificationBody
@@ -66,6 +77,9 @@ public class ShelterReviewsApplicationModel : EventModelDefinition
 
         // From chapter 'ShelterReviewsApplication', actor 'Shelter Staff'.
         model.Command<MarkApplicationStale>()
+            // The board draws no screen before it: it is the time-based automation RequestAdditionalDetails schedules
+            // (staleAfterDays), and its generated spec acts with WhenReceived, so it is a message handler.
+            .TriggeredBy("Additional Details Requested, after staleAfterDays", TriggerKind.MessageHandler)
             .Emits<ApplicationMarkedStale>()
             .OnStream<Application>()
             .LinksToSpecification("MarkApplicationStale/application marked stale", new SpecificationBody
@@ -83,6 +97,8 @@ public class ShelterReviewsApplicationModel : EventModelDefinition
 
         // From chapter 'ShelterReviewsApplication', actor 'Shelter Staff'.
         model.Command<CloseStaleApplication>()
+            // As for MarkApplicationStale: scheduled by it (closesAfterDays), a message handler.
+            .TriggeredBy("Application Marked Stale, after closesAfterDays", TriggerKind.MessageHandler)
             .Emits<ApplicationClosed>()
             .OnStream<Application>()
             .LinksToSpecification("CloseStaleApplication/application closed", new SpecificationBody
@@ -100,7 +116,7 @@ public class ShelterReviewsApplicationModel : EventModelDefinition
 
         // From chapter 'ShelterReviewsApplication', actor 'Member'.
         model.Command<SubmitAdditionalDetails>()
-            .TriggeredBy("Submit Additional Details", TriggerKind.Human)
+            .TriggeredBy("Submit Additional Details", TriggerKind.Http)
             .Emits<AdditionalDetailsSubmitted>()
             .OnStream<Application>()
             .LinksToSpecification("SubmitAdditionalDetails/additional details submitted", new SpecificationBody
@@ -118,7 +134,7 @@ public class ShelterReviewsApplicationModel : EventModelDefinition
 
         // From chapter 'ShelterReviewsApplication', actor 'Shelter Staff'.
         model.Command<RejectApplication>()
-            .TriggeredBy("Reject Application", TriggerKind.Human)
+            .TriggeredBy("Reject Application", TriggerKind.Http)
             .Emits<ApplicationRejected>()
             .OnStream<Application>()
             .LinksToSpecification("RejectApplication/application rejected", new SpecificationBody
@@ -136,7 +152,7 @@ public class ShelterReviewsApplicationModel : EventModelDefinition
 
         // From chapter 'ShelterReviewsApplication', actor 'Shelter Staff'.
         model.Command<ApproveApplication>()
-            .TriggeredBy("Approve Application", TriggerKind.Human)
+            .TriggeredBy("Approve Application", TriggerKind.Http)
             .Emits<ApplicationApproved>()
             .OnStream<Application>()
             .LinksToSpecification("ApproveApplication/application approved", new SpecificationBody
@@ -154,6 +170,9 @@ public class ShelterReviewsApplicationModel : EventModelDefinition
 
         // The fields the board declares, so the model carries them before the code does (jasperfx#1299).
         // Once a type has members, what the code says wins; a field declared here that the code lacks is a hotspot.
+        model.Shape<ReviewApplication>()
+            .Field("Id").OfType<ApplicationId>().Identity();
+
         model.Shape<RequestAdditionalDetails>()
             .Field("Id").OfType<ApplicationId>().Identity()
             .Field("Reason").OfType<string>();
@@ -184,9 +203,9 @@ public class ShelterReviewsApplicationModel : EventModelDefinition
             .Field("RejectionReason").OfType<string>();
 
         model.Shape<PendingApplicationsQueue>()
-            .Field("Id").OfType<Guid>().Identity()
+            .Field("Id").OfType<ApplicationId>().Identity()
             .Field("ApplicationId").OfType<ApplicationId>()
-            .Field("DogListingId").OfType<Guid>()
+            .Field("DogListingId").OfType<DogListingId>()
             .Field("ApplicantOwnerId").OfType<Guid>()
             .Field("Status").OfType<string>();
     }

@@ -20,6 +20,18 @@ public class CheckingApplicationStatusModel : EventModelDefinition
         // From chapter 'CheckingApplicationStatus', actor 'Member'.
         // ⚠ slice 'ApplicationStatus': the view consumes no event — no event precedes 'ApplicationStatus' in any chapter.
         model.View<ApplicationStatus>()
+            // The board says it is a direct state view of the applicant's application and connects no event to it: one
+            // row per application, folded from the application's own stream.
+            .On<ApplicationSubmitted>()
+            .On<ApplicationLimitReached>()
+            .On<ApplicationReviewed>()
+            .On<AdditionalDetailsRequested>()
+            .On<AdditionalDetailsSubmitted>()
+            .On<ApplicationMarkedStale>()
+            .On<ApplicationClosed>()
+            .On<ApplicationRejected>()
+            .On<ApplicationApproved>()
+            .On<ApplicationWithdrawn>()
             .LinksToSpecification("ApplicationStatus/application status", new SpecificationBody
             {
                 Outcomes =
@@ -30,9 +42,14 @@ public class CheckingApplicationStatusModel : EventModelDefinition
 
         // From chapter 'CheckingApplicationStatus', actor 'Member'.
         model.Command<WithdrawApplication>()
-            .TriggeredBy("Withdraw Application", TriggerKind.Human)
+            .TriggeredBy("Withdraw Application", TriggerKind.Http)
             .Against<Application>()
             .Emits<ApplicationWithdrawn>()
+            .OnStream<Application>()
+            // The board's "Withdrawal Blocked: Already Approved" follows the "Can't Withdraw" screen, so the import attached
+            // it to no slice; its example (given ApplicationApproved, when Withdraw Application) makes it this command's
+            // refusal, recorded on the application as ShelterManagingListings records its blocked status change.
+            .Emits<WithdrawalBlockedAlreadyApproved>()
             .OnStream<Application>()
             .LinksToSpecification("WithdrawApplication/application withdrawn", new SpecificationBody
             {
@@ -61,7 +78,7 @@ public class CheckingApplicationStatusModel : EventModelDefinition
             .Field("Id").OfType<ApplicationId>().Identity();
 
         model.Shape<ApplicationStatus>()
-            .Field("Id").OfType<Guid>().Identity()
+            .Field("Id").OfType<ApplicationId>().Identity()
             .Field("Status").OfType<string>();
     }
 }

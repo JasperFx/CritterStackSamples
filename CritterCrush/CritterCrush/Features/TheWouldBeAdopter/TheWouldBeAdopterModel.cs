@@ -8,6 +8,8 @@ using JasperFx.Events.EventModeling;
 using CritterCrush;
 using CritterCrush.CheckingApplicationStatus;
 using CritterCrush.ShelterReviewsApplication;
+using CritterCrush.ShelterManagingListings;
+using CritterCrush.TheShelterRescueOrgSigningUp;
 
 namespace CritterCrush.TheWouldBeAdopter;
 
@@ -27,6 +29,12 @@ public class TheWouldBeAdopterModel : EventModelDefinition
         // From chapter 'TheWouldBeAdopter', actor 'Member'.
         // ⚠ slice 'AdoptionListings': the view consumes no event — no event precedes 'AdoptionListings' in any chapter.
         model.View<AdoptionListings>()
+            // The board says Browse is a direct state view over every DogListing and connects no event to it: one row per
+            // listing, folded from the listing's own stream, gone when the listing is removed.
+            .On<DogListingAdded>()
+            .On<DogListingEdited>()
+            .On<ListingStatusUpdated>()
+            .On<DogListingRemoved>()
             .LinksToSpecification("AdoptionListings/adoption listings", new SpecificationBody
             {
                 Outcomes =
@@ -38,6 +46,10 @@ public class TheWouldBeAdopterModel : EventModelDefinition
         // From chapter 'TheWouldBeAdopter', actor 'Member'.
         // ⚠ slice 'DogProfile': the view consumes no event — no event precedes 'DogProfile' in any chapter.
         model.View<DogProfile>()
+            // As for AdoptionListings: the listing's detail page, folded from the listing's own stream.
+            .On<DogListingAdded>()
+            .On<DogListingEdited>()
+            .On<DogListingRemoved>()
             .LinksToSpecification("DogProfile/dog profile", new SpecificationBody
             {
                 Outcomes =
@@ -48,9 +60,13 @@ public class TheWouldBeAdopterModel : EventModelDefinition
 
         // From chapter 'TheWouldBeAdopter', actor 'Member'.
         model.Command<SubmitApplication>()
-            .TriggeredBy("Submit Application", TriggerKind.Human)
+            .TriggeredBy("Submit Application", TriggerKind.Http)
             .StartsStream<Application>()
             .Emits<ApplicationSubmitted>()
+            .OnStream<Application>()
+            // The board's "Application Limit Reached" event follows a screen of the same name, and the import attached
+            // it to no slice and wrote no type (write-specs did); it is this command's refusal, as its example says.
+            .Emits<ApplicationLimitReached>()
             .OnStream<Application>()
             .LinksToSpecification("SubmitApplication/application submitted", new SpecificationBody
             {
@@ -79,7 +95,7 @@ public class TheWouldBeAdopterModel : EventModelDefinition
 
         // From chapter 'TheWouldBeAdopter', actor 'Member'.
         model.Command<ResubmitSameApplication>()
-            .TriggeredBy("Application Limit Reached", TriggerKind.Human)
+            .TriggeredBy("Application Limit Reached", TriggerKind.Http)
             .Against<Application>()
             .Emits<DuplicateSubmissionIgnored>()
             .OnStream<Application>()
@@ -98,8 +114,9 @@ public class TheWouldBeAdopterModel : EventModelDefinition
 
         // The fields the board declares, so the model carries them before the code does (jasperfx#1299).
         // Once a type has members, what the code says wins; a field declared here that the code lacks is a hotspot.
+        // The board puts maxOpenApplications on the command too; the limit is the application's rule, not the
+        // applicant's to send, so it is carried by ApplicationLimitReached only.
         model.Shape<SubmitApplication>()
-            .Field("MaxOpenApplications").OfType<int>()
             .Field("HouseholdSize").OfType<int>()
             .Field("HomeOwnership").OfType<string>()
             .Field("HomeType").OfType<string>()
@@ -122,6 +139,9 @@ public class TheWouldBeAdopterModel : EventModelDefinition
         model.Shape<ResubmitSameApplication>()
             .Field("Id").OfType<ApplicationId>().Identity();
 
+        model.Shape<ApplicationLimitReached>()
+            .Field("MaxOpenApplications").OfType<int>();
+
         model.Shape<ApplicationSubmitted>()
             .Field("WasDuplicate").OfType<bool>();
 
@@ -129,15 +149,15 @@ public class TheWouldBeAdopterModel : EventModelDefinition
             .Field("WasDuplicate").OfType<bool>();
 
         model.Shape<AdoptionListings>()
-            .Field("Id").OfType<Guid>().Identity()
-            .Field("DogListingId").OfType<Guid>()
+            .Field("Id").OfType<DogListingId>().Identity()
+            .Field("DogListingId").OfType<DogListingId>()
             .Field("Name").OfType<string>()
             .Field("Breed").OfType<string>()
-            .Field("ShelterAccountId").OfType<Guid>();
+            .Field("ShelterAccountId").OfType<ShelterId>();
 
         model.Shape<DogProfile>()
-            .Field("Id").OfType<Guid>().Identity()
-            .Field("DogListingId").OfType<Guid>()
+            .Field("Id").OfType<DogListingId>().Identity()
+            .Field("DogListingId").OfType<DogListingId>()
             .Field("Name").OfType<string>()
             .Field("AgeInMonths").OfType<int>()
             .Field("Bio").OfType<string>();
