@@ -1,11 +1,9 @@
-// Imported from an event model by `bobcat import-event-model`.
+// Imported from an event model by `bobcat import-event-model`, then filled in by hand.
 //
-// A stub has only the fields the model names, typed from what it declares or from its
-// example values, plus an Id where the model names no identity. Add the rest as the
-// behaviour takes shape. Nothing regenerates this file, so your edits are safe.
+// The records and the handler skeleton are the generator's; the fields, the guards and the bodies
+// are the implementation. Nothing regenerates this file.
 
 using System;
-using CritterCrush.BookingAppointments;
 using Microsoft.AspNetCore.Mvc;
 using Wolverine;
 using Wolverine.Http;
@@ -14,28 +12,40 @@ using Wolverine.Persistence.EventSourcing;
 namespace CritterCrush.FosteringADog;
 
 /// <summary>
-/// the command of PlaceDogInFoster.
+/// the command of PlaceDogInFoster: an admin gives an approved caregiver a shelter's dog and proposes when to hand
+/// it over. ShelterId and ProposedFor are not on the board; the handover appointment needs both.
 /// </summary>
-public record PlaceDogInFoster(Guid DogListingId, FosterApplicationId FosterApplicationId);
+public record PlaceDogInFoster(Guid DogListingId, FosterApplicationId FosterApplicationId, Guid ShelterId, DateTimeOffset ProposedFor);
 
-// Scaffolded by `wolverine scaffold` from the declared Event Model slice 'PlaceDogInFoster'.
-// It is yours now: the scaffold never writes to this class again.
+/// <summary>
+/// emitted by PlaceDogInFoster: a dog went to a caregiver. PlacementId is minted here and becomes the handover
+/// appointment's stream in BookingAppointments, which consumes this event. The board also cascades it into
+/// ShelterManagingListings (Update Listing Status -&gt; InFoster), which is not built here.
+/// </summary>
+public record DogPlacedInFoster(Guid PlacementId, Guid DogListingId, Guid OwnerId, Guid ShelterId, DateTimeOffset ProposedFor);
+
+/// <summary>
+/// The endpoint IS the handler: one transaction, honest status codes. Validate refuses with a 400 and the
+/// reason; a missing application is Wolverine's own 404, before Validate runs.
+/// </summary>
 public static class PlaceDogInFosterEndpoint
 {
-    public static ProblemDetails Validate(PlaceDogInFoster command, FosterApplication fosterApplication)
+    public static ProblemDetails Validate(FosterApplication fosterApplication)
     {
-        // TODO: the guards your specifications describe. Return a ProblemDetails to refuse the request.
+        if (fosterApplication.Status != FosterApplicationStatus.Approved)
+            return new ProblemDetails { Detail = "This caregiver has not been approved", Status = 400 };
+
+        if (fosterApplication.IsFostering)
+            return new ProblemDetails { Detail = "This caregiver is already fostering a dog", Status = 400 };
+
         return WolverineContinue.NoProblems;
     }
 
     [WolverinePost("/api/place-dog-in-foster")]
     [EmptyResponse]
-    public static DogPlacedInFoster? Post(PlaceDogInFoster command, [WriteModel] FosterApplication fosterApplication)
-    {
-        // Fill this in and delete the throw -- the shape is:
-        //     return new DogPlacedInFoster(...);   // or null when there is nothing to record
-        // If the stream may not exist yet, make the parameter FosterApplication?
-        // -- [WriteModel] then does not require it
-        throw new NotImplementedException("TODO: PlaceDogInFoster");
-    }
+    public static DogPlacedInFoster Post(PlaceDogInFoster command, [WriteModel] FosterApplication fosterApplication)
+        // The placement gets its OWN identity. It cannot be the application's id: Marten's stream id space is
+        // global across aggregate types, so the Appointment downstream would be claiming an id the
+        // FosterApplication already owns.
+        => new(Guid.CreateVersion7(), command.DogListingId, fosterApplication.ApplicantOwnerId, command.ShelterId, command.ProposedFor);
 }

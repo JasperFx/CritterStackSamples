@@ -1,8 +1,7 @@
-// Imported from an event model by `bobcat import-event-model`.
+// Imported from an event model by `bobcat import-event-model`, then filled in by hand.
 //
-// A stub has only the fields the model names, typed from what it declares or from its
-// example values, plus an Id where the model names no identity. Add the rest as the
-// behaviour takes shape. Nothing regenerates this file, so your edits are safe.
+// The records and the handler skeleton are the generator's; the fields, the guards and the bodies
+// are the implementation. Nothing regenerates this file.
 
 using System;
 using Microsoft.AspNetCore.Mvc;
@@ -13,35 +12,29 @@ using Wolverine.Persistence.EventSourcing;
 namespace CritterCrush.FosteringADog;
 
 /// <summary>
-/// the command of EndFosterPlacement.
+/// the command of EndFosterPlacement. The board names the reasons MovedToNewFoster, ReturnedToShelter and
+/// AdoptedByFosterCaregiver.
 /// </summary>
 public record EndFosterPlacement(FosterApplicationId Id, string Reason);
 
 /// <summary>
-/// emitted by EndFosterPlacement.
+/// emitted by EndFosterPlacement: the dog has left this caregiver, who may take the next one.
 /// </summary>
-public record FosterPlacementEnded;
+public record FosterPlacementEnded(Guid DogListingId, string Reason);
 
-// Scaffolded by `wolverine scaffold` from the declared Event Model slice 'EndFosterPlacement'.
-// It is yours now: the scaffold never writes to this class again.
+/// <summary>
+/// The endpoint IS the handler: one transaction, honest status codes. Validate refuses with a 400 and the
+/// reason; a missing application is Wolverine's own 404, before Validate runs.
+/// </summary>
 public static class EndFosterPlacementEndpoint
 {
-    public static ProblemDetails Validate(EndFosterPlacement command, FosterApplication fosterApplication)
-    {
-        // TODO: the guards your specifications describe. Return a ProblemDetails to refuse the request.
-        return WolverineContinue.NoProblems;
-    }
+    public static ProblemDetails Validate(FosterApplication fosterApplication)
+        => fosterApplication.IsFostering
+            ? WolverineContinue.NoProblems
+            : new ProblemDetails { Detail = "No dog is in foster with this caregiver", Status = 400 };
 
     [WolverinePost("/api/end-foster-placement")]
     [EmptyResponse]
-    public static FosterPlacementEnded? Post(
-        EndFosterPlacement command,
-        [WriteModel] FosterApplication fosterApplication)
-    {
-        // Fill this in and delete the throw -- the shape is:
-        //     return new FosterPlacementEnded(...);   // or null when there is nothing to record
-        // If the stream may not exist yet, make the parameter FosterApplication?
-        // -- [WriteModel] then does not require it
-        throw new NotImplementedException("TODO: EndFosterPlacement");
-    }
+    public static FosterPlacementEnded Post(EndFosterPlacement command, [WriteModel] FosterApplication fosterApplication)
+        => new(fosterApplication.DogListingId!.Value, command.Reason);
 }

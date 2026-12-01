@@ -1,11 +1,9 @@
-// Imported from an event model by `bobcat import-event-model`.
+// Imported from an event model by `bobcat import-event-model`, then filled in by hand.
 //
-// A stub has only the fields the model names, typed from what it declares or from its
-// example values, plus an Id where the model names no identity. Add the rest as the
-// behaviour takes shape. Nothing regenerates this file, so your edits are safe.
+// The records and the handler skeleton are the generator's; the fields, the guards and the bodies
+// are the implementation. Nothing regenerates this file.
 
 using System;
-using CritterCrush.BookingAppointments;
 using Microsoft.AspNetCore.Mvc;
 using Wolverine;
 using Wolverine.Http;
@@ -14,28 +12,33 @@ using Wolverine.Persistence.EventSourcing;
 namespace CritterCrush.SurrenderingYourDog;
 
 /// <summary>
-/// the command of ReviewSurrenderRequest.
+/// the command of ReviewSurrenderRequest: an admin reviews the request and proposes an intake at a shelter.
+/// The board gives it no body; ShelterId and ProposedFor are what the intake appointment needs.
 /// </summary>
-public record ReviewSurrenderRequest(SurrenderId Id);
+public record ReviewSurrenderRequest(SurrenderId Id, Guid ShelterId, DateTimeOffset ProposedFor);
 
-// Scaffolded by `wolverine scaffold` from the declared Event Model slice 'ReviewSurrenderRequest'.
-// It is yours now: the scaffold never writes to this class again.
+/// <summary>
+/// emitted by ReviewSurrenderRequest: the request is under review and an intake visit is proposed. IntakeId is
+/// minted here and becomes the intake appointment's stream in BookingAppointments, which consumes this event.
+/// </summary>
+public record SurrenderRequestReviewed(Guid IntakeId, Guid OwnerId, Guid ShelterId, DateTimeOffset ProposedFor);
+
+/// <summary>
+/// The endpoint IS the handler: one transaction, honest status codes. Validate refuses with a 400 and the
+/// reason; a missing request is Wolverine's own 404, before Validate runs.
+/// </summary>
 public static class ReviewSurrenderRequestEndpoint
 {
-    public static ProblemDetails Validate(ReviewSurrenderRequest command, Surrender surrender)
-    {
-        // TODO: the guards your specifications describe. Return a ProblemDetails to refuse the request.
-        return WolverineContinue.NoProblems;
-    }
+    /// <summary>A request is reviewed once, when it arrives.</summary>
+    public static ProblemDetails Validate(Surrender surrender)
+        => surrender.Status == SurrenderStatus.Requested
+            ? WolverineContinue.NoProblems
+            : new ProblemDetails { Detail = "This surrender request has already been reviewed", Status = 400 };
 
     [WolverinePost("/api/review-surrender-request")]
     [EmptyResponse]
-    public static SurrenderRequestReviewed? Post(ReviewSurrenderRequest command, [WriteModel] Surrender surrender)
-    {
-        // Fill this in and delete the throw -- the shape is:
-        //     return new SurrenderRequestReviewed(...);   // or null when there is nothing to record
-        // If the stream may not exist yet, make the parameter Surrender?
-        // -- [WriteModel] then does not require it
-        throw new NotImplementedException("TODO: ReviewSurrenderRequest");
-    }
+    public static SurrenderRequestReviewed Post(ReviewSurrenderRequest command, [WriteModel] Surrender surrender)
+        // The intake gets its OWN identity. It cannot be the request's id: Marten's stream id space is global
+        // across aggregate types, so the Appointment downstream would be claiming an id the Surrender owns.
+        => new(Guid.CreateVersion7(), surrender.OwnerId, command.ShelterId, command.ProposedFor);
 }

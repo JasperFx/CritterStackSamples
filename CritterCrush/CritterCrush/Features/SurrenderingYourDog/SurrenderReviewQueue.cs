@@ -1,52 +1,50 @@
-// Imported from an event model by `bobcat import-event-model`.
+// Imported from an event model by `bobcat import-event-model`, then filled in by hand.
 //
-// A stub has only the fields the model names, typed from what it declares or from its
-// example values, plus an Id where the model names no identity. Add the rest as the
-// behaviour takes shape. Nothing regenerates this file, so your edits are safe.
+// The records and the handler skeleton are the generator's; the fields, the guards and the bodies
+// are the implementation. Nothing regenerates this file.
 
 using System;
-using CritterCrush.BookingAppointments;
+using JasperFx.Events;
+using Wolverine.Http;
+using Wolverine.Persistence;
 
 namespace CritterCrush.SurrenderingYourDog;
 
 /// <summary>
-/// the read model of SurrenderReviewQueue.
+/// the read model of SurrenderReviewQueue: one row per surrender request, folded from that request's own stream,
+/// so it is a single-stream snapshot keyed by the stream's identity (Snapshot&lt;T&gt; in Program.cs).
+/// OwnerOwnerId is the board's name for the member surrendering the dog.
 /// </summary>
-public record SurrenderReviewQueue(SurrenderId Id, SurrenderId SurrenderId, string DogName, Guid OwnerOwnerId, string Status)
+public class SurrenderReviewQueue
 {
-    public static SurrenderReviewQueue Create(DogSurrenderRequested e)
-    {
-        // TODO: build the view from DogSurrenderRequested, the first event it sees
-        throw new NotImplementedException("TODO: SurrenderReviewQueue from DogSurrenderRequested");
-    }
+    public SurrenderId Id { get; set; }
+    public SurrenderId SurrenderId { get; set; }
+    public string DogName { get; set; } = string.Empty;
+    public Guid OwnerOwnerId { get; set; }
+    public string Status { get; set; } = string.Empty;
 
-    public SurrenderReviewQueue Apply(SurrenderRequestReviewed e)
+    public static SurrenderReviewQueue Create(IEvent<DogSurrenderRequested> e) => new()
     {
-        // TODO: fold SurrenderRequestReviewed into the view, as a copy: this with { ... }
-        return this;
-    }
+        Id = new SurrenderId(e.StreamId),
+        SurrenderId = new SurrenderId(e.StreamId),
+        DogName = e.Data.DogName,
+        OwnerOwnerId = e.Data.OwnerId,
+        Status = nameof(SurrenderStatus.Requested)
+    };
 
-    public SurrenderReviewQueue Apply(AdditionalSurrenderDetailsRequested e)
-    {
-        // TODO: fold AdditionalSurrenderDetailsRequested into the view, as a copy: this with { ... }
-        return this;
-    }
+    public void Apply(SurrenderRequestReviewed e) => Status = nameof(SurrenderStatus.Reviewed);
 
-    public SurrenderReviewQueue Apply(AdditionalSurrenderDetailsSubmitted e)
-    {
-        // TODO: fold AdditionalSurrenderDetailsSubmitted into the view, as a copy: this with { ... }
-        return this;
-    }
+    public void Apply(AdditionalSurrenderDetailsRequested e) => Status = nameof(SurrenderStatus.AdditionalDetailsRequested);
 
-    public SurrenderReviewQueue Apply(DogSurrenderAccepted e)
-    {
-        // TODO: fold DogSurrenderAccepted into the view, as a copy: this with { ... }
-        return this;
-    }
+    public void Apply(AdditionalSurrenderDetailsSubmitted e) => Status = nameof(SurrenderStatus.AdditionalDetailsSubmitted);
 
-    public SurrenderReviewQueue Apply(DogSurrenderDeclined e)
-    {
-        // TODO: fold DogSurrenderDeclined into the view, as a copy: this with { ... }
-        return this;
-    }
+    public void Apply(DogSurrenderAccepted e) => Status = nameof(SurrenderStatus.Accepted);
+
+    public void Apply(DogSurrenderDeclined e) => Status = nameof(SurrenderStatus.Declined);
+}
+
+public static class GetSurrenderReviewQueueEndpoint
+{
+    [WolverineGet("/api/surrender-review-queue/{id}")]
+    public static SurrenderReviewQueue Get([Entity(Required = true)] SurrenderReviewQueue row) => row;
 }

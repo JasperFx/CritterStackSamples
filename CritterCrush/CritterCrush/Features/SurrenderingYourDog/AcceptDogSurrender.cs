@@ -1,8 +1,7 @@
-// Imported from an event model by `bobcat import-event-model`.
+// Imported from an event model by `bobcat import-event-model`, then filled in by hand.
 //
-// A stub has only the fields the model names, typed from what it declares or from its
-// example values, plus an Id where the model names no identity. Add the rest as the
-// behaviour takes shape. Nothing regenerates this file, so your edits are safe.
+// The records and the handler skeleton are the generator's; the fields, the guards and the bodies
+// are the implementation. Nothing regenerates this file.
 
 using System;
 using Microsoft.AspNetCore.Mvc;
@@ -18,28 +17,34 @@ namespace CritterCrush.SurrenderingYourDog;
 public record AcceptDogSurrender(SurrenderId Id);
 
 /// <summary>
-/// emitted by AcceptDogSurrender.
+/// emitted by AcceptDogSurrender: the shelter takes the dog. The board cascades it into ShelterManagingListings
+/// (Add Dog Listing, status NotReadyYet), which is not built here.
 /// </summary>
-public record DogSurrenderAccepted;
+public record DogSurrenderAccepted(DateTimeOffset AcceptedAt);
 
-// Scaffolded by `wolverine scaffold` from the declared Event Model slice 'AcceptDogSurrender'.
-// It is yours now: the scaffold never writes to this class again.
+/// <summary>
+/// The endpoint IS the handler: one transaction, honest status codes. Validate refuses with a 400 and the
+/// reason; a missing request is Wolverine's own 404, before Validate runs.
+/// </summary>
 public static class AcceptDogSurrenderEndpoint
 {
-    public static ProblemDetails Validate(AcceptDogSurrender command, Surrender surrender)
+    /// <summary>Accepted after a review, or after the details asked for came in: not while they are awaited.</summary>
+    public static ProblemDetails Validate(Surrender surrender)
     {
-        // TODO: the guards your specifications describe. Return a ProblemDetails to refuse the request.
+        if (surrender.IsDecided)
+            return new ProblemDetails { Detail = "This surrender request has already been decided", Status = 400 };
+
+        if (surrender.Status == SurrenderStatus.AdditionalDetailsRequested)
+            return new ProblemDetails { Detail = "This surrender request is waiting on additional details", Status = 400 };
+
+        if (!surrender.IsReadyForDecision)
+            return new ProblemDetails { Detail = "This surrender request has not been reviewed", Status = 400 };
+
         return WolverineContinue.NoProblems;
     }
 
     [WolverinePost("/api/accept-dog-surrender")]
     [EmptyResponse]
-    public static DogSurrenderAccepted? Post(AcceptDogSurrender command, [WriteModel] Surrender surrender)
-    {
-        // Fill this in and delete the throw -- the shape is:
-        //     return new DogSurrenderAccepted(...);   // or null when there is nothing to record
-        // If the stream may not exist yet, make the parameter Surrender?
-        // -- [WriteModel] then does not require it
-        throw new NotImplementedException("TODO: AcceptDogSurrender");
-    }
+    public static DogSurrenderAccepted Post(AcceptDogSurrender command, [WriteModel] Surrender surrender)
+        => new(DateTimeOffset.UtcNow);
 }

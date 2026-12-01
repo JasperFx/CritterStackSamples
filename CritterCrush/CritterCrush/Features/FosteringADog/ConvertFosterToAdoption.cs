@@ -1,8 +1,7 @@
-// Imported from an event model by `bobcat import-event-model`.
+// Imported from an event model by `bobcat import-event-model`, then filled in by hand.
 //
-// A stub has only the fields the model names, typed from what it declares or from its
-// example values, plus an Id where the model names no identity. Add the rest as the
-// behaviour takes shape. Nothing regenerates this file, so your edits are safe.
+// The records and the handler skeleton are the generator's; the fields, the guards and the bodies
+// are the implementation. Nothing regenerates this file.
 
 using System;
 using Microsoft.AspNetCore.Mvc;
@@ -13,35 +12,35 @@ using Wolverine.Persistence.EventSourcing;
 namespace CritterCrush.FosteringADog;
 
 /// <summary>
-/// the command of ConvertFosterToAdoption.
+/// the command of ConvertFosterToAdoption: the caregiver asks to adopt the dog they are fostering.
 /// </summary>
 public record ConvertFosterToAdoption(FosterApplicationId Id);
 
 /// <summary>
-/// emitted by ConvertFosterToAdoption.
+/// emitted by ConvertFosterToAdoption. The board cascades it into TheWouldBeAdopter (Submit Application), which is
+/// not built here; the placement goes on until End Foster Placement resolves it.
 /// </summary>
-public record FosterConvertedToAdoption;
+public record FosterConvertedToAdoption(Guid DogListingId, Guid OwnerId);
 
-// Scaffolded by `wolverine scaffold` from the declared Event Model slice 'ConvertFosterToAdoption'.
-// It is yours now: the scaffold never writes to this class again.
+/// <summary>
+/// The endpoint IS the handler: one transaction, honest status codes. Validate refuses with a 400 and the
+/// reason; a missing application is Wolverine's own 404, before Validate runs.
+/// </summary>
 public static class ConvertFosterToAdoptionEndpoint
 {
-    public static ProblemDetails Validate(ConvertFosterToAdoption command, FosterApplication fosterApplication)
+    public static ProblemDetails Validate(FosterApplication fosterApplication)
     {
-        // TODO: the guards your specifications describe. Return a ProblemDetails to refuse the request.
+        if (!fosterApplication.IsFostering)
+            return new ProblemDetails { Detail = "No dog is in foster with this caregiver", Status = 400 };
+
+        if (fosterApplication.ConvertedToAdoption)
+            return new ProblemDetails { Detail = "This foster is already being converted to an adoption", Status = 400 };
+
         return WolverineContinue.NoProblems;
     }
 
     [WolverinePost("/api/convert-foster-to-adoption")]
     [EmptyResponse]
-    public static FosterConvertedToAdoption? Post(
-        ConvertFosterToAdoption command,
-        [WriteModel] FosterApplication fosterApplication)
-    {
-        // Fill this in and delete the throw -- the shape is:
-        //     return new FosterConvertedToAdoption(...);   // or null when there is nothing to record
-        // If the stream may not exist yet, make the parameter FosterApplication?
-        // -- [WriteModel] then does not require it
-        throw new NotImplementedException("TODO: ConvertFosterToAdoption");
-    }
+    public static FosterConvertedToAdoption Post(ConvertFosterToAdoption command, [WriteModel] FosterApplication fosterApplication)
+        => new(fosterApplication.DogListingId!.Value, fosterApplication.ApplicantOwnerId);
 }

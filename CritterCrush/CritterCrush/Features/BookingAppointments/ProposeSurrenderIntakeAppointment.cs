@@ -4,6 +4,7 @@
 // are the implementation. Nothing regenerates this file.
 
 using CritterCrush;
+using CritterCrush.SurrenderingYourDog;
 using System;
 using Wolverine;
 using Wolverine.Persistence;
@@ -11,16 +12,10 @@ using Wolverine.Persistence;
 namespace CritterCrush.BookingAppointments;
 
 /// <summary>
-/// Inbound integration contract: SurrenderRequestReviewed arrives from the SurrenderingYourDogFullIntake
-/// chapter, which this model does not build, so this is the boundary's own copy of its shape. Version it
-/// rather than edit it.
+/// the command of ProposeSurrenderIntakeAppointment. IntakeId is the id SurrenderingYourDog's review minted, and
+/// becomes the appointment's stream.
 /// </summary>
-public record SurrenderRequestReviewed(Guid SurrenderRequestId, Guid OwnerId, Guid ShelterId, DateTimeOffset ProposedFor);
-
-/// <summary>
-/// the command of ProposeSurrenderIntakeAppointment. SurrenderRequestId becomes the appointment's stream.
-/// </summary>
-public record ProposeSurrenderIntakeAppointment(Guid SurrenderRequestId, Guid OwnerId, Guid ShelterId, DateTimeOffset ProposedFor);
+public record ProposeSurrenderIntakeAppointment(Guid IntakeId, Guid OwnerId, Guid ShelterId, DateTimeOffset ProposedFor);
 
 /// <summary>
 /// emitted by ProposeSurrenderIntakeAppointment: an intake was proposed and awaits the owner's confirmation.
@@ -38,10 +33,15 @@ public record SurrenderIntakeAppointmentProposed(Guid OwnerId, Guid ShelterId, G
 /// </summary>
 public static class ProposeSurrenderIntakeAppointmentHandler
 {
+    /// <summary>
+    /// The trigger: SurrenderingYourDog's event, forwarded by Marten as it is appended, becomes this command. The
+    /// board names SurrenderingYourDogFullIntake as the trigger's chapter, but Review Surrender Request is a step of
+    /// SurrenderingYourDog.
+    /// </summary>
     public static ProposeSurrenderIntakeAppointment Handle(SurrenderRequestReviewed reviewed)
-        => new(reviewed.SurrenderRequestId, reviewed.OwnerId, reviewed.ShelterId, reviewed.ProposedFor);
+        => new(reviewed.IntakeId, reviewed.OwnerId, reviewed.ShelterId, reviewed.ProposedFor);
 
     public static StartStream Handle(ProposeSurrenderIntakeAppointment command)
-        => Storage.StartStream<Appointment>(command.SurrenderRequestId, new SurrenderIntakeAppointmentProposed(
-            command.OwnerId, command.ShelterId, command.SurrenderRequestId, command.ProposedFor));
+        => Storage.StartStream<Appointment>(command.IntakeId, new SurrenderIntakeAppointmentProposed(
+            command.OwnerId, command.ShelterId, command.IntakeId, command.ProposedFor));
 }

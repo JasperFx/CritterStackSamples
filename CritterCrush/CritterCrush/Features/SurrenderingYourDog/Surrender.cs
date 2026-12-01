@@ -1,13 +1,23 @@
-// Imported from an event model by `bobcat import-event-model`.
+// Imported from an event model by `bobcat import-event-model`, then filled in by hand.
 //
-// A stub has only the fields the model names, typed from what it declares or from its
-// example values, plus an Id where the model names no identity. Add the rest as the
-// behaviour takes shape. Nothing regenerates this file, so your edits are safe.
+// The records and the handler skeleton are the generator's; the fields, the guards and the bodies
+// are the implementation. Nothing regenerates this file.
 
 using System;
-using CritterCrush.BookingAppointments;
+using Wolverine.Http;
+using Wolverine.Persistence;
 
 namespace CritterCrush.SurrenderingYourDog;
+
+public enum SurrenderStatus
+{
+    Requested,
+    Reviewed,
+    AdditionalDetailsRequested,
+    AdditionalDetailsSubmitted,
+    Accepted,
+    Declined
+}
 
 /// <summary>
 /// the stream started by RequestDogSurrender.
@@ -16,34 +26,42 @@ namespace CritterCrush.SurrenderingYourDog;
 public class Surrender
 {
     public SurrenderId Id { get; set; }
+    public Guid OwnerId { get; set; }
+    public string DogName { get; set; } = string.Empty;
+    public Guid? ShelterId { get; set; }
+    public SurrenderStatus Status { get; set; }
+
+    /// <summary>The two terminal decisions. The guards that say "already been decided" mean this.</summary>
+    public bool IsDecided => Status is SurrenderStatus.Accepted or SurrenderStatus.Declined;
+
+    /// <summary>Reviewed, and not waiting on the member: the states an admin can decide from.</summary>
+    public bool IsReadyForDecision => Status is SurrenderStatus.Reviewed or SurrenderStatus.AdditionalDetailsSubmitted;
 
     public void Apply(DogSurrenderRequested e)
     {
-        // TODO: fold DogSurrenderRequested into the aggregate
-    }
-
-    public void Apply(DogSurrenderAccepted e)
-    {
-        // TODO: fold DogSurrenderAccepted into the aggregate
-    }
-
-    public void Apply(DogSurrenderDeclined e)
-    {
-        // TODO: fold DogSurrenderDeclined into the aggregate
-    }
-
-    public void Apply(AdditionalSurrenderDetailsRequested e)
-    {
-        // TODO: fold AdditionalSurrenderDetailsRequested into the aggregate
+        OwnerId = e.OwnerId;
+        DogName = e.DogName;
+        Status = SurrenderStatus.Requested;
     }
 
     public void Apply(SurrenderRequestReviewed e)
     {
-        // TODO: fold SurrenderRequestReviewed into the aggregate
+        OwnerId = e.OwnerId;
+        ShelterId = e.ShelterId;
+        Status = SurrenderStatus.Reviewed;
     }
 
-    public void Apply(AdditionalSurrenderDetailsSubmitted e)
-    {
-        // TODO: fold AdditionalSurrenderDetailsSubmitted into the aggregate
-    }
+    public void Apply(AdditionalSurrenderDetailsRequested e) => Status = SurrenderStatus.AdditionalDetailsRequested;
+
+    public void Apply(AdditionalSurrenderDetailsSubmitted e) => Status = SurrenderStatus.AdditionalDetailsSubmitted;
+
+    public void Apply(DogSurrenderAccepted e) => Status = SurrenderStatus.Accepted;
+
+    public void Apply(DogSurrenderDeclined e) => Status = SurrenderStatus.Declined;
+}
+
+public static class GetSurrenderEndpoint
+{
+    [WolverineGet("/api/surrenders/{id}")]
+    public static Surrender Get([Entity(Required = true)] Surrender surrender) => surrender;
 }

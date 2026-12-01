@@ -7,7 +7,6 @@ using System;
 using JasperFx.Events.EventModeling;
 using CritterCrush;
 using CritterCrush.SurrenderingYourDog;
-using CritterCrush.BookingAppointments;
 
 namespace CritterCrush.FosteringADog;
 

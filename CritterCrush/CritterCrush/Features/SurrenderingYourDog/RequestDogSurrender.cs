@@ -1,12 +1,10 @@
-// Imported from an event model by `bobcat import-event-model`.
+// Imported from an event model by `bobcat import-event-model`, then filled in by hand.
 //
-// A stub has only the fields the model names, typed from what it declares or from its
-// example values, plus an Id where the model names no identity. Add the rest as the
-// behaviour takes shape. Nothing regenerates this file, so your edits are safe.
+// The records and the handler skeleton are the generator's; the fields, the guards and the bodies
+// are the implementation. Nothing regenerates this file.
 
 using System;
 using CritterCrush;
-using Microsoft.AspNetCore.Mvc;
 using Wolverine;
 using Wolverine.Http;
 using Wolverine.Persistence;
@@ -14,32 +12,27 @@ using Wolverine.Persistence;
 namespace CritterCrush.SurrenderingYourDog;
 
 /// <summary>
-/// the command of RequestDogSurrender.
+/// the command of RequestDogSurrender. OwnerId is the member surrendering their own dog; the board's queue shows it.
 /// </summary>
-public record RequestDogSurrender(string DogName, string Breed, int AgeInMonths, string ReasonForSurrender, string TemperamentNotes, string HealthNotes);
+public record RequestDogSurrender(Guid OwnerId, string DogName, string Breed, int AgeInMonths, string ReasonForSurrender, string TemperamentNotes, string HealthNotes);
 
 /// <summary>
-/// emitted by RequestDogSurrender.
+/// emitted by RequestDogSurrender: a member asked a shelter to take their dog.
 /// consumed by SurrenderReviewQueue.
 /// </summary>
-public record DogSurrenderRequested;
+public record DogSurrenderRequested(Guid OwnerId, string DogName, string Breed, int AgeInMonths, string ReasonForSurrender, string TemperamentNotes, string HealthNotes);
 
-// Scaffolded by `wolverine scaffold` from the declared Event Model slice 'RequestDogSurrender'.
-// It is yours now: the scaffold never writes to this class again.
+/// <summary>The request gets its own identity, minted here, and the response says where to read it.</summary>
 public static class RequestDogSurrenderEndpoint
 {
-    public static ProblemDetails Validate(RequestDogSurrender command)
-    {
-        // TODO: the guards your specifications describe. Return a ProblemDetails to refuse the request.
-        return WolverineContinue.NoProblems;
-    }
-
     [WolverinePost("/api/request-dog-surrender")]
     public static (CreationResponse<SurrenderId>, StartStream) Post(RequestDogSurrender command)
     {
-        // Fill this in and delete the throw -- the shape is:
-        //     var id = new SurrenderId(Guid.CreateVersion7());
-        //     return (new CreationResponse<SurrenderId>($"/api/surrender/{id.Value}", id), Storage.StartStream<Surrender>(id.Value, new DogSurrenderRequested(...)));
-        throw new NotImplementedException("TODO: RequestDogSurrender");
+        var id = new SurrenderId(Guid.CreateVersion7());
+        return (
+            new CreationResponse<SurrenderId>($"/api/surrender-review-queue/{id.Value}", id),
+            Storage.StartStream<Surrender>(id.Value, new DogSurrenderRequested(
+                command.OwnerId, command.DogName, command.Breed, command.AgeInMonths,
+                command.ReasonForSurrender, command.TemperamentNotes, command.HealthNotes)));
     }
 }

@@ -1,39 +1,43 @@
-// Imported from an event model by `bobcat import-event-model`.
+// Imported from an event model by `bobcat import-event-model`, then filled in by hand.
 //
-// A stub has only the fields the model names, typed from what it declares or from its
-// example values, plus an Id where the model names no identity. Add the rest as the
-// behaviour takes shape. Nothing regenerates this file, so your edits are safe.
+// The records and the handler skeleton are the generator's; the fields, the guards and the bodies
+// are the implementation. Nothing regenerates this file.
 
 using System;
+using JasperFx.Events;
+using Wolverine.Http;
+using Wolverine.Persistence;
 
 namespace CritterCrush.FosteringADog;
 
 /// <summary>
-/// the read model of FosterApplicationsQueue.
+/// the read model of FosterApplicationsQueue: one row per application, folded from that application's own stream,
+/// so it is a single-stream snapshot keyed by the stream's identity (Snapshot&lt;T&gt; in Program.cs).
 /// </summary>
-public record FosterApplicationsQueue(FosterApplicationId Id, FosterApplicationId FosterApplicationId, Guid ApplicantOwnerId, string Status)
+public class FosterApplicationsQueue
 {
-    public static FosterApplicationsQueue Create(FosterApplicationSubmitted e)
-    {
-        // TODO: build the view from FosterApplicationSubmitted, the first event it sees
-        throw new NotImplementedException("TODO: FosterApplicationsQueue from FosterApplicationSubmitted");
-    }
+    public FosterApplicationId Id { get; set; }
+    public FosterApplicationId FosterApplicationId { get; set; }
+    public Guid ApplicantOwnerId { get; set; }
+    public string Status { get; set; } = string.Empty;
 
-    public FosterApplicationsQueue Apply(FosterApplicationReviewed e)
+    public static FosterApplicationsQueue Create(IEvent<FosterApplicationSubmitted> e) => new()
     {
-        // TODO: fold FosterApplicationReviewed into the view, as a copy: this with { ... }
-        return this;
-    }
+        Id = new FosterApplicationId(e.StreamId),
+        FosterApplicationId = new FosterApplicationId(e.StreamId),
+        ApplicantOwnerId = e.Data.ApplicantOwnerId,
+        Status = nameof(FosterApplicationStatus.Submitted)
+    };
 
-    public FosterApplicationsQueue Apply(FosterCaregiverApproved e)
-    {
-        // TODO: fold FosterCaregiverApproved into the view, as a copy: this with { ... }
-        return this;
-    }
+    public void Apply(FosterApplicationReviewed e) => Status = nameof(FosterApplicationStatus.Reviewed);
 
-    public FosterApplicationsQueue Apply(FosterApplicationRejected e)
-    {
-        // TODO: fold FosterApplicationRejected into the view, as a copy: this with { ... }
-        return this;
-    }
+    public void Apply(FosterCaregiverApproved e) => Status = nameof(FosterApplicationStatus.Approved);
+
+    public void Apply(FosterApplicationRejected e) => Status = nameof(FosterApplicationStatus.Rejected);
+}
+
+public static class GetFosterApplicationsQueueEndpoint
+{
+    [WolverineGet("/api/foster-applications-queue/{id}")]
+    public static FosterApplicationsQueue Get([Entity(Required = true)] FosterApplicationsQueue row) => row;
 }

@@ -1,59 +1,87 @@
-// Imported from an event model by `bobcat import-event-model`.
+// Imported from an event model by `bobcat import-event-model`, then filled in by hand.
 //
-// A stub has only the fields the model names, typed from what it declares or from its
-// example values, plus an Id where the model names no identity. Add the rest as the
-// behaviour takes shape. Nothing regenerates this file, so your edits are safe.
+// The records and the handler skeleton are the generator's; the fields, the guards and the bodies
+// are the implementation. Nothing regenerates this file.
 
 using System;
-using CritterCrush.BookingAppointments;
+using Wolverine.Http;
+using Wolverine.Persistence;
 
 namespace CritterCrush.FosteringADog;
+
+public enum FosterApplicationStatus
+{
+    Submitted,
+    Reviewed,
+    Approved,
+    Rejected
+}
 
 /// <summary>
 /// the stream started by ApplyToFoster.
 /// the aggregate behind ReviewFosterApplication, ApproveFosterCaregiver, RejectFosterApplication, PlaceDogInFoster, MarkFosterDogReadyForAdoption, ConvertFosterToAdoption, EndFosterPlacement.
 /// </summary>
+/// <remarks>
+/// One stream per caregiver's application, and the placements that application authorises. The board keeps the
+/// dog's own status on its listing (ShelterManagingListings, not built here); this stream knows only which dog
+/// the approved caregiver has now, if any.
+/// </remarks>
 public class FosterApplication
 {
     public FosterApplicationId Id { get; set; }
+    public Guid ApplicantOwnerId { get; set; }
+    public FosterApplicationStatus Status { get; set; }
+
+    /// <summary>The placement in progress, minted by PlaceDogInFoster; null between placements.</summary>
+    public Guid? PlacementId { get; set; }
+    public Guid? DogListingId { get; set; }
+    public bool MarkedReadyForAdoption { get; set; }
+    public bool ConvertedToAdoption { get; set; }
+
+    /// <summary>The two terminal decisions. Both guards that say "already been decided" mean this.</summary>
+    public bool IsDecided => Status is FosterApplicationStatus.Approved or FosterApplicationStatus.Rejected;
+
+    public bool IsFostering => PlacementId.HasValue;
 
     public void Apply(FosterApplicationSubmitted e)
     {
-        // TODO: fold FosterApplicationSubmitted into the aggregate
+        ApplicantOwnerId = e.ApplicantOwnerId;
+        Status = FosterApplicationStatus.Submitted;
     }
 
-    public void Apply(FosterCaregiverApproved e)
-    {
-        // TODO: fold FosterCaregiverApproved into the aggregate
-    }
+    public void Apply(FosterApplicationReviewed e) => Status = FosterApplicationStatus.Reviewed;
 
-    public void Apply(FosterConvertedToAdoption e)
-    {
-        // TODO: fold FosterConvertedToAdoption into the aggregate
-    }
+    public void Apply(FosterCaregiverApproved e) => Status = FosterApplicationStatus.Approved;
 
-    public void Apply(FosterPlacementEnded e)
-    {
-        // TODO: fold FosterPlacementEnded into the aggregate
-    }
-
-    public void Apply(FosterDogMarkedReadyForAdoption e)
-    {
-        // TODO: fold FosterDogMarkedReadyForAdoption into the aggregate
-    }
+    public void Apply(FosterApplicationRejected e) => Status = FosterApplicationStatus.Rejected;
 
     public void Apply(DogPlacedInFoster e)
     {
-        // TODO: fold DogPlacedInFoster into the aggregate
+        // The generated specs arrange a placement on its own, with nothing approved first, so the caregiver is
+        // taken from the event that carries it.
+        ApplicantOwnerId = e.OwnerId;
+        PlacementId = e.PlacementId;
+        DogListingId = e.DogListingId;
+        MarkedReadyForAdoption = false;
+        ConvertedToAdoption = false;
     }
 
-    public void Apply(FosterApplicationRejected e)
-    {
-        // TODO: fold FosterApplicationRejected into the aggregate
-    }
+    public void Apply(FosterDogMarkedReadyForAdoption e) => MarkedReadyForAdoption = true;
 
-    public void Apply(FosterApplicationReviewed e)
+    public void Apply(FosterConvertedToAdoption e) => ConvertedToAdoption = true;
+
+    /// <summary>The caregiver stays approved and may take the next dog.</summary>
+    public void Apply(FosterPlacementEnded e)
     {
-        // TODO: fold FosterApplicationReviewed into the aggregate
+        PlacementId = null;
+        DogListingId = null;
+        MarkedReadyForAdoption = false;
+        ConvertedToAdoption = false;
     }
+}
+
+public static class GetFosterApplicationEndpoint
+{
+    [WolverineGet("/api/foster-applications/{id}")]
+    public static FosterApplication Get([Entity(Required = true)] FosterApplication fosterApplication) => fosterApplication;
 }

@@ -1,8 +1,7 @@
-// Imported from an event model by `bobcat import-event-model`.
+// Imported from an event model by `bobcat import-event-model`, then filled in by hand.
 //
-// A stub has only the fields the model names, typed from what it declares or from its
-// example values, plus an Id where the model names no identity. Add the rest as the
-// behaviour takes shape. Nothing regenerates this file, so your edits are safe.
+// The records and the handler skeleton are the generator's; the fields, the guards and the bodies
+// are the implementation. Nothing regenerates this file.
 
 using System;
 using Microsoft.AspNetCore.Mvc;
@@ -18,30 +17,24 @@ namespace CritterCrush.FosteringADog;
 public record ApproveFosterCaregiver(FosterApplicationId Id);
 
 /// <summary>
-/// emitted by ApproveFosterCaregiver.
+/// emitted by ApproveFosterCaregiver: the applicant may now be given a dog to foster.
 /// </summary>
-public record FosterCaregiverApproved;
+public record FosterCaregiverApproved(DateTimeOffset ApprovedAt);
 
-// Scaffolded by `wolverine scaffold` from the declared Event Model slice 'ApproveFosterCaregiver'.
-// It is yours now: the scaffold never writes to this class again.
+/// <summary>
+/// The endpoint IS the handler: one transaction, honest status codes. Validate refuses with a 400 and the
+/// reason; a missing application is Wolverine's own 404, before Validate runs.
+/// </summary>
 public static class ApproveFosterCaregiverEndpoint
 {
-    public static ProblemDetails Validate(ApproveFosterCaregiver command, FosterApplication fosterApplication)
-    {
-        // TODO: the guards your specifications describe. Return a ProblemDetails to refuse the request.
-        return WolverineContinue.NoProblems;
-    }
+    /// <summary>Approval follows a review: the state it requires, not the ones it excludes.</summary>
+    public static ProblemDetails Validate(FosterApplication fosterApplication)
+        => fosterApplication.Status == FosterApplicationStatus.Reviewed
+            ? WolverineContinue.NoProblems
+            : new ProblemDetails { Detail = "This application has not been reviewed", Status = 400 };
 
     [WolverinePost("/api/approve-foster-caregiver")]
     [EmptyResponse]
-    public static FosterCaregiverApproved? Post(
-        ApproveFosterCaregiver command,
-        [WriteModel] FosterApplication fosterApplication)
-    {
-        // Fill this in and delete the throw -- the shape is:
-        //     return new FosterCaregiverApproved(...);   // or null when there is nothing to record
-        // If the stream may not exist yet, make the parameter FosterApplication?
-        // -- [WriteModel] then does not require it
-        throw new NotImplementedException("TODO: ApproveFosterCaregiver");
-    }
+    public static FosterCaregiverApproved Post(ApproveFosterCaregiver command, [WriteModel] FosterApplication fosterApplication)
+        => new(DateTimeOffset.UtcNow);
 }

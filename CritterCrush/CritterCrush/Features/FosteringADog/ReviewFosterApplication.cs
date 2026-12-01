@@ -1,8 +1,7 @@
-// Imported from an event model by `bobcat import-event-model`.
+// Imported from an event model by `bobcat import-event-model`, then filled in by hand.
 //
-// A stub has only the fields the model names, typed from what it declares or from its
-// example values, plus an Id where the model names no identity. Add the rest as the
-// behaviour takes shape. Nothing regenerates this file, so your edits are safe.
+// The records and the handler skeleton are the generator's; the fields, the guards and the bodies
+// are the implementation. Nothing regenerates this file.
 
 using System;
 using Microsoft.AspNetCore.Mvc;
@@ -18,30 +17,24 @@ namespace CritterCrush.FosteringADog;
 public record ReviewFosterApplication(FosterApplicationId Id);
 
 /// <summary>
-/// emitted by ReviewFosterApplication.
+/// emitted by ReviewFosterApplication: an admin read the application and it now awaits a decision.
 /// </summary>
-public record FosterApplicationReviewed;
+public record FosterApplicationReviewed(DateTimeOffset ReviewedAt);
 
-// Scaffolded by `wolverine scaffold` from the declared Event Model slice 'ReviewFosterApplication'.
-// It is yours now: the scaffold never writes to this class again.
+/// <summary>
+/// The endpoint IS the handler: one transaction, honest status codes. Validate refuses with a 400 and the
+/// reason; a missing application is Wolverine's own 404, before Validate runs.
+/// </summary>
 public static class ReviewFosterApplicationEndpoint
 {
-    public static ProblemDetails Validate(ReviewFosterApplication command, FosterApplication fosterApplication)
-    {
-        // TODO: the guards your specifications describe. Return a ProblemDetails to refuse the request.
-        return WolverineContinue.NoProblems;
-    }
+    /// <summary>An application can be read until somebody decides it.</summary>
+    public static ProblemDetails Validate(FosterApplication fosterApplication)
+        => fosterApplication.IsDecided
+            ? new ProblemDetails { Detail = "This application has already been decided", Status = 400 }
+            : WolverineContinue.NoProblems;
 
     [WolverinePost("/api/review-foster-application")]
     [EmptyResponse]
-    public static FosterApplicationReviewed? Post(
-        ReviewFosterApplication command,
-        [WriteModel] FosterApplication fosterApplication)
-    {
-        // Fill this in and delete the throw -- the shape is:
-        //     return new FosterApplicationReviewed(...);   // or null when there is nothing to record
-        // If the stream may not exist yet, make the parameter FosterApplication?
-        // -- [WriteModel] then does not require it
-        throw new NotImplementedException("TODO: ReviewFosterApplication");
-    }
+    public static FosterApplicationReviewed Post(ReviewFosterApplication command, [WriteModel] FosterApplication fosterApplication)
+        => new(DateTimeOffset.UtcNow);
 }

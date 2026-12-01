@@ -20,26 +20,26 @@ public class propose_surrender_intake_appointment(AppFixture app) : CritterCrush
     // ---- slice by the class's [BobcatSlice]; each refusal is paired with ThenNoEvents.
 
     /// <summary>
-    /// The automation as the board draws it: the other chapter's event comes in, the command goes out, and
-    /// the appointment's stream is the id of the thing that asked for it, so a redelivered trigger collides
-    /// on StartStream instead of booking a second visit.
+    /// The automation as the board draws it: SurrenderingYourDog's event comes in, the command goes out, and the
+    /// appointment's stream is the intake the review minted, so a redelivered trigger collides on StartStream
+    /// instead of booking a second visit.
     /// </summary>
     [Fact]
     public async Task a_reviewed_surrender_request_proposes_an_intake()
     {
-        var surrenderRequest = Guid.CreateVersion7();
+        var intake = Guid.CreateVersion7();
         var owner = Guid.CreateVersion7();
         var shelter = Guid.CreateVersion7();
         var proposedFor = new DateTimeOffset(2026, 10, 1, 15, 0, 0, TimeSpan.Zero);
 
-        await WhenReceived(new SurrenderRequestReviewed(surrenderRequest, owner, shelter, proposedFor));
+        await WhenReceived(new SurrenderRequestReviewed(intake, owner, shelter, proposedFor));
 
-        ThenMessageSent(Specify<ProposeSurrenderIntakeAppointment>().With(x => x.SurrenderRequestId, surrenderRequest));
+        ThenMessageSent(Specify<ProposeSurrenderIntakeAppointment>().With(x => x.IntakeId, intake));
         ThenCaused(Specify<SurrenderIntakeAppointmentProposed>()
             .With(x => x.OwnerId, owner)
             .With(x => x.ShelterId, shelter)
-            .With(x => x.SourceId, surrenderRequest)
+            .With(x => x.SourceId, intake)
             .With(x => x.ScheduledFor, proposedFor));
-        await ThenStreamIsStarted<Appointment>(new AppointmentId(surrenderRequest));
+        await ThenStreamIsStarted<Appointment>(new AppointmentId(intake));
     }
 }

@@ -1,4 +1,6 @@
 using CritterCrush.BookingAppointments;
+using CritterCrush.FosteringADog;
+using CritterCrush.SurrenderingYourDog;
 using CritterCrush.VolunteeringAndHomeChecks;
 using JasperFx;
 using JasperFx.Events.Daemon;
@@ -29,14 +31,18 @@ builder.Services.AddMarten((StoreOptions opts) =>
         opts.Projections.Snapshot<Appointment>(SnapshotLifecycle.Inline);
         opts.Projections.Snapshot<VolunteerApplication>(SnapshotLifecycle.Inline);
         opts.Projections.Snapshot<HomeCheck>(SnapshotLifecycle.Inline);
+        opts.Projections.Snapshot<FosterApplication>(SnapshotLifecycle.Inline);
+        opts.Projections.Snapshot<Surrender>(SnapshotLifecycle.Inline);
 
         // The two appointment views are multi-stream (one document per shelter, one per owner) and async: an
         // unfilled Apply then stops only the projection, never every command's write transaction.
         opts.Projections.Add<AppointmentsQueueProjection>(ProjectionLifecycle.Async);
         opts.Projections.Add<MyAppointmentsProjection>(ProjectionLifecycle.Async);
 
-        // Volunteering's view is single-stream, one row per application, keyed by the application's identity.
+        // The three admin queues are single-stream, one row per application or request, keyed by its identity.
         opts.Projections.Snapshot<VolunteerApplicationsQueue>(SnapshotLifecycle.Async);
+        opts.Projections.Snapshot<FosterApplicationsQueue>(SnapshotLifecycle.Async);
+        opts.Projections.Snapshot<SurrenderReviewQueue>(SnapshotLifecycle.Async);
     })
     .IntegrateWithWolverine(m => m.UseFastEventForwarding = true)
     .AddAsyncDaemon(DaemonMode.Solo)
