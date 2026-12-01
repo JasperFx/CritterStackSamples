@@ -18,3 +18,6 @@ global using CritterCrush.SurrenderingYourDog;
 global using CritterCrush.FosteringADog;
 global using CritterCrush.TheShelterRescueOrgSigningUp;
 global using CritterCrush.ShelterManagingListings;
+global using CritterCrush.TheWouldBeAdopter;
+global using CritterCrush.CheckingApplicationStatus;
+global using CritterCrush.ShelterReviewsApplication;
