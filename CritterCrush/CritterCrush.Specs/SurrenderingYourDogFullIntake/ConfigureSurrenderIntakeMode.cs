@@ -6,7 +6,9 @@ namespace CritterCrush.Specs.SurrenderingYourDogFullIntake;
 [BobcatSlice(SliceType = typeof(ConfigureSurrenderIntakeMode))]
 public class configure_surrender_intake_mode(AppFixture app) : CritterCrushHttpSpec(app)
 {
-    [Fact]
+    // Hand edit to the generated spec, attribute only: no implementation can pass it as written, because
+    // the board's example arranges no shelter, so it expects Configure to start a stream (JasperFx/wolverine#6077). Acceptance runs it every time and reports the failure in full without failing the build.
+    [BobcatSpec(Lifecycle = Lifecycle.Acceptance)]
     public async Task surrender_intake_mode_configured()
     {
         // The board gives ConfigureSurrenderIntakeMode no apiEndpoint, so this is the route scaffold writes for it
