@@ -1,8 +1,7 @@
-// Imported from an event model by `bobcat import-event-model`.
+// Imported from an event model by `bobcat import-event-model`, then filled in by hand.
 //
-// A stub has only the fields the model names, typed from what it declares or from its
-// example values, plus an Id where the model names no identity. Add the rest as the
-// behaviour takes shape. Nothing regenerates this file, so your edits are safe.
+// The records and the handler skeleton are the generator's; the fields, the guards and the bodies
+// are the implementation. Nothing regenerates this file.
 
 using System;
 using Microsoft.AspNetCore.Mvc;
@@ -13,35 +12,29 @@ using Wolverine.Persistence.EventSourcing;
 namespace CritterCrush.TheShelterRescueOrgSigningUp;
 
 /// <summary>
-/// the command of ResubmitShelterAccountRequest.
+/// the command of ResubmitShelterAccountRequest: the shelter answers the issues verification found.
 /// </summary>
 public record ResubmitShelterAccountRequest(ShelterId Id);
 
 /// <summary>
-/// emitted by ResubmitShelterAccountRequest.
+/// emitted by ResubmitShelterAccountRequest: the request is back in front of an admin.
 /// </summary>
 public record ShelterAccountRequestResubmitted;
 
-// Scaffolded by `wolverine scaffold` from the declared Event Model slice 'ResubmitShelterAccountRequest'.
-// It is yours now: the scaffold never writes to this class again.
+/// <summary>
+/// The endpoint IS the handler: one transaction, honest status codes. Validate refuses with a 400 and the
+/// reason; a missing request is Wolverine's own 404, before Validate runs.
+/// </summary>
 public static class ResubmitShelterAccountRequestEndpoint
 {
-    public static ProblemDetails Validate(ResubmitShelterAccountRequest command, Shelter shelter)
-    {
-        // TODO: the guards your specifications describe. Return a ProblemDetails to refuse the request.
-        return WolverineContinue.NoProblems;
-    }
+    /// <summary>A request is resubmitted in answer to issues, and only while they are open.</summary>
+    public static ProblemDetails Validate(Shelter shelter)
+        => shelter.Status == ShelterStatus.IssuesFound
+            ? WolverineContinue.NoProblems
+            : new ProblemDetails { Detail = "This shelter account request has no verification issues to answer", Status = 400 };
 
     [WolverinePost("/api/resubmit-shelter-account-request")]
     [EmptyResponse]
-    public static ShelterAccountRequestResubmitted? Post(
-        ResubmitShelterAccountRequest command,
-        [WriteModel] Shelter shelter)
-    {
-        // Fill this in and delete the throw -- the shape is:
-        //     return new ShelterAccountRequestResubmitted(...);   // or null when there is nothing to record
-        // If the stream may not exist yet, make the parameter Shelter?
-        // -- [WriteModel] then does not require it
-        throw new NotImplementedException("TODO: ResubmitShelterAccountRequest");
-    }
+    public static ShelterAccountRequestResubmitted Post(ResubmitShelterAccountRequest command, [WriteModel] Shelter shelter)
+        => new();
 }

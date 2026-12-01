@@ -126,7 +126,7 @@ public class ShelterManagingListingsModel : EventModelDefinition
 
         model.Shape<UpdateListingStatus>()
             .Field("Id").OfType<DogListingId>().Identity()
-            .Field("Status").OfType<string>();
+            .Field("Status").OfType<DogListingStatus>();
 
         model.Shape<DogListingEdited>()
             .Field("SignificantChange").OfType<bool>();

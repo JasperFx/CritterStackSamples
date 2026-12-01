@@ -1,8 +1,7 @@
-// Imported from an event model by `bobcat import-event-model`.
+// Imported from an event model by `bobcat import-event-model`, then filled in by hand.
 //
-// A stub has only the fields the model names, typed from what it declares or from its
-// example values, plus an Id where the model names no identity. Add the rest as the
-// behaviour takes shape. Nothing regenerates this file, so your edits are safe.
+// The records and the handler skeleton are the generator's; the fields, the guards and the bodies
+// are the implementation. Nothing regenerates this file.
 
 using System;
 using Wolverine;
@@ -11,28 +10,32 @@ using Wolverine.Persistence.EventSourcing;
 namespace CritterCrush.TheShelterRescueOrgSigningUp;
 
 /// <summary>
-/// the command of VerifyShelter.
+/// the command of VerifyShelter: an admin verifies the request. The board draws no screen for it, so it is a
+/// message the admin tooling sends.
 /// </summary>
 public record VerifyShelter(ShelterId Id);
 
 /// <summary>
-/// emitted by VerifyShelter.
+/// emitted by VerifyShelter: a request that was resubmitted after verification issues has now passed.
 /// </summary>
 public record ShelterReverified;
 
 /// <summary>
-/// emitted by VerifyShelter.
+/// emitted by VerifyShelter: a request passed verification the first time.
 /// </summary>
 public record ShelterVerified;
 
-// Scaffolded by `wolverine scaffold` from the declared Event Model slice 'VerifyShelter'.
-// It is yours now: the scaffold never writes to this class again.
+/// <summary>
+/// One command, two outcomes, chosen by the request's history: the board draws Verify Shelter twice, once
+/// after a resubmission and once after a first request. A request not awaiting verification is a clean stop.
+/// </summary>
 public static class VerifyShelterHandler
 {
+    public static HandlerContinuation Validate(Shelter shelter)
+        => shelter.IsAwaitingVerification ? HandlerContinuation.Continue : HandlerContinuation.Stop;
+
     public static EventsToAppend Handle(VerifyShelter command, [WriteModel] Shelter shelter)
-    {
-        // Fill this in and delete the throw -- the shape is:
-        //     return new EventsToAppend { new ShelterReverified(...), new ShelterVerified(...) };
-        throw new NotImplementedException("TODO: VerifyShelter");
-    }
+        => shelter.Status == ShelterStatus.Resubmitted
+            ? new EventsToAppend { new ShelterReverified() }
+            : new EventsToAppend { new ShelterVerified() };
 }

@@ -1,6 +1,8 @@
 using CritterCrush.BookingAppointments;
 using CritterCrush.FosteringADog;
+using CritterCrush.ShelterManagingListings;
 using CritterCrush.SurrenderingYourDog;
+using CritterCrush.TheShelterRescueOrgSigningUp;
 using CritterCrush.VolunteeringAndHomeChecks;
 using JasperFx;
 using JasperFx.Events.Daemon;
@@ -33,6 +35,12 @@ builder.Services.AddMarten((StoreOptions opts) =>
         opts.Projections.Snapshot<HomeCheck>(SnapshotLifecycle.Inline);
         opts.Projections.Snapshot<FosterApplication>(SnapshotLifecycle.Inline);
         opts.Projections.Snapshot<Surrender>(SnapshotLifecycle.Inline);
+        opts.Projections.Snapshot<Shelter>(SnapshotLifecycle.Inline);
+        opts.Projections.Snapshot<DogListing>(SnapshotLifecycle.Inline);
+
+        // An approved adoption application, keyed by the listing it is for. Inline, because UpdateListingStatus
+        // decides on it: the approval comes from ShelterReviewsApplication, which is not built here.
+        opts.Projections.Add<ListingAdoptionProjection>(ProjectionLifecycle.Inline);
 
         // The two appointment views are multi-stream (one document per shelter, one per owner) and async: an
         // unfilled Apply then stops only the projection, never every command's write transaction.
@@ -43,6 +51,9 @@ builder.Services.AddMarten((StoreOptions opts) =>
         opts.Projections.Snapshot<VolunteerApplicationsQueue>(SnapshotLifecycle.Async);
         opts.Projections.Snapshot<FosterApplicationsQueue>(SnapshotLifecycle.Async);
         opts.Projections.Snapshot<SurrenderReviewQueue>(SnapshotLifecycle.Async);
+
+        // A shelter's dog listings: one row per listing, single-stream, selected by the shelter it belongs to.
+        opts.Projections.Snapshot<ShelterDogListings>(SnapshotLifecycle.Async);
     })
     .IntegrateWithWolverine(m => m.UseFastEventForwarding = true)
     .AddAsyncDaemon(DaemonMode.Solo)

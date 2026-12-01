@@ -1,8 +1,7 @@
-// Imported from an event model by `bobcat import-event-model`.
+// Imported from an event model by `bobcat import-event-model`, then filled in by hand.
 //
-// A stub has only the fields the model names, typed from what it declares or from its
-// example values, plus an Id where the model names no identity. Add the rest as the
-// behaviour takes shape. Nothing regenerates this file, so your edits are safe.
+// The records and the handler skeleton are the generator's; the fields, the guards and the bodies
+// are the implementation. Nothing regenerates this file.
 
 using System;
 using Wolverine;
@@ -11,25 +10,21 @@ using Wolverine.Persistence.EventSourcing;
 namespace CritterCrush.TheShelterRescueOrgSigningUp;
 
 /// <summary>
-/// the command of RejectShelterApplication.
+/// the command of RejectShelterApplication: an admin rejects a flagged request, with a reason.
 /// </summary>
 public record RejectShelterApplication(ShelterId Id, string Reason);
 
 /// <summary>
-/// emitted by RejectShelterApplication.
+/// emitted by RejectShelterApplication: the request is closed.
 /// </summary>
-public record ShelterApplicationRejected;
+public record ShelterApplicationRejected(string Reason);
 
-// Scaffolded by `wolverine scaffold` from the declared Event Model slice 'RejectShelterApplication'.
-// It is yours now: the scaffold never writes to this class again.
+/// <summary>A rejection, like the override, is for a flagged request; anything else is a clean stop.</summary>
 public static class RejectShelterApplicationHandler
 {
-    public static ShelterApplicationRejected? Handle(RejectShelterApplication command, [WriteModel] Shelter shelter)
-    {
-        // Fill this in and delete the throw -- the shape is:
-        //     return new ShelterApplicationRejected(...);   // or null when there is nothing to record
-        // If the stream may not exist yet, make the parameter Shelter?
-        // -- [WriteModel] then does not require it
-        throw new NotImplementedException("TODO: RejectShelterApplication");
-    }
+    public static HandlerContinuation Validate(Shelter shelter)
+        => shelter.IsFlagged ? HandlerContinuation.Continue : HandlerContinuation.Stop;
+
+    public static ShelterApplicationRejected Handle(RejectShelterApplication command, [WriteModel] Shelter shelter)
+        => new(command.Reason);
 }

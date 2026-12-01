@@ -1,8 +1,7 @@
-// Imported from an event model by `bobcat import-event-model`.
+// Imported from an event model by `bobcat import-event-model`, then filled in by hand.
 //
-// A stub has only the fields the model names, typed from what it declares or from its
-// example values, plus an Id where the model names no identity. Add the rest as the
-// behaviour takes shape. Nothing regenerates this file, so your edits are safe.
+// The records and the handler skeleton are the generator's; the fields, the guards and the bodies
+// are the implementation. Nothing regenerates this file.
 
 using System;
 using CritterCrush.TheShelterRescueOrgSigningUp;
@@ -14,33 +13,29 @@ using Wolverine.Persistence.EventSourcing;
 namespace CritterCrush.ShelterManagingListings;
 
 /// <summary>
-/// the command of EditDogListing.
+/// the command of EditDogListing: the shelter corrects a listing. SignificantChange is the board's; it is what
+/// tells open applicants their listing changed, in an automation into Notifications that is not built here.
 /// </summary>
-public record EditDogListing(bool SignificantChange);
+public record EditDogListing(DogListingId Id, string Name, string Breed, int AgeInMonths, bool SignificantChange);
 
 /// <summary>
 /// emitted by EditDogListing.
 /// </summary>
-public record DogListingEdited(bool SignificantChange);
+public record DogListingEdited(string Name, string Breed, int AgeInMonths, bool SignificantChange);
 
-// Scaffolded by `wolverine scaffold` from the declared Event Model slice 'EditDogListing'.
-// It is yours now: the scaffold never writes to this class again.
+/// <summary>
+/// The endpoint IS the handler: one transaction, honest status codes. Validate refuses with a 400 and the
+/// reason; a missing listing is Wolverine's own 404, before Validate runs.
+/// </summary>
 public static class EditDogListingEndpoint
 {
-    public static ProblemDetails Validate(EditDogListing command, DogListing dogListing)
-    {
-        // TODO: the guards your specifications describe. Return a ProblemDetails to refuse the request.
-        return WolverineContinue.NoProblems;
-    }
+    public static ProblemDetails Validate(DogListing dogListing)
+        => dogListing.IsRemoved
+            ? new ProblemDetails { Detail = "This dog listing has been removed", Status = 400 }
+            : WolverineContinue.NoProblems;
 
     [WolverinePost("/api/edit-dog-listing")]
     [EmptyResponse]
-    public static DogListingEdited? Post(EditDogListing command, [WriteModel] DogListing dogListing)
-    {
-        // Fill this in and delete the throw -- the shape is:
-        //     return new DogListingEdited(...);   // or null when there is nothing to record
-        // If the stream may not exist yet, make the parameter DogListing?
-        // -- [WriteModel] then does not require it
-        throw new NotImplementedException("TODO: EditDogListing");
-    }
+    public static DogListingEdited Post(EditDogListing command, [WriteModel] DogListing dogListing)
+        => new(command.Name, command.Breed, command.AgeInMonths, command.SignificantChange);
 }

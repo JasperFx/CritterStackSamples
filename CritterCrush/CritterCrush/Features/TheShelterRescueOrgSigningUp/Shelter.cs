@@ -1,58 +1,70 @@
-// Imported from an event model by `bobcat import-event-model`.
+// Imported from an event model by `bobcat import-event-model`, then filled in by hand.
 //
-// A stub has only the fields the model names, typed from what it declares or from its
-// example values, plus an Id where the model names no identity. Add the rest as the
-// behaviour takes shape. Nothing regenerates this file, so your edits are safe.
+// The records and the handler skeleton are the generator's; the fields, the guards and the bodies
+// are the implementation. Nothing regenerates this file.
 
 using System;
+using Wolverine.Http;
+using Wolverine.Persistence;
 
 namespace CritterCrush.TheShelterRescueOrgSigningUp;
 
+public enum ShelterStatus
+{
+    Requested,
+    IssuesFound,
+    Resubmitted,
+    Verified,
+    Active,
+    Rejected
+}
+
 /// <summary>
-/// the stream started by RequestShelterAccount.
-/// the aggregate behind FlagVerificationIssues, ResubmitShelterAccountRequest, VerifyShelter, CreateShelterAccount, AddDogListing, ApproveShelterAccount, RejectShelterApplication.
+/// the stream started by RequestShelterAccount: a rescue organisation's request for a shelter account, through
+/// verification, to the account itself.
+/// the aggregate behind FlagVerificationIssues, ResubmitShelterAccountRequest, VerifyShelter, CreateShelterAccount,
+/// AddDogListing, ApproveShelterAccount, RejectShelterApplication.
 /// </summary>
 public class Shelter
 {
     public ShelterId Id { get; set; }
+    public string BusinessDetails { get; set; } = string.Empty;
+    public Guid UtilityBillDocumentId { get; set; }
+    public ShelterStatus Status { get; set; }
+
+    /// <summary>A request an admin can verify: the first one, or one resubmitted after its issues.</summary>
+    public bool IsAwaitingVerification => Status is ShelterStatus.Requested or ShelterStatus.Resubmitted;
+
+    /// <summary>Verification found issues and they are not settled yet: the states an admin can override or reject.</summary>
+    public bool IsFlagged => Status is ShelterStatus.IssuesFound or ShelterStatus.Resubmitted;
+
+    /// <summary>The account exists, verified first time or by an admin's override: the shelter can list dogs.</summary>
+    public bool IsActive => Status == ShelterStatus.Active;
 
     public void Apply(ShelterAccountRequested e)
     {
-        // TODO: fold ShelterAccountRequested into the aggregate
+        BusinessDetails = e.BusinessDetails;
+        UtilityBillDocumentId = e.UtilityBillDocumentId;
+        Status = ShelterStatus.Requested;
     }
 
-    public void Apply(ShelterAccountCreatedAdminOverride e)
-    {
-        // TODO: fold ShelterAccountCreatedAdminOverride into the aggregate
-    }
+    public void Apply(VerificationIssuesFound e) => Status = ShelterStatus.IssuesFound;
 
-    public void Apply(ShelterAccountCreated e)
-    {
-        // TODO: fold ShelterAccountCreated into the aggregate
-    }
+    public void Apply(ShelterAccountRequestResubmitted e) => Status = ShelterStatus.Resubmitted;
 
-    public void Apply(VerificationIssuesFound e)
-    {
-        // TODO: fold VerificationIssuesFound into the aggregate
-    }
+    public void Apply(ShelterVerified e) => Status = ShelterStatus.Verified;
 
-    public void Apply(ShelterApplicationRejected e)
-    {
-        // TODO: fold ShelterApplicationRejected into the aggregate
-    }
+    public void Apply(ShelterReverified e) => Status = ShelterStatus.Verified;
 
-    public void Apply(ShelterAccountRequestResubmitted e)
-    {
-        // TODO: fold ShelterAccountRequestResubmitted into the aggregate
-    }
+    public void Apply(ShelterAccountCreated e) => Status = ShelterStatus.Active;
 
-    public void Apply(ShelterReverified e)
-    {
-        // TODO: fold ShelterReverified into the aggregate
-    }
+    public void Apply(ShelterAccountCreatedAdminOverride e) => Status = ShelterStatus.Active;
 
-    public void Apply(ShelterVerified e)
-    {
-        // TODO: fold ShelterVerified into the aggregate
-    }
+    public void Apply(ShelterApplicationRejected e) => Status = ShelterStatus.Rejected;
+}
+
+public static class GetShelterEndpoint
+{
+    [WolverineGet("/api/shelters/{id}")]
+    public static Shelter Get([Entity(Required = true)] Shelter shelter) => shelter;
 }

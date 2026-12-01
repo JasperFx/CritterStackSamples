@@ -1,8 +1,7 @@
-// Imported from an event model by `bobcat import-event-model`.
+// Imported from an event model by `bobcat import-event-model`, then filled in by hand.
 //
-// A stub has only the fields the model names, typed from what it declares or from its
-// example values, plus an Id where the model names no identity. Add the rest as the
-// behaviour takes shape. Nothing regenerates this file, so your edits are safe.
+// The records and the handler skeleton are the generator's; the fields, the guards and the bodies
+// are the implementation. Nothing regenerates this file.
 
 using System;
 using Microsoft.AspNetCore.Mvc;
@@ -13,33 +12,29 @@ using Wolverine.Persistence.EventSourcing;
 namespace CritterCrush.TheShelterRescueOrgSigningUp;
 
 /// <summary>
-/// the command of FlagVerificationIssues.
+/// the command of FlagVerificationIssues: an admin's verification review found something missing.
 /// </summary>
 public record FlagVerificationIssues(ShelterId Id, string Reason);
 
 /// <summary>
-/// emitted by FlagVerificationIssues.
+/// emitted by FlagVerificationIssues: the request goes back to the shelter with the reason.
 /// </summary>
-public record VerificationIssuesFound;
+public record VerificationIssuesFound(string Reason);
 
-// Scaffolded by `wolverine scaffold` from the declared Event Model slice 'FlagVerificationIssues'.
-// It is yours now: the scaffold never writes to this class again.
+/// <summary>
+/// The endpoint IS the handler: one transaction, honest status codes. Validate refuses with a 400 and the
+/// reason; a missing request is Wolverine's own 404, before Validate runs.
+/// </summary>
 public static class FlagVerificationIssuesEndpoint
 {
-    public static ProblemDetails Validate(FlagVerificationIssues command, Shelter shelter)
-    {
-        // TODO: the guards your specifications describe. Return a ProblemDetails to refuse the request.
-        return WolverineContinue.NoProblems;
-    }
+    /// <summary>Only a request waiting on verification can be flagged, first time or after a resubmission.</summary>
+    public static ProblemDetails Validate(Shelter shelter)
+        => shelter.IsAwaitingVerification
+            ? WolverineContinue.NoProblems
+            : new ProblemDetails { Detail = "This shelter account request is not awaiting verification", Status = 400 };
 
     [WolverinePost("/api/flag-verification-issues")]
     [EmptyResponse]
-    public static VerificationIssuesFound? Post(FlagVerificationIssues command, [WriteModel] Shelter shelter)
-    {
-        // Fill this in and delete the throw -- the shape is:
-        //     return new VerificationIssuesFound(...);   // or null when there is nothing to record
-        // If the stream may not exist yet, make the parameter Shelter?
-        // -- [WriteModel] then does not require it
-        throw new NotImplementedException("TODO: FlagVerificationIssues");
-    }
+    public static VerificationIssuesFound Post(FlagVerificationIssues command, [WriteModel] Shelter shelter)
+        => new(command.Reason);
 }

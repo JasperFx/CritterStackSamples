@@ -231,6 +231,6 @@ public class TheShelterRescueOrgSigningUpModel : EventModelDefinition
             .Field("Reason").OfType<string>();
 
         model.Shape<DogListingAdded>()
-            .Field("Status").OfType<string>();
+            .Field("Status").OfType<DogListingStatus>();
     }
 }

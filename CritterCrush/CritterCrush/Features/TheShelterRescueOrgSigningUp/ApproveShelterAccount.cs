@@ -1,8 +1,7 @@
-// Imported from an event model by `bobcat import-event-model`.
+// Imported from an event model by `bobcat import-event-model`, then filled in by hand.
 //
-// A stub has only the fields the model names, typed from what it declares or from its
-// example values, plus an Id where the model names no identity. Add the rest as the
-// behaviour takes shape. Nothing regenerates this file, so your edits are safe.
+// The records and the handler skeleton are the generator's; the fields, the guards and the bodies
+// are the implementation. Nothing regenerates this file.
 
 using System;
 using Wolverine;
@@ -11,27 +10,20 @@ using Wolverine.Persistence.EventSourcing;
 namespace CritterCrush.TheShelterRescueOrgSigningUp;
 
 /// <summary>
-/// the command of ApproveShelterAccount.
+/// the command of ApproveShelterAccount: an admin approves a flagged request without a further verification.
 /// </summary>
 public record ApproveShelterAccount(ShelterId Id);
 
 /// <summary>
-/// emitted by ApproveShelterAccount.
+/// emitted by ApproveShelterAccount: the shelter account is active, by an admin's override.
 /// </summary>
 public record ShelterAccountCreatedAdminOverride;
 
-// Scaffolded by `wolverine scaffold` from the declared Event Model slice 'ApproveShelterAccount'.
-// It is yours now: the scaffold never writes to this class again.
+/// <summary>The override is for a flagged request, while its issues are open or answered; anything else is a clean stop.</summary>
 public static class ApproveShelterAccountHandler
 {
-    public static ShelterAccountCreatedAdminOverride? Handle(
-        ApproveShelterAccount command,
-        [WriteModel] Shelter shelter)
-    {
-        // Fill this in and delete the throw -- the shape is:
-        //     return new ShelterAccountCreatedAdminOverride(...);   // or null when there is nothing to record
-        // If the stream may not exist yet, make the parameter Shelter?
-        // -- [WriteModel] then does not require it
-        throw new NotImplementedException("TODO: ApproveShelterAccount");
-    }
+    public static HandlerContinuation Validate(Shelter shelter)
+        => shelter.IsFlagged ? HandlerContinuation.Continue : HandlerContinuation.Stop;
+
+    public static ShelterAccountCreatedAdminOverride Handle(ApproveShelterAccount command, [WriteModel] Shelter shelter) => new();
 }
