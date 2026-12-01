@@ -7,18 +7,11 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="WolverineFx.Http.Marten" Version="7.0.0-rc.1" />
-    <!-- Wolverine 7.0.0-rc.1 floats JasperFx at 3.16.0; the imported definitions declare field shapes
-         (model.Shape<T>(), jasperfx#1299), which needs JasperFx 3.17.0 or later. 3.18.0 is the train's JasperFx. -->
-    <PackageReference Include="JasperFx.Events" Version="3.18.0" />
-    <PackageReference Include="WolverineFx.RuntimeCompilation" Version="7.0.0-rc.1" />
+    <PackageReference Include="WolverineFx.Http.Marten" Version="7.0.0-rc.2" />
+    <PackageReference Include="WolverineFx.RuntimeCompilation" Version="7.0.0-rc.2" />
     <!-- Carries `write-specs`, the command that writes the Bobcat specs from the board (and `scaffold` runs
          through the same RunJasperFxCommands). -->
-    <PackageReference Include="WolverineFx.Bobcat.EventModel" Version="7.0.0-rc.1" />
-    <!-- WolverineFx.Bobcat.EventModel 7.0.0-rc.1 floats Bobcat.EventModel at 1.1.0, whose re-import check
-         reports a false `slice-aggregate-differs` for every slice under a chapter's ForAggregate<T>()
-         default (bobcat#865). Bobcat 1.2.2 fixes it, so `write-specs` runs on 1.2.2 here. -->
-    <PackageReference Include="Bobcat.EventModel" Version="1.2.2" />
+    <PackageReference Include="WolverineFx.Bobcat.EventModel" Version="7.0.0-rc.2" />
   </ItemGroup>
 
 </Project>

@@ -10,7 +10,7 @@ namespace Tests;
 /// </summary>
 public class optimistic_concurrency(AppFixture fixture) : IntegrationContext(fixture)
 {
-    [Fact]
+    [Fact(Skip = "Shipment is off IRevisioned until JasperFx/wolverine#6067 ships")]
     public async Task the_losing_write_throws_instead_of_discarding_the_winner()
     {
         var id = await BookShipment();
@@ -25,12 +25,14 @@ public class optimistic_concurrency(AppFixture fixture) : IntegrationContext(fix
 
         forScan.Version.ShouldBe(forCancel.Version);
 
+        // Polecat 6 treats a supplied revision as the TARGET: each writer asks to move the
+        // document to the next revision, which only one of them can get.
         forScan.LastLocation = "Waco TX";
-        first.Update(forScan);
+        first.UpdateRevision(forScan, forScan.Version + 1);
         await first.SaveChangesAsync();
 
         forCancel.Status = "Cancelled";
-        second.Update(forCancel);
+        second.UpdateRevision(forCancel, forCancel.Version + 1);
 
         // Without IRevisioned this would silently overwrite the scan. Program.cs retries
         // ConcurrencyException with a short cooldown, which is why the handler can be a
@@ -41,7 +43,7 @@ public class optimistic_concurrency(AppFixture fixture) : IntegrationContext(fix
         (await LoadShipment(id))!.LastLocation.ShouldBe("Waco TX");
     }
 
-    [Fact]
+    [Fact(Skip = "Shipment is off IRevisioned until JasperFx/wolverine#6067 ships")]
     public async Task every_write_advances_the_revision()
     {
         var id = Guid.NewGuid();

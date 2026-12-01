@@ -196,6 +196,12 @@ revision, and stamps the expected revision into the UPDATE's `WHERE`. A losing w
 retries it with a short cooldown. You can watch the revision climb in the API responses —
 booked at 1, two scans and a label take it to 4.
 
+<!-- JEREMY: added when the sample moved to rc.2; check the wording. -->
+For now `Shipment` is off `IRevisioned` and the two optimistic-concurrency tests are skipped: on
+WolverineFx 7.0.0-rc.2 a handler returning `IStorageAction<Shipment>` (`CarrierScanHandler`) cannot
+update a revisioned document on Polecat 6 (JasperFx/wolverine#6067). It goes back on when a release
+carries the fix.
+
 **The 45-second label handler was split in two.** `[Entity]` loads at the *start* of the
 chain, so keeping the write in `GenerateLabelHandler` would have meant reading a shipment,
 holding it across a 30–90 second carrier call, and writing it back against the stalest
@@ -530,7 +536,7 @@ separate processes, so what has to line up is *within* each host, and the wire f
 them is version-tolerant brotli JSON.
 
 <!-- JEREMY: written when the sample moved to the .NET 11 train; check the wording. -->
-On the .NET 11 train both hosts are on WolverineFx 7.0.0-rc.1 and Polecat 6.0.0-rc.3, and the
+On the .NET 11 train both hosts are on WolverineFx 7.0.0-rc.2 and Polecat 6.0.0-rc.4, and the
 only CritterWatch packages compiled against Wolverine 7 are `Wolverine.CritterWatch` and
 `CritterWatch.SqlServer` **2.0.0-alpha.1**, so that is what both projects pin. The same
 `dotnet list package --include-transitive` check applies when a later 2.0 build appears.

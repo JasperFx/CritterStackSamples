@@ -11,11 +11,11 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="Marten" Version="10.0.0-rc.3" />
-    <PackageReference Include="WolverineFx.Http.Marten" Version="7.0.0-rc.1" />
+    <PackageReference Include="Marten" Version="10.0.0-rc.4" />
+    <PackageReference Include="WolverineFx.Http.Marten" Version="7.0.0-rc.2" />
     <!-- Wolverine 6 moved Roslyn runtime compilation into this package; the Dynamic
          TypeLoadMode used in dev/test needs it to compile handlers. -->
-    <PackageReference Include="WolverineFx.RuntimeCompilation" Version="7.0.0-rc.1" />
+    <PackageReference Include="WolverineFx.RuntimeCompilation" Version="7.0.0-rc.2" />
   </ItemGroup>
 
   <ItemGroup>
