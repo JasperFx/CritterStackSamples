@@ -21,3 +21,5 @@ global using CritterCrush.ShelterManagingListings;
 global using CritterCrush.TheWouldBeAdopter;
 global using CritterCrush.CheckingApplicationStatus;
 global using CritterCrush.ShelterReviewsApplication;
+global using CritterCrush.ResumingADraftApplication;
+global using CritterCrush.SurrenderingYourDogFullIntake;
