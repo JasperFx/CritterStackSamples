@@ -1,19 +1,13 @@
-// Imported from an event model by `bobcat import-event-model`.
+// Imported from an event model by `bobcat import-event-model`, then cut down by hand.
 //
-// A stub has only the fields the model names, typed from what it declares or from its
-// example values, plus an Id where the model names no identity. Add the rest as the
-// behaviour takes shape. Nothing regenerates this file, so your edits are safe.
-
-using System;
+// The import wrote the ConfirmProfile command and its event here, from TheCuriousNewDogOwner's sign-up steps that
+// TheWouldBeAdopter's board chapter repeats. The command is that chapter's and is not built yet; the event stays,
+// because SubmitApplication's board examples arrange it. Nothing regenerates this file.
 
 namespace CritterCrush.TheWouldBeAdopter;
 
 /// <summary>
-/// the command of ConfirmProfile.
-/// </summary>
-public record ConfirmProfile(SignUpId Id);
-
-/// <summary>
-/// emitted by ConfirmProfile.
+/// TheCuriousNewDogOwner's event: a member confirmed their profile. A stand-in until that chapter is built; the
+/// generated SubmitApplication specs arrange it on a <see cref="SignUp"/> stream, and nothing here reads it.
 /// </summary>
 public record ProfileConfirmed;

@@ -16,10 +16,13 @@ public class TheWouldBeAdopterModel : EventModelDefinition
     public override void Configure(EventModelBuilder model)
     {
         model.InChapter("TheWouldBeAdopter");
-        // ⚠ inferred: 2 of the 3 commands here decide against SignUp, so it is the
-        // default; .Against<T>() on a slice replaces it, and .NoAggregate() says it has none.
-        model.ForAggregate<SignUp>().IdentifiedBy<SignUpId>();
-        model.Aggregate<Application>().IdentifiedBy<ApplicationId>();
+        // The import made SignUp the default from the three sign-up commands this chapter's steps repeat; those
+        // slices are TheCuriousNewDogOwner's, not built here, so the two commands left decide against Application.
+        model.ForAggregate<Application>().IdentifiedBy<ApplicationId>();
+
+        // Initiate Sign-Up, Send Confirmation Email and Confirm Profile are TheCuriousNewDogOwner's slices, which this
+        // chapter's steps repeat: with only this chapter imported they landed here. They are not declared until that
+        // chapter is built; SubmitApplication's examples still arrange ProfileConfirmed on a SignUp stream.
 
         // From chapter 'TheWouldBeAdopter', actor 'Member'.
         // ⚠ slice 'AdoptionListings': the view consumes no event — no event precedes 'AdoptionListings' in any chapter.
@@ -40,59 +43,6 @@ public class TheWouldBeAdopterModel : EventModelDefinition
                 Outcomes =
                 [
                     SpecificationOutcomeDescriptor.ReadModel("DogProfile", SpecificationReadModelShape.Single, SpecificationMatchMode.Subset),
-                ],
-            });
-
-        // From chapter 'TheWouldBeAdopter', actor 'Member'.
-        // ⚠ inferred: starts the SignUp stream — no example gives it an earlier SignUp event; no subject is shared by most of SignUpInitiated, ConfirmationEmailSent, ProfileConfirmed, so named for SignUpInitiated.
-        model.Command<InitiateSignUp>()
-            .TriggeredBy("Sign Up", TriggerKind.Human)
-            .StartsStream<SignUp>()
-            .Emits<SignUpInitiated>()
-            .OnStream<SignUp>()
-            .LinksToSpecification("InitiateSignUp/sign up initiated", new SpecificationBody
-            {
-                Act = SpecificationActDescriptor.MessageReceived("InitiateSignUp"),
-                Outcomes =
-                [
-                    SpecificationOutcomeDescriptor.EventEmitted("SignUpInitiated"),
-                ],
-            });
-
-        // From chapter 'TheWouldBeAdopter', actor 'Member'.
-        // ⚠ inferred: decides against SignUp — its examples give SignUp events before it appends; no subject is shared by most of SignUpInitiated, ConfirmationEmailSent, ProfileConfirmed, so named for SignUpInitiated.
-        model.Command<SendConfirmationEmail>()
-            .Emits<ConfirmationEmailSent>()
-            .OnStream<SignUp>()
-            .LinksToSpecification("SendConfirmationEmail/confirmation email sent", new SpecificationBody
-            {
-                GivenEvents =
-                [
-                    new GivenEventDescriptor("SignUpInitiated"),
-                ],
-                Act = SpecificationActDescriptor.MessageReceived("SendConfirmationEmail"),
-                Outcomes =
-                [
-                    SpecificationOutcomeDescriptor.EventEmitted("ConfirmationEmailSent"),
-                ],
-            });
-
-        // From chapter 'TheWouldBeAdopter', actor 'Member'.
-        // ⚠ inferred: decides against SignUp — its examples give SignUp events before it appends; no subject is shared by most of SignUpInitiated, ConfirmationEmailSent, ProfileConfirmed, so named for SignUpInitiated.
-        model.Command<ConfirmProfile>()
-            .TriggeredBy("Confirm Profile", TriggerKind.Human)
-            .Emits<ProfileConfirmed>()
-            .OnStream<SignUp>()
-            .LinksToSpecification("ConfirmProfile/profile confirmed", new SpecificationBody
-            {
-                GivenEvents =
-                [
-                    new GivenEventDescriptor("ConfirmationEmailSent"),
-                ],
-                Act = SpecificationActDescriptor.MessageReceived("ConfirmProfile"),
-                Outcomes =
-                [
-                    SpecificationOutcomeDescriptor.EventEmitted("ProfileConfirmed"),
                 ],
             });
 
@@ -148,15 +98,6 @@ public class TheWouldBeAdopterModel : EventModelDefinition
 
         // The fields the board declares, so the model carries them before the code does (jasperfx#1299).
         // Once a type has members, what the code says wins; a field declared here that the code lacks is a hotspot.
-        model.Shape<SignUp>()
-            .Field("Id").OfType<SignUpId>().Identity();
-
-        model.Shape<SendConfirmationEmail>()
-            .Field("Id").OfType<SignUpId>().Identity();
-
-        model.Shape<ConfirmProfile>()
-            .Field("Id").OfType<SignUpId>().Identity();
-
         model.Shape<SubmitApplication>()
             .Field("MaxOpenApplications").OfType<int>()
             .Field("HouseholdSize").OfType<int>()

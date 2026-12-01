@@ -9,7 +9,7 @@ using System;
 namespace CritterCrush.TheWouldBeAdopter;
 
 /// <summary>
-/// the stream started by InitiateSignUp.
-/// the aggregate behind SendConfirmationEmail, ConfirmProfile.
+/// A stream the generated specifications arrange events on: TheCuriousNewDogOwner's sign-up, which is not built
+/// here. SubmitApplication's examples give its ProfileConfirmed first.
 /// </summary>
 public class SignUp { public SignUpId Id { get; set; } }
