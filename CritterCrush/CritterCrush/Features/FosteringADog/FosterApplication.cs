@@ -5,6 +5,7 @@
 // behaviour takes shape. Nothing regenerates this file, so your edits are safe.
 
 using System;
+using CritterCrush.BookingAppointments;
 
 namespace CritterCrush.FosteringADog;
 
@@ -12,4 +13,47 @@ namespace CritterCrush.FosteringADog;
 /// the stream started by ApplyToFoster.
 /// the aggregate behind ReviewFosterApplication, ApproveFosterCaregiver, RejectFosterApplication, PlaceDogInFoster, MarkFosterDogReadyForAdoption, ConvertFosterToAdoption, EndFosterPlacement.
 /// </summary>
-public class FosterApplication { public FosterApplicationId Id { get; set; } }
+public class FosterApplication
+{
+    public FosterApplicationId Id { get; set; }
+
+    public void Apply(FosterApplicationSubmitted e)
+    {
+        // TODO: fold FosterApplicationSubmitted into the aggregate
+    }
+
+    public void Apply(FosterCaregiverApproved e)
+    {
+        // TODO: fold FosterCaregiverApproved into the aggregate
+    }
+
+    public void Apply(FosterConvertedToAdoption e)
+    {
+        // TODO: fold FosterConvertedToAdoption into the aggregate
+    }
+
+    public void Apply(FosterPlacementEnded e)
+    {
+        // TODO: fold FosterPlacementEnded into the aggregate
+    }
+
+    public void Apply(FosterDogMarkedReadyForAdoption e)
+    {
+        // TODO: fold FosterDogMarkedReadyForAdoption into the aggregate
+    }
+
+    public void Apply(DogPlacedInFoster e)
+    {
+        // TODO: fold DogPlacedInFoster into the aggregate
+    }
+
+    public void Apply(FosterApplicationRejected e)
+    {
+        // TODO: fold FosterApplicationRejected into the aggregate
+    }
+
+    public void Apply(FosterApplicationReviewed e)
+    {
+        // TODO: fold FosterApplicationReviewed into the aggregate
+    }
+}

@@ -5,6 +5,11 @@
 // behaviour takes shape. Nothing regenerates this file, so your edits are safe.
 
 using System;
+using CritterCrush.BookingAppointments;
+using Microsoft.AspNetCore.Mvc;
+using Wolverine;
+using Wolverine.Http;
+using Wolverine.Persistence.EventSourcing;
 
 namespace CritterCrush.FosteringADog;
 
@@ -12,3 +17,25 @@ namespace CritterCrush.FosteringADog;
 /// the command of PlaceDogInFoster.
 /// </summary>
 public record PlaceDogInFoster(Guid DogListingId, FosterApplicationId FosterApplicationId);
+
+// Scaffolded by `wolverine scaffold` from the declared Event Model slice 'PlaceDogInFoster'.
+// It is yours now: the scaffold never writes to this class again.
+public static class PlaceDogInFosterEndpoint
+{
+    public static ProblemDetails Validate(PlaceDogInFoster command, FosterApplication fosterApplication)
+    {
+        // TODO: the guards your specifications describe. Return a ProblemDetails to refuse the request.
+        return WolverineContinue.NoProblems;
+    }
+
+    [WolverinePost("/api/place-dog-in-foster")]
+    [EmptyResponse]
+    public static DogPlacedInFoster? Post(PlaceDogInFoster command, [WriteModel] FosterApplication fosterApplication)
+    {
+        // Fill this in and delete the throw -- the shape is:
+        //     return new DogPlacedInFoster(...);   // or null when there is nothing to record
+        // If the stream may not exist yet, make the parameter FosterApplication?
+        // -- [WriteModel] then does not require it
+        throw new NotImplementedException("TODO: PlaceDogInFoster");
+    }
+}

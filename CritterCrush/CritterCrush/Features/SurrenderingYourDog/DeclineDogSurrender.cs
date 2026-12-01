@@ -5,6 +5,10 @@
 // behaviour takes shape. Nothing regenerates this file, so your edits are safe.
 
 using System;
+using Microsoft.AspNetCore.Mvc;
+using Wolverine;
+using Wolverine.Http;
+using Wolverine.Persistence.EventSourcing;
 
 namespace CritterCrush.SurrenderingYourDog;
 
@@ -17,3 +21,25 @@ public record DeclineDogSurrender(SurrenderId Id, string Reason);
 /// emitted by DeclineDogSurrender.
 /// </summary>
 public record DogSurrenderDeclined;
+
+// Scaffolded by `wolverine scaffold` from the declared Event Model slice 'DeclineDogSurrender'.
+// It is yours now: the scaffold never writes to this class again.
+public static class DeclineDogSurrenderEndpoint
+{
+    public static ProblemDetails Validate(DeclineDogSurrender command, Surrender surrender)
+    {
+        // TODO: the guards your specifications describe. Return a ProblemDetails to refuse the request.
+        return WolverineContinue.NoProblems;
+    }
+
+    [WolverinePost("/api/decline-dog-surrender")]
+    [EmptyResponse]
+    public static DogSurrenderDeclined? Post(DeclineDogSurrender command, [WriteModel] Surrender surrender)
+    {
+        // Fill this in and delete the throw -- the shape is:
+        //     return new DogSurrenderDeclined(...);   // or null when there is nothing to record
+        // If the stream may not exist yet, make the parameter Surrender?
+        // -- [WriteModel] then does not require it
+        throw new NotImplementedException("TODO: DeclineDogSurrender");
+    }
+}

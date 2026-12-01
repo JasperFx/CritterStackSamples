@@ -5,6 +5,11 @@
 // behaviour takes shape. Nothing regenerates this file, so your edits are safe.
 
 using System;
+using CritterCrush;
+using Microsoft.AspNetCore.Mvc;
+using Wolverine;
+using Wolverine.Http;
+using Wolverine.Persistence;
 
 namespace CritterCrush.FosteringADog;
 
@@ -18,3 +23,23 @@ public record ApplyToFoster(string HomeType, bool HasGarden, bool HasOtherPets, 
 /// consumed by FosterApplicationsQueue.
 /// </summary>
 public record FosterApplicationSubmitted;
+
+// Scaffolded by `wolverine scaffold` from the declared Event Model slice 'ApplyToFoster'.
+// It is yours now: the scaffold never writes to this class again.
+public static class ApplyToFosterEndpoint
+{
+    public static ProblemDetails Validate(ApplyToFoster command)
+    {
+        // TODO: the guards your specifications describe. Return a ProblemDetails to refuse the request.
+        return WolverineContinue.NoProblems;
+    }
+
+    [WolverinePost("/api/apply-to-foster")]
+    public static (CreationResponse<FosterApplicationId>, StartStream) Post(ApplyToFoster command)
+    {
+        // Fill this in and delete the throw -- the shape is:
+        //     var id = new FosterApplicationId(Guid.CreateVersion7());
+        //     return (new CreationResponse<FosterApplicationId>($"/api/foster-application/{id.Value}", id), Storage.StartStream<FosterApplication>(id.Value, new FosterApplicationSubmitted(...)));
+        throw new NotImplementedException("TODO: ApplyToFoster");
+    }
+}
