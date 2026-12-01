@@ -23,7 +23,7 @@ public class SurrenderingYourDogModel : EventModelDefinition
         // From chapter 'SurrenderingYourDog', actor 'Member'.
         // ⚠ inferred: starts the Surrender stream — no example gives it an earlier Surrender event; 'Surrender' is the subject 6 of its 6 events share.
         model.Command<RequestDogSurrender>()
-            .TriggeredBy("Surrender My Dog", TriggerKind.Human)
+            .TriggeredBy("Surrender My Dog", TriggerKind.Http)
             .StartsStream<Surrender>()
             .Emits<DogSurrenderRequested>()
             .OnStream<Surrender>()
@@ -39,6 +39,12 @@ public class SurrenderingYourDogModel : EventModelDefinition
         // From chapter 'SurrenderingYourDog', actor 'Admin'.
         model.View<SurrenderReviewQueue>()
             .On<DogSurrenderRequested>()
+            // The board shows the queue once, after the request; the row also follows the review to its decision.
+            .On<SurrenderRequestReviewed>()
+            .On<AdditionalSurrenderDetailsRequested>()
+            .On<AdditionalSurrenderDetailsSubmitted>()
+            .On<DogSurrenderAccepted>()
+            .On<DogSurrenderDeclined>()
             .LinksToSpecification("SurrenderReviewQueue/surrender review queue", new SpecificationBody
             {
                 GivenEvents =
@@ -54,7 +60,7 @@ public class SurrenderingYourDogModel : EventModelDefinition
         // From chapter 'SurrenderingYourDog', actor 'Admin'.
         // ⚠ inferred: decides against Surrender — its examples give Surrender events before it appends; 'Surrender' is the subject 6 of its 6 events share.
         model.Command<ReviewSurrenderRequest>()
-            .TriggeredBy("Surrender Review Queue", TriggerKind.Human)
+            .TriggeredBy("Surrender Review Queue", TriggerKind.Http)
             .Emits<SurrenderRequestReviewed>()
             .OnStream<Surrender>()
             .LinksToSpecification("ReviewSurrenderRequest/surrender request reviewed", new SpecificationBody
@@ -73,7 +79,7 @@ public class SurrenderingYourDogModel : EventModelDefinition
         // From chapter 'SurrenderingYourDog', actor 'Admin'.
         // ⚠ inferred: decides against Surrender — its examples give Surrender events before it appends; 'Surrender' is the subject 6 of its 6 events share.
         model.Command<RequestAdditionalSurrenderDetails>()
-            .TriggeredBy("Request Additional Surrender Details", TriggerKind.Human)
+            .TriggeredBy("Request Additional Surrender Details", TriggerKind.Http)
             .Emits<AdditionalSurrenderDetailsRequested>()
             .OnStream<Surrender>()
             .LinksToSpecification("RequestAdditionalSurrenderDetails/additional surrender details requested", new SpecificationBody
@@ -92,7 +98,7 @@ public class SurrenderingYourDogModel : EventModelDefinition
         // From chapter 'SurrenderingYourDog', actor 'Member'.
         // ⚠ inferred: decides against Surrender — its examples give Surrender events before it appends; 'Surrender' is the subject 6 of its 6 events share.
         model.Command<SubmitAdditionalSurrenderDetails>()
-            .TriggeredBy("Submit Additional Surrender Details", TriggerKind.Human)
+            .TriggeredBy("Submit Additional Surrender Details", TriggerKind.Http)
             .Emits<AdditionalSurrenderDetailsSubmitted>()
             .OnStream<Surrender>()
             .LinksToSpecification("SubmitAdditionalSurrenderDetails/additional surrender details submitted", new SpecificationBody
@@ -111,7 +117,7 @@ public class SurrenderingYourDogModel : EventModelDefinition
         // From chapter 'SurrenderingYourDog', actor 'Admin'.
         // ⚠ inferred: decides against Surrender — its examples give Surrender events before it appends; 'Surrender' is the subject 6 of its 6 events share.
         model.Command<AcceptDogSurrender>()
-            .TriggeredBy("Accept Dog Surrender", TriggerKind.Human)
+            .TriggeredBy("Accept Dog Surrender", TriggerKind.Http)
             .Emits<DogSurrenderAccepted>()
             .OnStream<Surrender>()
             .LinksToSpecification("AcceptDogSurrender/dog surrender accepted", new SpecificationBody
@@ -142,7 +148,7 @@ public class SurrenderingYourDogModel : EventModelDefinition
         // From chapter 'SurrenderingYourDog', actor 'Admin'.
         // ⚠ inferred: decides against Surrender — its examples give Surrender events before it appends; 'Surrender' is the subject 6 of its 6 events share.
         model.Command<DeclineDogSurrender>()
-            .TriggeredBy("Decline Dog Surrender", TriggerKind.Human)
+            .TriggeredBy("Decline Dog Surrender", TriggerKind.Http)
             .Emits<DogSurrenderDeclined>()
             .OnStream<Surrender>()
             .LinksToSpecification("DeclineDogSurrender/dog surrender declined", new SpecificationBody
