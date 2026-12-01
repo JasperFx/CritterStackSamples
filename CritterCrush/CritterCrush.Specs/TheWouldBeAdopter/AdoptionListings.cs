@@ -15,4 +15,48 @@ public class adoption_listings_feature(AppFixture app) : CritterCrushSpec(app)
         // several, name the one this example means: await ThenReadModel<AdoptionListings>(id, ...);
         await ThenSingleReadModel<AdoptionListings>();
     }
+
+    // ---- Hand-written, beside the board's example: the edge cases the board never showed. Bound to the same
+    // ---- slice by the class's [BobcatSlice]; each refusal is paired with ThenNoEvents.
+
+    [Fact]
+    public async Task a_new_listing_can_be_browsed()
+    {
+        var theDogListing = new DogListingId(Guid.CreateVersion7());
+        var theShelter = new ShelterId(Guid.CreateVersion7());
+        await GivenEvents<DogListing>(theDogListing, new DogListingAdded(theShelter, "Biscuit", "Beagle mix", 24, DogListingStatus.NotReadyYet));
+
+        await ThenReadModel<AdoptionListings>(theDogListing, Specify<AdoptionListings>()
+            .With(x => x.Id, theDogListing)
+            .With(x => x.DogListingId, theDogListing)
+            .With(x => x.Name, "Biscuit")
+            .With(x => x.Breed, "Beagle mix")
+            .With(x => x.ShelterAccountId, theShelter)
+            .With(x => x.Status, "NotReadyYet"));
+    }
+
+    [Fact]
+    public async Task a_listing_follows_its_edits_and_its_status()
+    {
+        var theDogListing = new DogListingId(Guid.CreateVersion7());
+        await GivenEvents<DogListing>(theDogListing,
+            new DogListingAdded(new ShelterId(Guid.CreateVersion7()), "Biscuit", "Beagle mix", 24, DogListingStatus.NotReadyYet),
+            new DogListingEdited("Biscuit", "Beagle", 26, true),
+            new ListingStatusUpdated(DogListingStatus.Available));
+
+        await ThenReadModel<AdoptionListings>(theDogListing, Specify<AdoptionListings>()
+            .With(x => x.Breed, "Beagle")
+            .With(x => x.Status, "Available"));
+    }
+
+    [Fact]
+    public async Task a_removed_listing_can_no_longer_be_browsed()
+    {
+        var theDogListing = new DogListingId(Guid.CreateVersion7());
+        await GivenEvents<DogListing>(theDogListing,
+            new DogListingAdded(new ShelterId(Guid.CreateVersion7()), "Biscuit", "Beagle mix", 24, DogListingStatus.Available),
+            new DogListingRemoved());
+
+        await ThenNoReadModel<AdoptionListings>(theDogListing);
+    }
 }

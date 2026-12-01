@@ -17,4 +17,33 @@ public class resubmit_same_application(AppFixture app) : CritterCrushHttpSpec(ap
 
         ThenEvents(Specify<DuplicateSubmissionIgnored>());
     }
+
+    // ---- Hand-written, beside the board's example: the edge cases the board never showed. Bound to the same
+    // ---- slice by the class's [BobcatSlice]; each refusal is paired with ThenNoEvents.
+
+    [Fact]
+    public async Task a_resubmission_is_recorded_and_changes_nothing()
+    {
+        var theApplication = new ApplicationId(Guid.CreateVersion7());
+        var applicant = Guid.CreateVersion7();
+        await GivenEvents<Application>(theApplication,
+            new ApplicationSubmitted(applicant, new DogListingId(Guid.CreateVersion7()), null, false),
+            new ApplicationReviewed(new DateTimeOffset(2026, 7, 14, 10, 0, 0, TimeSpan.Zero)));
+
+        await WhenPosted(new ResubmitSameApplication(theApplication), "/api/resubmit-same-application");
+
+        ThenEvents(Specify<DuplicateSubmissionIgnored>().With(x => x.WasDuplicate, true));
+        await ThenAggregate<Application>(theApplication, Specify<Application>()
+            .With(x => x.Status, ApplicationState.UnderReview)
+            .With(x => x.ApplicantOwnerId, applicant));
+    }
+
+    [Fact]
+    public async Task resubmitting_an_application_that_does_not_exist_is_not_found()
+    {
+        await WhenPosted(new ResubmitSameApplication(new ApplicationId(Guid.CreateVersion7())), "/api/resubmit-same-application");
+
+        ThenNotFound();
+        ThenNoEvents();
+    }
 }

@@ -15,4 +15,46 @@ public class dog_profile_feature(AppFixture app) : CritterCrushSpec(app)
         // several, name the one this example means: await ThenReadModel<DogProfile>(id, ...);
         await ThenSingleReadModel<DogProfile>();
     }
+
+    // ---- Hand-written, beside the board's example: the edge cases the board never showed. Bound to the same
+    // ---- slice by the class's [BobcatSlice]; each refusal is paired with ThenNoEvents.
+
+    [Fact]
+    public async Task a_new_listing_has_a_profile()
+    {
+        var theDogListing = new DogListingId(Guid.CreateVersion7());
+        await GivenEvents<DogListing>(theDogListing,
+            new DogListingAdded(new ShelterId(Guid.CreateVersion7()), "Biscuit", "Beagle mix", 24, DogListingStatus.Available));
+
+        await ThenReadModel<DogProfile>(theDogListing, Specify<DogProfile>()
+            .With(x => x.Id, theDogListing)
+            .With(x => x.DogListingId, theDogListing)
+            .With(x => x.Name, "Biscuit")
+            .With(x => x.AgeInMonths, 24)
+            .With(x => x.Bio, ""));
+    }
+
+    [Fact]
+    public async Task a_profile_follows_the_listings_edits()
+    {
+        var theDogListing = new DogListingId(Guid.CreateVersion7());
+        await GivenEvents<DogListing>(theDogListing,
+            new DogListingAdded(new ShelterId(Guid.CreateVersion7()), "Biscuit", "Beagle mix", 24, DogListingStatus.Available),
+            new DogListingEdited("Biscuit II", "Beagle mix", 26, false));
+
+        await ThenReadModel<DogProfile>(theDogListing, Specify<DogProfile>()
+            .With(x => x.Name, "Biscuit II")
+            .With(x => x.AgeInMonths, 26));
+    }
+
+    [Fact]
+    public async Task a_removed_listing_has_no_profile()
+    {
+        var theDogListing = new DogListingId(Guid.CreateVersion7());
+        await GivenEvents<DogListing>(theDogListing,
+            new DogListingAdded(new ShelterId(Guid.CreateVersion7()), "Biscuit", "Beagle mix", 24, DogListingStatus.Available),
+            new DogListingRemoved());
+
+        await ThenNoReadModel<DogProfile>(theDogListing);
+    }
 }

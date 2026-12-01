@@ -15,4 +15,69 @@ public class application_status_feature(AppFixture app) : CritterCrushSpec(app)
         // several, name the one this example means: await ThenReadModel<ApplicationStatus>(id, ...);
         await ThenSingleReadModel<ApplicationStatus>();
     }
+
+    // ---- Hand-written, beside the board's example: the edge cases the board never showed. Bound to the same
+    // ---- slice by the class's [BobcatSlice]; each refusal is paired with ThenNoEvents.
+
+    [Fact]
+    public async Task a_submitted_application_is_pending()
+    {
+        var theApplication = new ApplicationId(Guid.CreateVersion7());
+        var applicant = Guid.CreateVersion7();
+        var theDogListing = new DogListingId(Guid.CreateVersion7());
+        await GivenEvents<Application>(theApplication, new ApplicationSubmitted(applicant, theDogListing, null, false));
+
+        await ThenReadModel<ApplicationStatus>(theApplication, Specify<ApplicationStatus>()
+            .With(x => x.Id, theApplication)
+            .With(x => x.ApplicantOwnerId, applicant)
+            .With(x => x.DogListingId, theDogListing)
+            .With(x => x.Status, "Pending"));
+    }
+
+    [Fact]
+    public async Task a_submission_refused_at_the_limit_shows_closed()
+    {
+        var theApplication = new ApplicationId(Guid.CreateVersion7());
+        await GivenEvents<Application>(theApplication, new ApplicationLimitReached(Guid.CreateVersion7(), new DogListingId(Guid.CreateVersion7()), 3));
+
+        await ThenReadModel<ApplicationStatus>(theApplication, Specify<ApplicationStatus>().With(x => x.Status, "Closed"));
+    }
+
+    [Fact]
+    public async Task an_unanswered_request_for_details_shows_stale()
+    {
+        var theApplication = new ApplicationId(Guid.CreateVersion7());
+        await GivenEvents<Application>(theApplication,
+            new ApplicationSubmitted(Guid.CreateVersion7(), new DogListingId(Guid.CreateVersion7()), null, false),
+            new ApplicationReviewed(new DateTimeOffset(2026, 7, 14, 10, 0, 0, TimeSpan.Zero)),
+            new AdditionalDetailsRequested("Please provide vet references", 15),
+            new ApplicationMarkedStale(30));
+
+        await ThenReadModel<ApplicationStatus>(theApplication, Specify<ApplicationStatus>().With(x => x.Status, "Stale"));
+    }
+
+    [Fact]
+    public async Task an_approved_application_shows_approved()
+    {
+        var theApplication = new ApplicationId(Guid.CreateVersion7());
+        var theDogListing = new DogListingId(Guid.CreateVersion7());
+        var applicant = Guid.CreateVersion7();
+        await GivenEvents<Application>(theApplication,
+            new ApplicationSubmitted(applicant, theDogListing, null, false),
+            new ApplicationReviewed(new DateTimeOffset(2026, 7, 14, 10, 0, 0, TimeSpan.Zero)),
+            new ApplicationApproved(theDogListing, applicant));
+
+        await ThenReadModel<ApplicationStatus>(theApplication, Specify<ApplicationStatus>().With(x => x.Status, "Approved"));
+    }
+
+    [Fact]
+    public async Task a_withdrawn_application_shows_withdrawn()
+    {
+        var theApplication = new ApplicationId(Guid.CreateVersion7());
+        await GivenEvents<Application>(theApplication,
+            new ApplicationSubmitted(Guid.CreateVersion7(), new DogListingId(Guid.CreateVersion7()), null, false),
+            new ApplicationWithdrawn());
+
+        await ThenReadModel<ApplicationStatus>(theApplication, Specify<ApplicationStatus>().With(x => x.Status, "Withdrawn"));
+    }
 }

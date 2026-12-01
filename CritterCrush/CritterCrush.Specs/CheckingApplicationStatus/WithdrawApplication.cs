@@ -28,4 +28,60 @@ public class withdraw_application(AppFixture app) : CritterCrushHttpSpec(app)
 
         ThenEvents(Specify<WithdrawalBlockedAlreadyApproved>());
     }
+
+    // ---- Hand-written, beside the board's example: the edge cases the board never showed. Bound to the same
+    // ---- slice by the class's [BobcatSlice]; each refusal is paired with ThenNoEvents.
+
+    [Fact]
+    public async Task a_pending_application_is_withdrawn()
+    {
+        var theApplication = new ApplicationId(Guid.CreateVersion7());
+        await GivenEvents<Application>(theApplication, new ApplicationSubmitted(Guid.CreateVersion7(), new DogListingId(Guid.CreateVersion7()), null, false));
+
+        await WhenPosted(new WithdrawApplication(theApplication), "/api/withdraw-application");
+
+        ThenEvents(Specify<ApplicationWithdrawn>());
+        await ThenAggregate<Application>(theApplication, Specify<Application>().With(x => x.Status, ApplicationState.Withdrawn));
+    }
+
+    [Fact]
+    public async Task an_approved_application_stays_approved()
+    {
+        var theApplication = new ApplicationId(Guid.CreateVersion7());
+        var theDogListing = new DogListingId(Guid.CreateVersion7());
+        var applicant = Guid.CreateVersion7();
+        await GivenEvents<Application>(theApplication,
+            new ApplicationSubmitted(applicant, theDogListing, null, false),
+            new ApplicationReviewed(new DateTimeOffset(2026, 7, 14, 10, 0, 0, TimeSpan.Zero)),
+            new ApplicationApproved(theDogListing, applicant));
+
+        await WhenPosted(new WithdrawApplication(theApplication), "/api/withdraw-application");
+
+        ThenEvents(Specify<WithdrawalBlockedAlreadyApproved>());
+        await ThenAggregate<Application>(theApplication, Specify<Application>().With(x => x.Status, ApplicationState.Approved));
+    }
+
+    /// <summary>The board's deviation, as built: only Approved blocks a withdrawal, so a decided rejection does not.</summary>
+    [Fact]
+    public async Task a_rejected_application_can_still_be_withdrawn()
+    {
+        var theApplication = new ApplicationId(Guid.CreateVersion7());
+        await GivenEvents<Application>(theApplication,
+            new ApplicationSubmitted(Guid.CreateVersion7(), new DogListingId(Guid.CreateVersion7()), null, false),
+            new ApplicationReviewed(new DateTimeOffset(2026, 7, 14, 10, 0, 0, TimeSpan.Zero)),
+            new ApplicationRejected("Yard too small for this breed"));
+
+        await WhenPosted(new WithdrawApplication(theApplication), "/api/withdraw-application");
+
+        ThenEvents(Specify<ApplicationWithdrawn>());
+    }
+
+    [Fact]
+    public async Task withdrawing_an_application_that_does_not_exist_is_not_found()
+    {
+        await WhenPosted(new WithdrawApplication(new ApplicationId(Guid.CreateVersion7())), "/api/withdraw-application");
+
+        ThenNotFound();
+        ThenNoEvents();
+    }
 }

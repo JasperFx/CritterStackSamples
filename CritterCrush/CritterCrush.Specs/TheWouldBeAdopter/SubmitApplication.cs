@@ -31,4 +31,83 @@ public class submit_application(AppFixture app) : CritterCrushHttpSpec(app)
 
         ThenEvents(Specify<ApplicationLimitReached>());
     }
+
+    // ---- Hand-written, beside the board's example: the edge cases the board never showed. Bound to the same
+    // ---- slice by the class's [BobcatSlice]; each refusal is paired with ThenNoEvents.
+
+    [Fact]
+    public async Task a_submission_opens_a_pending_application_with_its_questionnaire()
+    {
+        var applicant = Guid.CreateVersion7();
+        var theDogListing = new DogListingId(Guid.CreateVersion7());
+
+        await WhenPosted(Biscuits(applicant, theDogListing), "/api/submit-application");
+
+        await ThenStreamIsStartedWithEvents<Application>(Specify<ApplicationSubmitted>()
+            .With(x => x.ApplicantOwnerId, applicant)
+            .With(x => x.DogListingId, theDogListing)
+            .With(x => x.Questionnaire, TheQuestionnaire)
+            .With(x => x.WasDuplicate, false));
+    }
+
+    [Fact]
+    public async Task an_applicant_with_three_open_applications_reaches_the_limit()
+    {
+        var applicant = Guid.CreateVersion7();
+        await GivenEvents<Application>(new ApplicationId(Guid.CreateVersion7()), Submitted(applicant));
+        await GivenEvents<Application>(new ApplicationId(Guid.CreateVersion7()), Submitted(applicant), new ApplicationReviewed(Reviewed));
+        await GivenEvents<Application>(new ApplicationId(Guid.CreateVersion7()), Submitted(applicant), new ApplicationReviewed(Reviewed),
+            new AdditionalDetailsRequested("Please provide vet references", 15));
+        var theDogListing = new DogListingId(Guid.CreateVersion7());
+
+        await WhenPosted(Biscuits(applicant, theDogListing), "/api/submit-application");
+
+        await ThenStreamIsStartedWithEvents<Application>(Specify<ApplicationLimitReached>()
+            .With(x => x.ApplicantOwnerId, applicant)
+            .With(x => x.DogListingId, theDogListing)
+            .With(x => x.MaxOpenApplications, 3));
+    }
+
+    /// <summary>Approved, rejected, withdrawn and closed applications are done, so they leave room for another.</summary>
+    [Fact]
+    public async Task finished_applications_do_not_count_toward_the_limit()
+    {
+        var applicant = Guid.CreateVersion7();
+        await GivenEvents<Application>(new ApplicationId(Guid.CreateVersion7()), Submitted(applicant), new ApplicationWithdrawn());
+        await GivenEvents<Application>(new ApplicationId(Guid.CreateVersion7()), Submitted(applicant), new ApplicationReviewed(Reviewed),
+            new ApplicationRejected("Yard too small for this breed"));
+        await GivenEvents<Application>(new ApplicationId(Guid.CreateVersion7()), Submitted(applicant), new ApplicationReviewed(Reviewed),
+            new AdditionalDetailsRequested("Please provide vet references", 15), new ApplicationMarkedStale(30), new ApplicationClosed());
+
+        await WhenPosted(Biscuits(applicant, new DogListingId(Guid.CreateVersion7())), "/api/submit-application");
+
+        await ThenStreamIsStartedWithEvents<Application>(Specify<ApplicationSubmitted>().With(x => x.ApplicantOwnerId, applicant));
+    }
+
+    [Fact]
+    public async Task another_applicants_open_applications_do_not_count()
+    {
+        var someoneElse = Guid.CreateVersion7();
+        await GivenEvents<Application>(new ApplicationId(Guid.CreateVersion7()), Submitted(someoneElse));
+        await GivenEvents<Application>(new ApplicationId(Guid.CreateVersion7()), Submitted(someoneElse));
+        await GivenEvents<Application>(new ApplicationId(Guid.CreateVersion7()), Submitted(someoneElse));
+        var applicant = Guid.CreateVersion7();
+
+        await WhenPosted(Biscuits(applicant, new DogListingId(Guid.CreateVersion7())), "/api/submit-application");
+
+        await ThenStreamIsStartedWithEvents<Application>(Specify<ApplicationSubmitted>().With(x => x.ApplicantOwnerId, applicant));
+    }
+
+    private static readonly DateTimeOffset Reviewed = new(2026, 7, 14, 10, 0, 0, TimeSpan.Zero);
+
+    private static readonly AdoptionQuestionnaire TheQuestionnaire = new(3, "Own", "House", true, "Medium", true, false, "n/a",
+        false, "n/a", 4, false, "Medium", "Two 30-minute walks", true, false, true, true);
+
+    private static ApplicationSubmitted Submitted(Guid applicant)
+        => new(applicant, new DogListingId(Guid.CreateVersion7()), TheQuestionnaire, false);
+
+    /// <summary>The board's questionnaire, answered for Biscuit.</summary>
+    private static SubmitApplication Biscuits(Guid applicant, DogListingId listing)
+        => new(applicant, listing, 3, "Own", "House", true, "Medium", true, false, "n/a", false, "n/a", 4, false, "Medium",
+            "Two 30-minute walks", true, false, true, true);
 }

@@ -15,4 +15,50 @@ public class pending_applications_queue_feature(AppFixture app) : CritterCrushSp
         // several, name the one this example means: await ThenReadModel<PendingApplicationsQueue>(id, ...);
         await ThenSingleReadModel<PendingApplicationsQueue>();
     }
+
+    // ---- Hand-written, beside the board's example: the edge cases the board never showed. Bound to the same
+    // ---- slice by the class's [BobcatSlice]; each refusal is paired with ThenNoEvents.
+
+    [Fact]
+    public async Task a_submitted_application_joins_the_queue_pending()
+    {
+        var theApplication = new ApplicationId(Guid.CreateVersion7());
+        var theDogListing = new DogListingId(Guid.CreateVersion7());
+        var applicant = Guid.CreateVersion7();
+        await GivenEvents<Application>(theApplication, new ApplicationSubmitted(applicant, theDogListing, null, false));
+
+        await ThenReadModel<PendingApplicationsQueue>(theApplication, Specify<PendingApplicationsQueue>()
+            .With(x => x.Id, theApplication)
+            .With(x => x.ApplicationId, theApplication)
+            .With(x => x.DogListingId, theDogListing)
+            .With(x => x.ApplicantOwnerId, applicant)
+            .With(x => x.Status, "Pending"));
+    }
+
+    [Fact]
+    public async Task a_returned_application_shows_it_awaits_the_applicant()
+    {
+        var theApplication = new ApplicationId(Guid.CreateVersion7());
+        await GivenEvents<Application>(theApplication, new ApplicationSubmitted(Guid.CreateVersion7(), new DogListingId(Guid.CreateVersion7()), null, false), new ApplicationReviewed(new DateTimeOffset(2026, 7, 14, 10, 0, 0, TimeSpan.Zero)), new AdditionalDetailsRequested("Please provide vet references", 15));
+
+        await ThenReadModel<PendingApplicationsQueue>(theApplication, Specify<PendingApplicationsQueue>().With(x => x.Status, "ReturnedForAlteration"));
+    }
+
+    [Fact]
+    public async Task an_approved_application_shows_the_decision()
+    {
+        var theApplication = new ApplicationId(Guid.CreateVersion7());
+        await GivenEvents<Application>(theApplication, new ApplicationSubmitted(Guid.CreateVersion7(), new DogListingId(Guid.CreateVersion7()), null, false), new ApplicationReviewed(new DateTimeOffset(2026, 7, 14, 10, 0, 0, TimeSpan.Zero)), new ApplicationApproved(new DogListingId(Guid.CreateVersion7()), Guid.CreateVersion7()));
+
+        await ThenReadModel<PendingApplicationsQueue>(theApplication, Specify<PendingApplicationsQueue>().With(x => x.Status, "Approved"));
+    }
+
+    [Fact]
+    public async Task a_submission_refused_at_the_limit_never_joins_the_queue()
+    {
+        var theApplication = new ApplicationId(Guid.CreateVersion7());
+        await GivenEvents<Application>(theApplication, new ApplicationLimitReached(Guid.CreateVersion7(), new DogListingId(Guid.CreateVersion7()), 3));
+
+        await ThenNoReadModel<PendingApplicationsQueue>(theApplication);
+    }
 }

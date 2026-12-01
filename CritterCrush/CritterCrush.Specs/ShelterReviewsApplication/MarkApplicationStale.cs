@@ -16,4 +16,54 @@ public class mark_application_stale(AppFixture app) : CritterCrushSpec(app)
 
         ThenEvents(Specify<ApplicationMarkedStale>());
     }
+
+    // ---- Hand-written, beside the board's example: the edge cases the board never showed. Bound to the same
+    // ---- slice by the class's [BobcatSlice]; each refusal is paired with ThenNoEvents.
+
+    [Fact]
+    public async Task an_unanswered_request_goes_stale_and_starts_the_closing_clock()
+    {
+        var theApplication = new ApplicationId(Guid.CreateVersion7());
+        await GivenEvents<Application>(theApplication, new ApplicationSubmitted(Guid.CreateVersion7(), new DogListingId(Guid.CreateVersion7()), null, false), new ApplicationReviewed(new DateTimeOffset(2026, 7, 14, 10, 0, 0, TimeSpan.Zero)), new AdditionalDetailsRequested("Please provide vet references", 15));
+
+        await WhenReceived(new MarkApplicationStale(theApplication));
+
+        ThenEvents(Specify<ApplicationMarkedStale>().With(x => x.ClosesAfterDays, 30));
+        ThenMessageScheduled(Specify<CloseStaleApplication>().With(x => x.Id, theApplication));
+        await ThenAggregate<Application>(theApplication, Specify<Application>().With(x => x.Status, ApplicationState.Stale));
+    }
+
+    /// <summary>The clock came due after the applicant answered: nothing to do.</summary>
+    [Fact]
+    public async Task an_answered_request_does_not_go_stale()
+    {
+        var theApplication = new ApplicationId(Guid.CreateVersion7());
+        await GivenEvents<Application>(theApplication, new ApplicationSubmitted(Guid.CreateVersion7(), new DogListingId(Guid.CreateVersion7()), null, false), new ApplicationReviewed(new DateTimeOffset(2026, 7, 14, 10, 0, 0, TimeSpan.Zero)), new AdditionalDetailsRequested("Please provide vet references", 15), new AdditionalDetailsSubmitted("Dr. Patel, Westside Vets"));
+
+        await WhenReceived(new MarkApplicationStale(theApplication));
+
+        ThenNoEvents();
+        ThenNoMessageScheduled<CloseStaleApplication>();
+    }
+
+    [Fact]
+    public async Task a_withdrawn_application_does_not_go_stale()
+    {
+        var theApplication = new ApplicationId(Guid.CreateVersion7());
+        await GivenEvents<Application>(theApplication, new ApplicationSubmitted(Guid.CreateVersion7(), new DogListingId(Guid.CreateVersion7()), null, false), new ApplicationReviewed(new DateTimeOffset(2026, 7, 14, 10, 0, 0, TimeSpan.Zero)), new AdditionalDetailsRequested("Please provide vet references", 15), new ApplicationWithdrawn());
+
+        await WhenReceived(new MarkApplicationStale(theApplication));
+
+        ThenNoEvents();
+    }
+
+    /// <summary>A message handler has no 404 to answer: an application that does not exist is dropped, and nothing is recorded.</summary>
+    [Fact]
+    public async Task an_application_that_does_not_exist_records_nothing()
+    {
+        await WhenReceived(new MarkApplicationStale(new ApplicationId(Guid.CreateVersion7())));
+
+        ThenCommandRefused();
+        ThenNoEvents();
+    }
 }
