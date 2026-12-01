@@ -24,7 +24,7 @@
   <!-- Override either with -p:Name=Version or in a Directory.Build.props. -->
   <PropertyGroup>
     <BobcatVersion Condition="'$(BobcatVersion)' == ''">1.2.5</BobcatVersion>
-    <WolverineFxBobcatVersion Condition="'$(WolverineFxBobcatVersion)' == ''">7.0.0-rc.2</WolverineFxBobcatVersion>
+    <WolverineFxBobcatVersion Condition="'$(WolverineFxBobcatVersion)' == ''">7.0.0-rc.3</WolverineFxBobcatVersion>
   </PropertyGroup>
 
   <ItemGroup>

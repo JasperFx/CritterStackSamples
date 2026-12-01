@@ -11,56 +11,61 @@ Starting point (2026-11-30): two chapters (BookingAppointments, VolunteeringAndH
 
 ## Progress
 
-| Batch | Chapters | PR |
+| Batch | Chapters | Landed |
 |---|---|---|
 | 1 | FosteringADog, SurrenderingYourDog: 16 slices, 17 generated + 45 hand-written specs (125 in the suite) | [#37](https://github.com/JasperFx/CritterStackSamples/pull/37) |
 | 2 | TheShelterRescueOrgSigningUp, ShelterManagingListings: 12 slices, 18 generated (6 as acceptance, not yet passing) + 40 hand-written specs (183 in the suite, 177 green) | pushed to main, c83cff1 |
-| 3 | TheWouldBeAdopter, CheckingApplicationStatus, ShelterReviewsApplication: 15 slices, 16 generated (7 as acceptance, not yet passing) + 57 hand-written specs (256 in the suite, 243 green) | pushed to main |
+| 3 | TheWouldBeAdopter, CheckingApplicationStatus, ShelterReviewsApplication: 15 slices, 16 generated (7 as acceptance, not yet passing) + 57 hand-written specs (256 in the suite, 243 green) | pushed to main, 957c680 |
+| 4 | ResumingADraftApplication, SurrenderingYourDogFullIntake: 14 slices, 17 generated (5 as acceptance, not yet passing) + 62 hand-written specs (335 in the suite, 317 green); Bobcat 1.2.5 and WolverineFx 7.0.0-rc.3 | pushed to main |
 
 ## Open defects
 
 | Issue | Symptom | Workaround in this sample |
 |---|---|---|
-| [JasperFx/bobcat#888](https://github.com/JasperFx/bobcat/issues/888) | the import reuses a type from another chapter and writes no `using` for it (CS0246) | the `using` by hand (batch 1, item 1) |
-| [JasperFx/bobcat#889](https://github.com/JasperFx/bobcat/issues/889) | `--aggregate` does not override the stream-start inference for a given-less example | the definition edited to `.Against<DogListing>()` (batch 2, item 1) |
-| [JasperFx/wolverine#6077](https://github.com/JasperFx/wolverine/issues/6077) | `write-specs` writes ordinary specs for board examples that cannot pass; folded steps' props never reach the act | six specs as `Lifecycle.Acceptance`; two acts given their status by hand (batch 2, items 4 and 5) |
-| [JasperFx/bobcat#890](https://github.com/JasperFx/bobcat/issues/890) | `--chapter` makes steps a chapter repeats from another into its own slices, silently | the three sign-up slices removed from TheWouldBeAdopter (batch 3, item 1) |
-| [JasperFx/bobcat#891](https://github.com/JasperFx/bobcat/issues/891) | an event after a screen that follows an event is dropped, with no callout | the event declared on its command by hand (batch 3, item 2) |
-| [JasperFx/bobcat#892](https://github.com/JasperFx/bobcat/issues/892) | `Specify<T>()` fills a strong-typed id with `Guid.Empty` | none |
-| [JasperFx/wolverine#6075](https://github.com/JasperFx/wolverine/issues/6075) | `write-specs` leaves a command's `{Aggregate}Id` identity unbound on the act | one `.With` on the generated act (batch 1, item 2) |
+| [JasperFx/wolverine#6086](https://github.com/JasperFx/wolverine/issues/6086) | a `write-specs` re-run puts back a stub member removed by hand, though no spec names it | the re-run's changes discarded (batch 4, item 4) |
+| [JasperFx/bobcat#895](https://github.com/JasperFx/bobcat/issues/895) | `import-event-model --json` prints a notice after the document, so stdout is not valid JSON | parse the first document only (batch 4, item 5) |
+| [JasperFx/bobcat#896](https://github.com/JasperFx/bobcat/issues/896) | a screen triggers only the next command; the rest of its run gets no trigger and no callout | `TriggerKind.Http` in the review and the acts matched to the endpoints (batch 4, item 2) |
 
-## Hand-over (2026-12-01, after batch 3)
+## Fixed upstream
 
-**Done:** 9 of 28 chapters, 62 slices. BookingAppointments, VolunteeringAndHomeChecks (before this log),
+| Issue | Fixed in | What it means here |
+|---|---|---|
+| [JasperFx/bobcat#888](https://github.com/JasperFx/bobcat/issues/888) | Bobcat 1.2.5 | the import writes the `using` and calls out `type-declared-elsewhere` (seen in batch 4); the hand-added usings of batches 1 and 3 stay, being what 1.2.5 would write |
+| [JasperFx/bobcat#889](https://github.com/JasperFx/bobcat/issues/889) | Bobcat 1.2.5 | `--aggregate` gives `.Against<T>()` with a `stream-start-overridden` callout (seen in batch 4); the hand-edited definitions of batches 2 and 3 say the same |
+| [JasperFx/bobcat#890](https://github.com/JasperFx/bobcat/issues/890) | Bobcat 1.2.5 | a repeated step is no longer built as the importing chapter's own (seen in batch 4; its callout code is `slice-from-unimported-chapter`, commented on the issue) |
+| [JasperFx/bobcat#891](https://github.com/JasperFx/bobcat/issues/891) | Bobcat 1.2.5 | the event is attached to its command (`event-attached-from-example`, seen in batch 4) |
+| [JasperFx/bobcat#892](https://github.com/JasperFx/bobcat/issues/892) | Bobcat 1.2.5 | strong-typed ids fill with a fresh Guid; the suite is unchanged on it |
+| [JasperFx/wolverine#6075](https://github.com/JasperFx/wolverine/issues/6075) | WolverineFx 7.0.0-rc.3 | `write-specs` on rc.3, run into a scratch copy with batch 1's flags, writes `place_dog_in_foster`'s act with the same `.With(x => x.FosterApplicationId, theFosterApplication)`: the committed generated method now matches the generator line for line, so there is nothing to remove |
+| [JasperFx/wolverine#6077](https://github.com/JasperFx/wolverine/issues/6077) | WolverineFx 7.0.0-rc.3 | rc.3 writes an unpassable example as `[BobcatSpec(Pending = true)]`. The 18 generated specs marked `Lifecycle.Acceptance` (6 in batch 2, 7 in batch 3, 5 in batch 4, all generated on rc.2) keep that marker until the choice between Pending and Acceptance is made; batch 4's were generated on rc.2, so none came out Pending. The folded-step props half (two acts given `status` by hand, batch 2 item 4) is unchanged |
+
+## Hand-over (2026-12-01, after batch 4)
+
+**Done:** 11 of 28 chapters, 76 slices. BookingAppointments, VolunteeringAndHomeChecks (before this log),
 FosteringADog, SurrenderingYourDog, TheShelterRescueOrgSigningUp, ShelterManagingListings, TheWouldBeAdopter,
-CheckingApplicationStatus, ShelterReviewsApplication. Suite: 256 specifications, 243 green, 13 acceptance specs
-not yet passing (all generated, all unsatisfiable as the board writes their examples, JasperFx/wolverine#6077),
-0 failed. `describe-event-model --hotspots-only`: 0 slices.
+CheckingApplicationStatus, ShelterReviewsApplication, ResumingADraftApplication, SurrenderingYourDogFullIntake.
+Suite: 335 specifications, 317 green, 18 acceptance specs not yet passing (all generated, all unsatisfiable as the
+board writes their examples), 0 failed. `describe-event-model --hotspots-only`: 0 slices. Pins: WolverineFx
+7.0.0-rc.3, Marten 10.0.0-rc.4, Bobcat 1.2.5 (with `Bobcat.EventModel` 1.2.5 pinned in the app, since rc.3 floats
+1.2.2).
 
-**Next:** batch 4 is ResumingADraftApplication (DraftApplication; its Submit Application folds into
-TheWouldBeAdopter's slice, already built) and SurrenderingYourDogFullIntake (the in-progress intake behind
-SurrenderingYourDog's Accept; its Update Listing Status folds into ShelterManagingListings' slice; it reads
-`ShelterAccount.SurrenderIntakeMode`). Then the order this log was planned in:
-VolunteerShiftRoster; MakingADonation, ManagingARecurringDonation; AccountProfileSettings,
-ManagingNotificationPreferences, BootstrappingTheFirstAdmin; HandlingDataSubjectRequests, ErasureCascade;
-ManagingTipsHealthContent, TrainingAndTips, HandlingGeneralFeedbackSupport; AdminDashboardLandingView,
-UploadShareRemovePhotosAndVideos, TheUrgentSearch; TheCuriousNewDogOwner, TheSkepticalParent,
-ShelterConfiguresNotificationTemplates. TheCuriousNewDogOwner owns the sign-up slices removed from
-TheWouldBeAdopter (bobcat#890), and its import will meet the `SignUp` / `ProfileConfirmed` stand-ins
-(bobcat#888).
+**Next:** batch 5 is VolunteerShiftRoster. Then, in the order this log was planned in: MakingADonation,
+ManagingARecurringDonation; AccountProfileSettings, ManagingNotificationPreferences, BootstrappingTheFirstAdmin;
+HandlingDataSubjectRequests, ErasureCascade; ManagingTipsHealthContent, TrainingAndTips,
+HandlingGeneralFeedbackSupport; AdminDashboardLandingView, UploadShareRemovePhotosAndVideos, TheUrgentSearch;
+TheCuriousNewDogOwner, TheSkepticalParent, ShelterConfiguresNotificationTemplates. TheCuriousNewDogOwner owns the
+sign-up slices removed from TheWouldBeAdopter, and its import will meet the `SignUp` / `ProfileConfirmed`
+stand-ins (on 1.2.5, a `type-declared-elsewhere` callout).
 
 **How a batch runs:** each batch is one subagent working from a brief that carries the "Lessons" from the
-batches above: trial import into a scratch copy, the same `--starts-stream` / `--aggregate` answers to the
-import and `write-specs`, generator output in its own commits, Acceptance only for a generated spec the
-board's example makes unsatisfiable. Batches land straight on `main` once the full suite and
-`describe-event-model` are green (no PRs since batch 2).
+batches above: the import run with `Bobcat.Console` 1.2.5 (the global tool on this machine was 1.2.2, so a copy
+was installed into a scratch `--tool-path`), a trial import into a scratch copy, the same `--starts-stream` /
+`--aggregate` answers to the import and `write-specs`, generator output in its own commits. From rc.3,
+`write-specs` writes an unpassable example as Pending; the earlier batches' Acceptance markers are a decision
+still open. Batches land straight on `main` once the full suite and `describe-event-model` are green, rebased
+onto `origin/main` first.
 
-**Open defects:** the table above. JasperFx/wolverine#6075 and #6077 have a fix open, JasperFx/wolverine PR
-6081, not in a release yet: once a WolverineFx release carries it, re-run `write-specs` for the affected
-chapters to see whether the one `.With` (batch 1) and the 13 Acceptance markers can go.
-
-**Environment note:** the shared Postgres on 5433 (`wolverine-postgresql-1`, another project's) went down
-mid-batch 3; the final run used this repository's own compose service, which was stopped afterwards.
+**Environment note:** the shared Postgres on 5433 (`wolverine-postgresql-1`, another project's) went down during
+batch 3 and stayed down; batches 3 and 4 ran on this repository's own compose service, stopped afterwards.
 
 ## Batch log
 

@@ -24,6 +24,8 @@ where and when it came from and how to run the import again. Two chapters are bu
 | **TheWouldBeAdopter** | 2 commands, 2 views | <!-- JEREMY: why --> Starts the adoption `Application` stream |
 | **CheckingApplicationStatus** | 1 command, 1 view | <!-- JEREMY: why --> The applicant's withdrawal and status page |
 | **ShelterReviewsApplication** | 5 commands, 2 time-based automations, 1 view | <!-- JEREMY: why --> The shelter's review, with staleness scheduled as a return value |
+| **ResumingADraftApplication** | 3 commands, 1 view | <!-- JEREMY: why --> Drafts before an application is submitted |
+| **SurrenderingYourDogFullIntake** | 10 commands | <!-- JEREMY: why --> The per-shelter full intake that opens on an accepted surrender, on the same `Surrender` stream |
 
 <!-- JEREMY: the counts and the loop below still describe the first two chapters; the chapters added since,
      with their counts, are in FRICTION.md's progress table. -->
@@ -157,7 +159,7 @@ profile loads pre-generated code, so a production build runs `dotnet run -- code
 | | |
 |---|---|
 | Bobcat | 1.2.5 (`Bobcat`, `Bobcat.Xunit`, `Bobcat.Generators`, and `Bobcat.EventModel` pinned in the application so `write-specs` runs on the same inference as the import); the first two chapters were imported with the `bobcat` tool `Bobcat.Console` 1.2.0, batches 1 to 3 with 1.2.2, batch 4 on with 1.2.5 |
-| Wolverine | 7.0.0-rc.2 (`WolverineFx.Http.Marten`, `WolverineFx.RuntimeCompilation`, `WolverineFx.Bobcat`, `WolverineFx.Bobcat.Http`, `WolverineFx.Bobcat.EventModel`) |
+| Wolverine | 7.0.0-rc.3 (`WolverineFx.Http.Marten`, `WolverineFx.RuntimeCompilation`, `WolverineFx.Bobcat`, `WolverineFx.Bobcat.Http`, `WolverineFx.Bobcat.EventModel`) |
 | JasperFx.Events | 3.20.0, through Wolverine and Marten |
 | Marten | 10.0.0-rc.4, through `WolverineFx.Http.Marten` |
 
