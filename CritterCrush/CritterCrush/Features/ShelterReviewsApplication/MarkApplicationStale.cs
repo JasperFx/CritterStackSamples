@@ -1,8 +1,7 @@
-// Imported from an event model by `bobcat import-event-model`.
+// Imported from an event model by `bobcat import-event-model`, then filled in by hand.
 //
-// A stub has only the fields the model names, typed from what it declares or from its
-// example values, plus an Id where the model names no identity. Add the rest as the
-// behaviour takes shape. Nothing regenerates this file, so your edits are safe.
+// The records and the handler skeleton are the generator's; the fields, the guards and the bodies
+// are the implementation. Nothing regenerates this file.
 
 using System;
 using CritterCrush.TheWouldBeAdopter;
@@ -12,25 +11,34 @@ using Wolverine.Persistence.EventSourcing;
 namespace CritterCrush.ShelterReviewsApplication;
 
 /// <summary>
-/// the command of MarkApplicationStale.
+/// the command of MarkApplicationStale: scheduled by RequestAdditionalDetails, due StaleAfterDays later.
 /// </summary>
 public record MarkApplicationStale(ApplicationId Id);
 
 /// <summary>
-/// emitted by MarkApplicationStale.
+/// emitted by MarkApplicationStale. ClosesAfterDays is when a stale application is closed.
 /// </summary>
 public record ApplicationMarkedStale(int ClosesAfterDays);
 
-// Scaffolded by `wolverine scaffold` from the declared Event Model slice 'MarkApplicationStale'.
-// It is yours now: the scaffold never writes to this class again.
+/// <summary>
+/// Time-based automation: when the request for details comes due unanswered, the application goes stale and the
+/// closing clock starts, CloseStaleApplication delayed by ClosesAfterDays. When the applicant has answered, or the
+/// application moved on any other way, it does nothing. A missing application is dropped.
+/// </summary>
 public static class MarkApplicationStaleHandler
 {
-    public static ApplicationMarkedStale? Handle(MarkApplicationStale command, [WriteModel] Application application)
+    /// <summary>The board's closesAfterDays.</summary>
+    public const int ClosesAfterDays = 30;
+
+    public static (EventsToAppend, OutgoingMessages) Handle(MarkApplicationStale command, [WriteModel] Application application)
     {
-        // Fill this in and delete the throw -- the shape is:
-        //     return new ApplicationMarkedStale(...);   // or null when there is nothing to record
-        // If the stream may not exist yet, make the parameter Application?
-        // -- [WriteModel] then does not require it
-        throw new NotImplementedException("TODO: MarkApplicationStale");
+        if (application.Status != ApplicationState.ReturnedForAlteration)
+        {
+            return (new EventsToAppend(), new OutgoingMessages());
+        }
+
+        return (
+            new EventsToAppend { new ApplicationMarkedStale(ClosesAfterDays) },
+            new OutgoingMessages { new CloseStaleApplication(command.Id).DelayedFor(TimeSpan.FromDays(ClosesAfterDays)) });
     }
 }

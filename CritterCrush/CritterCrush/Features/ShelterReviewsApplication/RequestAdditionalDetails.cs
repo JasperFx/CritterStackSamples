@@ -1,8 +1,7 @@
-// Imported from an event model by `bobcat import-event-model`.
+// Imported from an event model by `bobcat import-event-model`, then filled in by hand.
 //
-// A stub has only the fields the model names, typed from what it declares or from its
-// example values, plus an Id where the model names no identity. Add the rest as the
-// behaviour takes shape. Nothing regenerates this file, so your edits are safe.
+// The records and the handler skeleton are the generator's; the fields, the guards and the bodies
+// are the implementation. Nothing regenerates this file.
 
 using System;
 using CritterCrush.TheWouldBeAdopter;
@@ -14,35 +13,33 @@ using Wolverine.Persistence.EventSourcing;
 namespace CritterCrush.ShelterReviewsApplication;
 
 /// <summary>
-/// the command of RequestAdditionalDetails.
+/// the command of RequestAdditionalDetails: the reviewer returns the application to the applicant with a question.
 /// </summary>
 public record RequestAdditionalDetails(ApplicationId Id, string Reason);
 
 /// <summary>
-/// emitted by RequestAdditionalDetails.
+/// emitted by RequestAdditionalDetails. StaleAfterDays is when an unanswered request goes stale.
 /// </summary>
-public record AdditionalDetailsRequested(int StaleAfterDays);
+public record AdditionalDetailsRequested(string Reason, int StaleAfterDays);
 
-// Scaffolded by `wolverine scaffold` from the declared Event Model slice 'RequestAdditionalDetails'.
-// It is yours now: the scaffold never writes to this class again.
+/// <summary>
+/// The staleness clock starts here: the endpoint returns MarkApplicationStale delayed by StaleAfterDays, a scheduled
+/// cascade committed with the event. When it comes due the applicant may have answered; the automation checks.
+/// </summary>
 public static class RequestAdditionalDetailsEndpoint
 {
-    public static ProblemDetails Validate(RequestAdditionalDetails command, Application application)
-    {
-        // TODO: the guards your specifications describe. Return a ProblemDetails to refuse the request.
-        return WolverineContinue.NoProblems;
-    }
+    /// <summary>The board's staleAfterDays.</summary>
+    public const int StaleAfterDays = 15;
+
+    public static ProblemDetails Validate(Application application)
+        => application.Status == ApplicationState.UnderReview
+            ? WolverineContinue.NoProblems
+            : new ProblemDetails { Detail = "Only an application under review can be returned for more details", Status = 400 };
 
     [WolverinePost("/api/request-additional-details")]
     [EmptyResponse]
-    public static AdditionalDetailsRequested? Post(
-        RequestAdditionalDetails command,
-        [WriteModel] Application application)
-    {
-        // Fill this in and delete the throw -- the shape is:
-        //     return new AdditionalDetailsRequested(...);   // or null when there is nothing to record
-        // If the stream may not exist yet, make the parameter Application?
-        // -- [WriteModel] then does not require it
-        throw new NotImplementedException("TODO: RequestAdditionalDetails");
-    }
+    public static (EventsToAppend, OutgoingMessages) Post(RequestAdditionalDetails command, [WriteModel] Application application)
+        => (
+            new EventsToAppend { new AdditionalDetailsRequested(command.Reason, StaleAfterDays) },
+            new OutgoingMessages { new MarkApplicationStale(command.Id).DelayedFor(TimeSpan.FromDays(StaleAfterDays)) });
 }

@@ -82,7 +82,7 @@ public class update_listing_status(AppFixture app) : CritterCrushHttpSpec(app)
         var theDogListing = new DogListingId(Guid.CreateVersion7());
         var theShelter = new ShelterId(Guid.CreateVersion7());
         await GivenEvents<DogListing>(theDogListing, new DogListingAdded(theShelter, "Biscuit", "Beagle mix", 24, DogListingStatus.NotReadyYet));
-        await GivenEventsOn<Application>(Guid.CreateVersion7(), new ApplicationApproved(new DogListingId(Guid.CreateVersion7())));
+        await GivenEventsOn<Application>(Guid.CreateVersion7(), new ApplicationApproved(new DogListingId(Guid.CreateVersion7()), Guid.CreateVersion7()));
 
         await WhenPosted(new UpdateListingStatus(theDogListing, DogListingStatus.Available), "/api/update-listing-status");
 

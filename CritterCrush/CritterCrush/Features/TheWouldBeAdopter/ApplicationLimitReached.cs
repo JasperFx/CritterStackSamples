@@ -1,9 +1,12 @@
-// Imported from an event model by `bobcat import-event-model`.
-//
-// A stub has only the fields the model names, typed from what it declares or from its
-// example values, plus an Id where the model names no identity. Add the rest as the
-// behaviour takes shape. Nothing regenerates this file, so your edits are safe.
+// Written as a stub by `write-specs` (the import named the event in an example and wrote no type for it),
+// then filled in by hand. Nothing regenerates this file.
+
+using System;
 
 namespace CritterCrush.TheWouldBeAdopter;
 
-public record ApplicationLimitReached;
+/// <summary>
+/// emitted by SubmitApplication when the applicant already has MaxOpenApplications open: the submission is refused,
+/// and the refusal is recorded as the board draws it, on the stream the submission would have started.
+/// </summary>
+public record ApplicationLimitReached(Guid ApplicantOwnerId, DogListingId DogListingId, int MaxOpenApplications);

@@ -1,71 +1,69 @@
-// Imported from an event model by `bobcat import-event-model`.
+// Imported from an event model by `bobcat import-event-model`, then filled in by hand.
 //
-// A stub has only the fields the model names, typed from what it declares or from its
-// example values, plus an Id where the model names no identity. Add the rest as the
-// behaviour takes shape. Nothing regenerates this file, so your edits are safe.
+// The read model is the generator's; its members, the folds and the queries are the implementation.
+// Nothing regenerates this file.
 
 using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
 using CritterCrush.CheckingApplicationStatus;
 using CritterCrush.TheWouldBeAdopter;
+using JasperFx.Events;
+using Marten;
+using Wolverine.Http;
+using Wolverine.Persistence;
 
 namespace CritterCrush.ShelterReviewsApplication;
 
 /// <summary>
-/// the read model of PendingApplicationsQueue.
+/// the read model of PendingApplicationsQueue: the shelter's review queue, one row per submitted application, keyed
+/// by its identity, as the three earlier admin queues are. A submission refused at the limit never gets a row.
 /// </summary>
-public record PendingApplicationsQueue(Guid Id, ApplicationId ApplicationId, Guid DogListingId, Guid ApplicantOwnerId, string Status)
+public class PendingApplicationsQueue
 {
-    public static PendingApplicationsQueue Create(ApplicationSubmitted e)
-    {
-        // TODO: build the view from ApplicationSubmitted, the first event it sees
-        throw new NotImplementedException("TODO: PendingApplicationsQueue from ApplicationSubmitted");
-    }
+    public ApplicationId Id { get; set; }
+    public ApplicationId ApplicationId { get; set; }
+    public DogListingId DogListingId { get; set; }
+    public Guid ApplicantOwnerId { get; set; }
+    public string Status { get; set; } = string.Empty;
 
-    public PendingApplicationsQueue Apply(ApplicationReviewed e)
+    public static PendingApplicationsQueue Create(IEvent<ApplicationSubmitted> e) => new()
     {
-        // TODO: fold ApplicationReviewed into the view, as a copy: this with { ... }
-        return this;
-    }
+        Id = new ApplicationId(e.StreamId),
+        ApplicationId = new ApplicationId(e.StreamId),
+        DogListingId = e.Data.DogListingId,
+        ApplicantOwnerId = e.Data.ApplicantOwnerId,
+        Status = nameof(ApplicationState.Pending)
+    };
 
-    public PendingApplicationsQueue Apply(AdditionalDetailsRequested e)
-    {
-        // TODO: fold AdditionalDetailsRequested into the view, as a copy: this with { ... }
-        return this;
-    }
+    public void Apply(ApplicationReviewed e) => Status = nameof(ApplicationState.UnderReview);
 
-    public PendingApplicationsQueue Apply(AdditionalDetailsSubmitted e)
-    {
-        // TODO: fold AdditionalDetailsSubmitted into the view, as a copy: this with { ... }
-        return this;
-    }
+    public void Apply(AdditionalDetailsRequested e) => Status = nameof(ApplicationState.ReturnedForAlteration);
 
-    public PendingApplicationsQueue Apply(ApplicationMarkedStale e)
-    {
-        // TODO: fold ApplicationMarkedStale into the view, as a copy: this with { ... }
-        return this;
-    }
+    public void Apply(AdditionalDetailsSubmitted e) => Status = nameof(ApplicationState.UnderReview);
 
-    public PendingApplicationsQueue Apply(ApplicationClosed e)
-    {
-        // TODO: fold ApplicationClosed into the view, as a copy: this with { ... }
-        return this;
-    }
+    public void Apply(ApplicationMarkedStale e) => Status = nameof(ApplicationState.Stale);
 
-    public PendingApplicationsQueue Apply(ApplicationRejected e)
-    {
-        // TODO: fold ApplicationRejected into the view, as a copy: this with { ... }
-        return this;
-    }
+    public void Apply(ApplicationClosed e) => Status = nameof(ApplicationState.Closed);
 
-    public PendingApplicationsQueue Apply(ApplicationApproved e)
-    {
-        // TODO: fold ApplicationApproved into the view, as a copy: this with { ... }
-        return this;
-    }
+    public void Apply(ApplicationRejected e) => Status = nameof(ApplicationState.Rejected);
 
-    public PendingApplicationsQueue Apply(ApplicationWithdrawn e)
-    {
-        // TODO: fold ApplicationWithdrawn into the view, as a copy: this with { ... }
-        return this;
-    }
+    public void Apply(ApplicationApproved e) => Status = nameof(ApplicationState.Approved);
+
+    public void Apply(ApplicationWithdrawn e) => Status = nameof(ApplicationState.Withdrawn);
+}
+
+public static class GetPendingApplicationsQueueEndpoint
+{
+    [WolverineGet("/api/pending-applications-queue/{id}")]
+    public static PendingApplicationsQueue Get([Entity(Required = true)] PendingApplicationsQueue row) => row;
+
+    /// <summary>The queue as staff see it: every application still waiting on the shelter's decision.</summary>
+    [WolverineGet("/api/pending-applications-queue")]
+    public static Task<IReadOnlyList<PendingApplicationsQueue>> GetAll(IQuerySession session, CancellationToken token)
+        => session.Query<PendingApplicationsQueue>()
+            .Where(x => x.Status == nameof(ApplicationState.Pending) || x.Status == nameof(ApplicationState.UnderReview))
+            .ToListAsync(token);
 }

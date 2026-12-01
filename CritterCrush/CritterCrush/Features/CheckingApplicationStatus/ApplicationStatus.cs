@@ -1,77 +1,63 @@
-// Imported from an event model by `bobcat import-event-model`.
+// Imported from an event model by `bobcat import-event-model`, then filled in by hand.
 //
-// A stub has only the fields the model names, typed from what it declares or from its
-// example values, plus an Id where the model names no identity. Add the rest as the
-// behaviour takes shape. Nothing regenerates this file, so your edits are safe.
+// The read model is the generator's; its members, the folds and the query are the implementation.
+// Nothing regenerates this file.
 
 using System;
 using CritterCrush.ShelterReviewsApplication;
 using CritterCrush.TheWouldBeAdopter;
+using JasperFx.Events;
+using Wolverine.Http;
+using Wolverine.Persistence;
 
 namespace CritterCrush.CheckingApplicationStatus;
 
 /// <summary>
-/// the read model of ApplicationStatus.
+/// the read model of ApplicationStatus: where the applicant's application stands, one row per application, folded
+/// from the application's own stream. A submission refused at the limit shows Closed: it never opened.
 /// </summary>
-public record ApplicationStatus(Guid Id, string Status)
+public class ApplicationStatus
 {
-    public static ApplicationStatus Create(ApplicationSubmitted e)
-    {
-        // TODO: build the view from ApplicationSubmitted, the first event it sees
-        throw new NotImplementedException("TODO: ApplicationStatus from ApplicationSubmitted");
-    }
+    public ApplicationId Id { get; set; }
+    public Guid ApplicantOwnerId { get; set; }
+    public DogListingId DogListingId { get; set; }
+    public string Status { get; set; } = string.Empty;
 
-    public static ApplicationStatus Create(ApplicationLimitReached e)
+    public static ApplicationStatus Create(IEvent<ApplicationSubmitted> e) => new()
     {
-        // TODO: build the view from ApplicationLimitReached, the first event it sees
-        throw new NotImplementedException("TODO: ApplicationStatus from ApplicationLimitReached");
-    }
+        Id = new ApplicationId(e.StreamId),
+        ApplicantOwnerId = e.Data.ApplicantOwnerId,
+        DogListingId = e.Data.DogListingId,
+        Status = nameof(ApplicationState.Pending)
+    };
 
-    public ApplicationStatus Apply(ApplicationReviewed e)
+    public static ApplicationStatus Create(IEvent<ApplicationLimitReached> e) => new()
     {
-        // TODO: fold ApplicationReviewed into the view, as a copy: this with { ... }
-        return this;
-    }
+        Id = new ApplicationId(e.StreamId),
+        ApplicantOwnerId = e.Data.ApplicantOwnerId,
+        DogListingId = e.Data.DogListingId,
+        Status = nameof(ApplicationState.Closed)
+    };
 
-    public ApplicationStatus Apply(AdditionalDetailsRequested e)
-    {
-        // TODO: fold AdditionalDetailsRequested into the view, as a copy: this with { ... }
-        return this;
-    }
+    public void Apply(ApplicationReviewed e) => Status = nameof(ApplicationState.UnderReview);
 
-    public ApplicationStatus Apply(AdditionalDetailsSubmitted e)
-    {
-        // TODO: fold AdditionalDetailsSubmitted into the view, as a copy: this with { ... }
-        return this;
-    }
+    public void Apply(AdditionalDetailsRequested e) => Status = nameof(ApplicationState.ReturnedForAlteration);
 
-    public ApplicationStatus Apply(ApplicationMarkedStale e)
-    {
-        // TODO: fold ApplicationMarkedStale into the view, as a copy: this with { ... }
-        return this;
-    }
+    public void Apply(AdditionalDetailsSubmitted e) => Status = nameof(ApplicationState.UnderReview);
 
-    public ApplicationStatus Apply(ApplicationClosed e)
-    {
-        // TODO: fold ApplicationClosed into the view, as a copy: this with { ... }
-        return this;
-    }
+    public void Apply(ApplicationMarkedStale e) => Status = nameof(ApplicationState.Stale);
 
-    public ApplicationStatus Apply(ApplicationRejected e)
-    {
-        // TODO: fold ApplicationRejected into the view, as a copy: this with { ... }
-        return this;
-    }
+    public void Apply(ApplicationClosed e) => Status = nameof(ApplicationState.Closed);
 
-    public ApplicationStatus Apply(ApplicationApproved e)
-    {
-        // TODO: fold ApplicationApproved into the view, as a copy: this with { ... }
-        return this;
-    }
+    public void Apply(ApplicationRejected e) => Status = nameof(ApplicationState.Rejected);
 
-    public ApplicationStatus Apply(ApplicationWithdrawn e)
-    {
-        // TODO: fold ApplicationWithdrawn into the view, as a copy: this with { ... }
-        return this;
-    }
+    public void Apply(ApplicationApproved e) => Status = nameof(ApplicationState.Approved);
+
+    public void Apply(ApplicationWithdrawn e) => Status = nameof(ApplicationState.Withdrawn);
+}
+
+public static class GetApplicationStatusEndpoint
+{
+    [WolverineGet("/api/applications/{id}/status")]
+    public static ApplicationStatus Get([Entity(Required = true)] ApplicationStatus status) => status;
 }

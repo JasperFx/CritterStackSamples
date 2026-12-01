@@ -1,12 +1,14 @@
-// Imported from an event model by `bobcat import-event-model`.
+// Imported from an event model by `bobcat import-event-model`, then filled in by hand.
 //
-// A stub has only the fields the model names, typed from what it declares or from its
-// example values, plus an Id where the model names no identity. Add the rest as the
-// behaviour takes shape. Nothing regenerates this file, so your edits are safe.
+// The records and the handler skeleton are the generator's; the fields, the guards and the bodies
+// are the implementation. Nothing regenerates this file.
 
 using System;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
 using CritterCrush;
-using Microsoft.AspNetCore.Mvc;
+using Marten;
 using Wolverine;
 using Wolverine.Http;
 using Wolverine.Persistence;
@@ -14,31 +16,99 @@ using Wolverine.Persistence;
 namespace CritterCrush.TheWouldBeAdopter;
 
 /// <summary>
-/// the command of SubmitApplication.
+/// the command of SubmitApplication: the board's household and lifestyle questionnaire, answered once at submission.
+/// ApplicantOwnerId and DogListingId are not on the board's command; the queue and the listing need them. The board's
+/// maxOpenApplications is not here: the limit is the application's rule, not the applicant's to send.
 /// </summary>
-public record SubmitApplication(int MaxOpenApplications, int HouseholdSize, string HomeOwnership, string HomeType, bool HasGarden, string GardenSize, bool GardenEnclosed, bool HasChildren, string ChildrenAgeRange, bool HasOtherPets, string OtherPetsDetails, int DailyAloneHours, bool HasUpcomingExtendedAbsence, string PreferredEnergyLevel, string DailyExerciseCommitment, bool PastDogOwnershipExperience, bool WillingToCareForMedicalNeedsDog, bool WillingToCareForNervousDog, bool DataProcessingConsent);
+public record SubmitApplication(
+    Guid ApplicantOwnerId,
+    DogListingId DogListingId,
+    int HouseholdSize,
+    string HomeOwnership,
+    string HomeType,
+    bool HasGarden,
+    string GardenSize,
+    bool GardenEnclosed,
+    bool HasChildren,
+    string ChildrenAgeRange,
+    bool HasOtherPets,
+    string OtherPetsDetails,
+    int DailyAloneHours,
+    bool HasUpcomingExtendedAbsence,
+    string PreferredEnergyLevel,
+    string DailyExerciseCommitment,
+    bool PastDogOwnershipExperience,
+    bool WillingToCareForMedicalNeedsDog,
+    bool WillingToCareForNervousDog,
+    bool DataProcessingConsent);
+
+/// <summary>The questionnaire as the application carries it, for the reviewer.</summary>
+public record AdoptionQuestionnaire(
+    int HouseholdSize,
+    string HomeOwnership,
+    string HomeType,
+    bool HasGarden,
+    string GardenSize,
+    bool GardenEnclosed,
+    bool HasChildren,
+    string ChildrenAgeRange,
+    bool HasOtherPets,
+    string OtherPetsDetails,
+    int DailyAloneHours,
+    bool HasUpcomingExtendedAbsence,
+    string PreferredEnergyLevel,
+    string DailyExerciseCommitment,
+    bool PastDogOwnershipExperience,
+    bool WillingToCareForMedicalNeedsDog,
+    bool WillingToCareForNervousDog,
+    bool DataProcessingConsent);
 
 /// <summary>
-/// emitted by SubmitApplication.
+/// emitted by SubmitApplication. WasDuplicate is the board's: false here, true on DuplicateSubmissionIgnored.
+/// consumed by PendingApplicationsQueue, ApplicationStatus.
 /// </summary>
-public record ApplicationSubmitted(bool WasDuplicate);
+public record ApplicationSubmitted(Guid ApplicantOwnerId, DogListingId DogListingId, AdoptionQuestionnaire? Questionnaire, bool WasDuplicate);
 
-// Scaffolded by `wolverine scaffold` from the declared Event Model slice 'SubmitApplication'.
-// It is yours now: the scaffold never writes to this class again.
+/// <summary>How many applications the applicant has open now, read from the Inline Application snapshots.</summary>
+public record OpenApplications(int Count);
+
+/// <summary>
+/// Every submission starts an Application stream of its own, minted here. At the limit the stream records
+/// ApplicationLimitReached instead and never opens, so the response still says where to read what happened.
+/// </summary>
 public static class SubmitApplicationEndpoint
 {
-    public static ProblemDetails Validate(SubmitApplication command)
+    /// <summary>The board's maxOpenApplications.</summary>
+    public const int MaxOpenApplications = 3;
+
+    public static async Task<OpenApplications> LoadAsync(SubmitApplication command, IQuerySession session, CancellationToken token)
     {
-        // TODO: the guards your specifications describe. Return a ProblemDetails to refuse the request.
-        return WolverineContinue.NoProblems;
+        var count = await session.Query<Application>()
+            .Where(x => x.ApplicantOwnerId == command.ApplicantOwnerId)
+            .Where(x => x.Status == ApplicationState.Pending || x.Status == ApplicationState.UnderReview
+                        || x.Status == ApplicationState.ReturnedForAlteration || x.Status == ApplicationState.Stale)
+            .CountAsync(token);
+
+        return new OpenApplications(count);
     }
 
     [WolverinePost("/api/submit-application")]
-    public static (CreationResponse<ApplicationId>, StartStream) Post(SubmitApplication command)
+    public static (CreationResponse<ApplicationId>, StartStream) Post(SubmitApplication command, OpenApplications open)
     {
-        // Fill this in and delete the throw -- the shape is:
-        //     var id = new ApplicationId(Guid.CreateVersion7());
-        //     return (new CreationResponse<ApplicationId>($"/api/application/{id.Value}", id), Storage.StartStream<Application>(id.Value, new ApplicationSubmitted(...), new ApplicationLimitReached(...)));
-        throw new NotImplementedException("TODO: SubmitApplication");
+        var id = new ApplicationId(Guid.CreateVersion7());
+
+        object outcome = open.Count >= MaxOpenApplications
+            ? new ApplicationLimitReached(command.ApplicantOwnerId, command.DogListingId, MaxOpenApplications)
+            : new ApplicationSubmitted(command.ApplicantOwnerId, command.DogListingId, ToQuestionnaire(command), false);
+
+        return (
+            new CreationResponse<ApplicationId>($"/api/applications/{id.Value}", id),
+            Storage.StartStream<Application>(id.Value, outcome));
     }
+
+    private static AdoptionQuestionnaire ToQuestionnaire(SubmitApplication c) => new(
+        c.HouseholdSize, c.HomeOwnership, c.HomeType, c.HasGarden, c.GardenSize, c.GardenEnclosed, c.HasChildren,
+        c.ChildrenAgeRange, c.HasOtherPets, c.OtherPetsDetails, c.DailyAloneHours, c.HasUpcomingExtendedAbsence,
+        c.PreferredEnergyLevel, c.DailyExerciseCommitment, c.PastDogOwnershipExperience,
+        c.WillingToCareForMedicalNeedsDog, c.WillingToCareForNervousDog, c.DataProcessingConsent);
 }

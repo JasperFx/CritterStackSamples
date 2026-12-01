@@ -1,8 +1,11 @@
 using CritterCrush.BookingAppointments;
+using CritterCrush.CheckingApplicationStatus;
 using CritterCrush.FosteringADog;
 using CritterCrush.ShelterManagingListings;
+using CritterCrush.ShelterReviewsApplication;
 using CritterCrush.SurrenderingYourDog;
 using CritterCrush.TheShelterRescueOrgSigningUp;
+using CritterCrush.TheWouldBeAdopter;
 using CritterCrush.VolunteeringAndHomeChecks;
 using JasperFx;
 using JasperFx.Events.Daemon;
@@ -37,9 +40,10 @@ builder.Services.AddMarten((StoreOptions opts) =>
         opts.Projections.Snapshot<Surrender>(SnapshotLifecycle.Inline);
         opts.Projections.Snapshot<Shelter>(SnapshotLifecycle.Inline);
         opts.Projections.Snapshot<DogListing>(SnapshotLifecycle.Inline);
+        opts.Projections.Snapshot<Application>(SnapshotLifecycle.Inline);
 
         // An approved adoption application, keyed by the listing it is for. Inline, because UpdateListingStatus
-        // decides on it: the approval comes from ShelterReviewsApplication, which is not built here.
+        // decides on it: ShelterReviewsApplication's approval does not cascade into the listing's own status.
         opts.Projections.Add<ListingAdoptionProjection>(ProjectionLifecycle.Inline);
 
         // The two appointment views are multi-stream (one document per shelter, one per owner) and async: an
@@ -54,6 +58,14 @@ builder.Services.AddMarten((StoreOptions opts) =>
 
         // A shelter's dog listings: one row per listing, single-stream, selected by the shelter it belongs to.
         opts.Projections.Snapshot<ShelterDogListings>(SnapshotLifecycle.Async);
+
+        // What a would-be adopter browses and a dog's profile page: one row per listing, from the listing's stream.
+        opts.Projections.Snapshot<AdoptionListings>(SnapshotLifecycle.Async);
+        opts.Projections.Snapshot<DogProfile>(SnapshotLifecycle.Async);
+
+        // The shelter's review queue and the applicant's status page: one row per application, from its own stream.
+        opts.Projections.Snapshot<PendingApplicationsQueue>(SnapshotLifecycle.Async);
+        opts.Projections.Snapshot<ApplicationStatus>(SnapshotLifecycle.Async);
     })
     .IntegrateWithWolverine(m => m.UseFastEventForwarding = true)
     .AddAsyncDaemon(DaemonMode.Solo)

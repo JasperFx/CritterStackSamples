@@ -1,48 +1,37 @@
-// Imported from an event model by `bobcat import-event-model`.
+// Imported from an event model by `bobcat import-event-model`, then filled in by hand.
 //
-// A stub has only the fields the model names, typed from what it declares or from its
-// example values, plus an Id where the model names no identity. Add the rest as the
-// behaviour takes shape. Nothing regenerates this file, so your edits are safe.
+// The records and the handler skeleton are the generator's; the fields, the guards and the bodies
+// are the implementation. Nothing regenerates this file.
 
 using System;
 using CritterCrush.TheWouldBeAdopter;
 using Microsoft.AspNetCore.Mvc;
-using Wolverine;
 using Wolverine.Http;
 using Wolverine.Persistence.EventSourcing;
 
 namespace CritterCrush.ShelterReviewsApplication;
 
 /// <summary>
-/// the command of SubmitAdditionalDetails.
+/// the command of SubmitAdditionalDetails: the applicant answers the reviewer's question. The board's step is the
+/// applicant's, not the shelter's; Details is not on the board, the answer has to go somewhere.
 /// </summary>
-public record SubmitAdditionalDetails(ApplicationId Id);
+public record SubmitAdditionalDetails(ApplicationId Id, string Details);
 
 /// <summary>
-/// emitted by SubmitAdditionalDetails.
+/// emitted by SubmitAdditionalDetails: the application is back under review.
 /// </summary>
-public record AdditionalDetailsSubmitted;
+public record AdditionalDetailsSubmitted(string Details);
 
-// Scaffolded by `wolverine scaffold` from the declared Event Model slice 'SubmitAdditionalDetails'.
-// It is yours now: the scaffold never writes to this class again.
 public static class SubmitAdditionalDetailsEndpoint
 {
-    public static ProblemDetails Validate(SubmitAdditionalDetails command, Application application)
-    {
-        // TODO: the guards your specifications describe. Return a ProblemDetails to refuse the request.
-        return WolverineContinue.NoProblems;
-    }
+    /// <summary>An answer is taken while one was asked for, stale or not; a closed application takes none.</summary>
+    public static ProblemDetails Validate(Application application)
+        => application.Status is ApplicationState.ReturnedForAlteration or ApplicationState.Stale
+            ? WolverineContinue.NoProblems
+            : new ProblemDetails { Detail = "No additional details were asked for", Status = 400 };
 
     [WolverinePost("/api/submit-additional-details")]
     [EmptyResponse]
-    public static AdditionalDetailsSubmitted? Post(
-        SubmitAdditionalDetails command,
-        [WriteModel] Application application)
-    {
-        // Fill this in and delete the throw -- the shape is:
-        //     return new AdditionalDetailsSubmitted(...);   // or null when there is nothing to record
-        // If the stream may not exist yet, make the parameter Application?
-        // -- [WriteModel] then does not require it
-        throw new NotImplementedException("TODO: SubmitAdditionalDetails");
-    }
+    public static AdditionalDetailsSubmitted Post(SubmitAdditionalDetails command, [WriteModel] Application application)
+        => new(command.Details);
 }

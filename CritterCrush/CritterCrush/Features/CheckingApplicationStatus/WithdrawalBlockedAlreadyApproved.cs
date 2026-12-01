@@ -1,9 +1,10 @@
-// Imported from an event model by `bobcat import-event-model`.
-//
-// A stub has only the fields the model names, typed from what it declares or from its
-// example values, plus an Id where the model names no identity. Add the rest as the
-// behaviour takes shape. Nothing regenerates this file, so your edits are safe.
+// Written as a stub by `write-specs` (the import attached the board's event to no slice and wrote no type for it).
+// Nothing regenerates this file.
 
 namespace CritterCrush.CheckingApplicationStatus;
 
+/// <summary>
+/// emitted by WithdrawApplication: the board's "Withdrawal Blocked: Already Approved". An approved application cannot
+/// be withdrawn; the attempt is recorded on the application and changes nothing.
+/// </summary>
 public record WithdrawalBlockedAlreadyApproved;

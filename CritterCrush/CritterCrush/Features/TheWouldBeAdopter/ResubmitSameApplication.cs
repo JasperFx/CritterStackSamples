@@ -1,47 +1,29 @@
-// Imported from an event model by `bobcat import-event-model`.
+// Imported from an event model by `bobcat import-event-model`, then filled in by hand.
 //
-// A stub has only the fields the model names, typed from what it declares or from its
-// example values, plus an Id where the model names no identity. Add the rest as the
-// behaviour takes shape. Nothing regenerates this file, so your edits are safe.
+// The records and the handler skeleton are the generator's; the fields, the guards and the bodies
+// are the implementation. Nothing regenerates this file.
 
 using System;
-using Microsoft.AspNetCore.Mvc;
-using Wolverine;
 using Wolverine.Http;
 using Wolverine.Persistence.EventSourcing;
 
 namespace CritterCrush.TheWouldBeAdopter;
 
 /// <summary>
-/// the command of ResubmitSameApplication.
+/// the command of ResubmitSameApplication: the applicant sends an application they have already sent.
 /// </summary>
 public record ResubmitSameApplication(ApplicationId Id);
 
 /// <summary>
-/// emitted by ResubmitSameApplication.
+/// emitted by ResubmitSameApplication: the resubmission changes nothing, and the board records that it happened.
 /// </summary>
 public record DuplicateSubmissionIgnored(bool WasDuplicate);
 
-// Scaffolded by `wolverine scaffold` from the declared Event Model slice 'ResubmitSameApplication'.
-// It is yours now: the scaffold never writes to this class again.
+/// <summary>Idempotent: the application stays as it is, whatever its status; a missing one is Wolverine's 404.</summary>
 public static class ResubmitSameApplicationEndpoint
 {
-    public static ProblemDetails Validate(ResubmitSameApplication command, Application application)
-    {
-        // TODO: the guards your specifications describe. Return a ProblemDetails to refuse the request.
-        return WolverineContinue.NoProblems;
-    }
-
     [WolverinePost("/api/resubmit-same-application")]
     [EmptyResponse]
-    public static DuplicateSubmissionIgnored? Post(
-        ResubmitSameApplication command,
-        [WriteModel] Application application)
-    {
-        // Fill this in and delete the throw -- the shape is:
-        //     return new DuplicateSubmissionIgnored(...);   // or null when there is nothing to record
-        // If the stream may not exist yet, make the parameter Application?
-        // -- [WriteModel] then does not require it
-        throw new NotImplementedException("TODO: ResubmitSameApplication");
-    }
+    public static DuplicateSubmissionIgnored Post(ResubmitSameApplication command, [WriteModel] Application application)
+        => new(true);
 }
