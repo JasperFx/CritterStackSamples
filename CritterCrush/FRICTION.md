@@ -13,7 +13,7 @@ Starting point (2026-11-30): two chapters (BookingAppointments, VolunteeringAndH
 
 | Batch | Chapters | PR |
 |---|---|---|
-| 1 | FosteringADog, SurrenderingYourDog: 16 slices, 17 generated + 45 hand-written specs (125 in the suite) | this batch's PR |
+| 1 | FosteringADog, SurrenderingYourDog: 16 slices, 17 generated + 45 hand-written specs (125 in the suite) | [#37](https://github.com/JasperFx/CritterStackSamples/pull/37) |
 
 ## Open defects
 
