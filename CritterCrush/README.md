@@ -21,6 +21,9 @@ where and when it came from and how to run the import again. Two chapters are bu
 | **SurrenderingYourDog** | 6 commands, 1 view | <!-- JEREMY: why --> Emits `SurrenderRequestReviewed`, which BookingAppointments' surrender intake automation consumes |
 | **TheShelterRescueOrgSigningUp** | 8 commands (4 endpoints, 4 message handlers) | <!-- JEREMY: why --> Starts the `Shelter` and `DogListing` streams later chapters refer to |
 | **ShelterManagingListings** | 3 commands, 1 view | <!-- JEREMY: why --> The listing's lifecycle and status |
+| **TheWouldBeAdopter** | 2 commands, 2 views | <!-- JEREMY: why --> Starts the adoption `Application` stream |
+| **CheckingApplicationStatus** | 1 command, 1 view | <!-- JEREMY: why --> The applicant's withdrawal and status page |
+| **ShelterReviewsApplication** | 5 commands, 2 time-based automations, 1 view | <!-- JEREMY: why --> The shelter's review, with staleness scheduled as a return value |
 
 <!-- JEREMY: the counts and the loop below still describe the first two chapters; the chapters added since,
      with their counts, are in FRICTION.md's progress table. -->

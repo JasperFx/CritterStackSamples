@@ -14,7 +14,8 @@ Starting point (2026-11-30): two chapters (BookingAppointments, VolunteeringAndH
 | Batch | Chapters | PR |
 |---|---|---|
 | 1 | FosteringADog, SurrenderingYourDog: 16 slices, 17 generated + 45 hand-written specs (125 in the suite) | [#37](https://github.com/JasperFx/CritterStackSamples/pull/37) |
-| 2 | TheShelterRescueOrgSigningUp, ShelterManagingListings: 12 slices, 18 generated (6 as acceptance, not yet passing) + 40 hand-written specs (183 in the suite, 177 green) | pushed to main |
+| 2 | TheShelterRescueOrgSigningUp, ShelterManagingListings: 12 slices, 18 generated (6 as acceptance, not yet passing) + 40 hand-written specs (183 in the suite, 177 green) | pushed to main, c83cff1 |
+| 3 | TheWouldBeAdopter, CheckingApplicationStatus, ShelterReviewsApplication: 15 slices, 16 generated (7 as acceptance, not yet passing) + 57 hand-written specs (256 in the suite, 243 green) | pushed to main |
 
 ## Open defects
 
@@ -23,7 +24,43 @@ Starting point (2026-11-30): two chapters (BookingAppointments, VolunteeringAndH
 | [JasperFx/bobcat#888](https://github.com/JasperFx/bobcat/issues/888) | the import reuses a type from another chapter and writes no `using` for it (CS0246) | the `using` by hand (batch 1, item 1) |
 | [JasperFx/bobcat#889](https://github.com/JasperFx/bobcat/issues/889) | `--aggregate` does not override the stream-start inference for a given-less example | the definition edited to `.Against<DogListing>()` (batch 2, item 1) |
 | [JasperFx/wolverine#6077](https://github.com/JasperFx/wolverine/issues/6077) | `write-specs` writes ordinary specs for board examples that cannot pass; folded steps' props never reach the act | six specs as `Lifecycle.Acceptance`; two acts given their status by hand (batch 2, items 4 and 5) |
+| [JasperFx/bobcat#890](https://github.com/JasperFx/bobcat/issues/890) | `--chapter` makes steps a chapter repeats from another into its own slices, silently | the three sign-up slices removed from TheWouldBeAdopter (batch 3, item 1) |
+| [JasperFx/bobcat#891](https://github.com/JasperFx/bobcat/issues/891) | an event after a screen that follows an event is dropped, with no callout | the event declared on its command by hand (batch 3, item 2) |
+| [JasperFx/bobcat#892](https://github.com/JasperFx/bobcat/issues/892) | `Specify<T>()` fills a strong-typed id with `Guid.Empty` | none |
 | [JasperFx/wolverine#6075](https://github.com/JasperFx/wolverine/issues/6075) | `write-specs` leaves a command's `{Aggregate}Id` identity unbound on the act | one `.With` on the generated act (batch 1, item 2) |
+
+## Hand-over (2026-12-01, after batch 3)
+
+**Done:** 9 of 28 chapters, 62 slices. BookingAppointments, VolunteeringAndHomeChecks (before this log),
+FosteringADog, SurrenderingYourDog, TheShelterRescueOrgSigningUp, ShelterManagingListings, TheWouldBeAdopter,
+CheckingApplicationStatus, ShelterReviewsApplication. Suite: 256 specifications, 243 green, 13 acceptance specs
+not yet passing (all generated, all unsatisfiable as the board writes their examples, JasperFx/wolverine#6077),
+0 failed. `describe-event-model --hotspots-only`: 0 slices.
+
+**Next:** batch 4 is ResumingADraftApplication (DraftApplication; its Submit Application folds into
+TheWouldBeAdopter's slice, already built) and SurrenderingYourDogFullIntake (the in-progress intake behind
+SurrenderingYourDog's Accept; its Update Listing Status folds into ShelterManagingListings' slice; it reads
+`ShelterAccount.SurrenderIntakeMode`). Then the order this log was planned in:
+VolunteerShiftRoster; MakingADonation, ManagingARecurringDonation; AccountProfileSettings,
+ManagingNotificationPreferences, BootstrappingTheFirstAdmin; HandlingDataSubjectRequests, ErasureCascade;
+ManagingTipsHealthContent, TrainingAndTips, HandlingGeneralFeedbackSupport; AdminDashboardLandingView,
+UploadShareRemovePhotosAndVideos, TheUrgentSearch; TheCuriousNewDogOwner, TheSkepticalParent,
+ShelterConfiguresNotificationTemplates. TheCuriousNewDogOwner owns the sign-up slices removed from
+TheWouldBeAdopter (bobcat#890), and its import will meet the `SignUp` / `ProfileConfirmed` stand-ins
+(bobcat#888).
+
+**How a batch runs:** each batch is one subagent working from a brief that carries the "Lessons" from the
+batches above: trial import into a scratch copy, the same `--starts-stream` / `--aggregate` answers to the
+import and `write-specs`, generator output in its own commits, Acceptance only for a generated spec the
+board's example makes unsatisfiable. Batches land straight on `main` once the full suite and
+`describe-event-model` are green (no PRs since batch 2).
+
+**Open defects:** the table above. JasperFx/wolverine#6075 and #6077 have a fix open, JasperFx/wolverine PR
+6081, not in a release yet: once a WolverineFx release carries it, re-run `write-specs` for the affected
+chapters to see whether the one `.With` (batch 1) and the 13 Acceptance markers can go.
+
+**Environment note:** the shared Postgres on 5433 (`wolverine-postgresql-1`, another project's) went down
+mid-batch 3; the final run used this repository's own compose service, which was stopped afterwards.
 
 ## Batch log
 
@@ -274,7 +311,7 @@ MarkApplicationStale and CloseStaleApplication are scheduled cascades: RequestAd
 (`an_unanswered_request_goes_stale_and_then_closes`). The home check is not a precondition of approval; a spec approves
 an application with its home check still open. AdoptionListings and DogProfile fold the DogListing events.
 
-**1. TheWouldBeAdopter's repeated sign-up steps became its own slices (Bobcat import, defect candidate).** The board's
+**1. TheWouldBeAdopter's repeated sign-up steps became its own slices (Bobcat import, [JasperFx/bobcat#890](https://github.com/JasperFx/bobcat/issues/890)).** The board's
 TheWouldBeAdopter steps repeat TheCuriousNewDogOwner's `Sign Up` screen, Initiate Sign-Up, Send Confirmation Email and
 Confirm Profile. With `--chapter` naming only this batch, the import made them three TheWouldBeAdopter slices on a new
 `SignUp` aggregate (`SignUpId` in Identities.cs), with stubs, and `write-specs` wrote three specs; no callout said the
@@ -288,7 +325,7 @@ TheCuriousNewDogOwner; `SignUp` and `ProfileConfirmed` stay as stand-ins, becaus
 this batch met it for `Application`. A re-run of `write-specs` with `--chapter TheWouldBeAdopter` would write the three
 specs again.
 
-**2. The import dropped "Application Limit Reached" without a word (Bobcat import, defect candidate).** The chapter's
+**2. The import dropped "Application Limit Reached" without a word (Bobcat import, [JasperFx/bobcat#891](https://github.com/JasperFx/bobcat/issues/891)).** The chapter's
 steps are `c: Submit Application`, `e: Application Submitted`, `t: Application Limit Reached`, `e: Application Limit
 Reached` (props `maxOpenApplications`), `c: Resubmit Same Application`. The import took the screen as Resubmit's trigger
 (`TriggeredBy("Application Limit Reached", …)`), attached the event to no slice, wrote no type for it, and printed no
@@ -319,7 +356,7 @@ ReviewApplication, `ApplicationApproved` beside ApproveApplication; ShelterManag
 and its projection (`ListingAdoption.cs`). The `using` lines went with the review commit. `write-specs` reported
 `field-removed-on-board` for `ApplicationApproved.DogListingId`, batch 2's hand addition (batch 1, item 3).
 
-**5. A strong-typed id fills as `default`, not a fresh value (Bobcat partial objects, defect candidate or skill gap).**
+**5. A strong-typed id fills as `default`, not a fresh value (Bobcat partial objects, [JasperFx/bobcat#892](https://github.com/JasperFx/bobcat/issues/892)).**
 The authoring skill says the `PredictableValues` policy fills "a fresh `Guid`". A `Guid` member does (`ApplicantOwnerId:
 #ApplicantOwner`); a `DogListingId` or `ApplicationId` member of a built `Specify<T>()` is `DogListingId(00000000-…)`.
 So `review_application.application_reviewed` and `withdraw_application.application_withdrawn` get Wolverine's 400 "The
