@@ -56,54 +56,57 @@ public class Surrender
 
     public void Apply(AdditionalSurrenderDetailsSubmitted e) => Status = SurrenderStatus.AdditionalDetailsSubmitted;
 
-    public void Apply(DogSurrenderAccepted e) => Status = SurrenderStatus.Accepted;
+    public void Apply(DogSurrenderAccepted e)
+    {
+        Status = SurrenderStatus.Accepted;
+        IntakeMode = e.IntakeMode;
+    }
 
     public void Apply(DogSurrenderDeclined e) => Status = SurrenderStatus.Declined;
 
-    public void Apply(AddedToWaitingList e)
-    {
-        // TODO: fold AddedToWaitingList into the aggregate
-    }
+    // ---- The in-progress intake, SurrenderingYourDogFullIntake. A FullIntake shelter's acceptance opens it rather
+    // ---- than closing the request; the staff steps fold here, on the request's own stream.
 
-    public void Apply(SurrenderPaperworkCompleted e)
-    {
-        // TODO: fold SurrenderPaperworkCompleted into the aggregate
-    }
+    public SurrenderIntakeMode IntakeMode { get; set; }
+    public int? WaitlistPosition { get; set; }
+    public DateTimeOffset? IntakeAppointmentDate { get; set; }
+    public bool PaperworkCompleted { get; set; }
+    public bool FeeSettled { get; set; }
+    public bool HealthChecked { get; set; }
 
-    public void Apply(OwnershipTransferred e)
-    {
-        // TODO: fold OwnershipTransferred into the aggregate
-    }
+    /// <summary>Null until a behavior test has been performed; then whether the dog can be rehomed.</summary>
+    public bool? SuitableForRehoming { get; set; }
 
-    public void Apply(OutcomeReviewFlagged e)
-    {
-        // TODO: fold OutcomeReviewFlagged into the aggregate
-    }
+    public bool FlaggedForOutcomeReview { get; set; }
+    public DateTimeOffset? OwnershipTransferredAt { get; set; }
+    public bool EuthanasiaRecorded { get; set; }
 
-    public void Apply(SurrenderFeePaid e)
-    {
-        // TODO: fold SurrenderFeePaid into the aggregate
-    }
+    /// <summary>On the waiting list until its intake appointment is scheduled.</summary>
+    public bool IsOnWaitingList => WaitlistPosition is not null && IntakeAppointmentDate is null;
 
-    public void Apply(BehaviorTestCompleted e)
-    {
-        // TODO: fold BehaviorTestCompleted into the aggregate
-    }
+    /// <summary>The intake ends with the dog the shelter's, or with the recorded outcome.</summary>
+    public bool IsIntakeFinished => OwnershipTransferredAt is not null || EuthanasiaRecorded;
 
-    public void Apply(HealthCheckCompleted e)
-    {
-        // TODO: fold HealthCheckCompleted into the aggregate
-    }
+    /// <summary>Accepted by a FullIntake shelter and not finished: the state the pipeline's staff steps work on.</summary>
+    public bool IsIntakeOpen => Status == SurrenderStatus.Accepted && IntakeMode == SurrenderIntakeMode.FullIntake && !IsIntakeFinished;
 
-    public void Apply(EuthanasiaRecorded e)
-    {
-        // TODO: fold EuthanasiaRecorded into the aggregate
-    }
+    public void Apply(AddedToWaitingList e) => WaitlistPosition = e.WaitlistPosition;
 
-    public void Apply(IntakeAppointmentScheduled e)
-    {
-        // TODO: fold IntakeAppointmentScheduled into the aggregate
-    }
+    public void Apply(IntakeAppointmentScheduled e) => IntakeAppointmentDate = e.AppointmentDate;
+
+    public void Apply(SurrenderPaperworkCompleted e) => PaperworkCompleted = true;
+
+    public void Apply(SurrenderFeePaid e) => FeeSettled = true;
+
+    public void Apply(HealthCheckCompleted e) => HealthChecked = true;
+
+    public void Apply(BehaviorTestCompleted e) => SuitableForRehoming = e.SuitableForRehoming;
+
+    public void Apply(OwnershipTransferred e) => OwnershipTransferredAt = e.TransferredAt;
+
+    public void Apply(OutcomeReviewFlagged e) => FlaggedForOutcomeReview = true;
+
+    public void Apply(EuthanasiaRecorded e) => EuthanasiaRecorded = true;
 }
 
 public static class GetSurrenderEndpoint

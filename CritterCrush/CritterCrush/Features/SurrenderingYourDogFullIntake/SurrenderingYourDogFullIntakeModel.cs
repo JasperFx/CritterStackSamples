@@ -210,7 +210,7 @@ public class SurrenderingYourDogFullIntakeModel : EventModelDefinition
 
         model.Shape<ConfigureSurrenderIntakeMode>()
             .Field("Id").OfType<ShelterId>().Identity()
-            .Field("Mode").OfType<string>();
+            .Field("Mode").OfType<SurrenderIntakeMode>();
 
         // The board's surrenderRequestId on each intake step is the Surrender's own identity, the Id: the intake is the
         // accepted surrender request's own stream, not a second one, so the duplicate member is gone from the commands.
@@ -228,7 +228,7 @@ public class SurrenderingYourDogFullIntakeModel : EventModelDefinition
 
         model.Shape<PaySurrenderFee>()
             .Field("Id").OfType<SurrenderId>().Identity()
-            .Field("FeeAmount").OfType<int>()
+            .Field("FeeAmount").OfType<decimal>()
             .Field("FeeWaived").OfType<bool>();
 
         model.Shape<PerformHealthCheck>()
@@ -259,7 +259,7 @@ public class SurrenderingYourDogFullIntakeModel : EventModelDefinition
             .Field("AuthorizedBy").OfType<string>();
 
         model.Shape<SurrenderIntakeModeConfigured>()
-            .Field("Mode").OfType<string>();
+            .Field("Mode").OfType<SurrenderIntakeMode>();
 
         model.Shape<AddedToWaitingList>()
             .Field("WaitlistPosition").OfType<int>();
@@ -272,7 +272,7 @@ public class SurrenderingYourDogFullIntakeModel : EventModelDefinition
             .Field("OwnershipProofType").OfType<string>();
 
         model.Shape<SurrenderFeePaid>()
-            .Field("FeeAmount").OfType<int>()
+            .Field("FeeAmount").OfType<decimal>()
             .Field("FeeWaived").OfType<bool>();
 
         model.Shape<HealthCheckCompleted>()

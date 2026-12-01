@@ -24,7 +24,7 @@ public enum ShelterStatus
 /// the stream started by RequestShelterAccount: a rescue organisation's request for a shelter account, through
 /// verification, to the account itself.
 /// the aggregate behind FlagVerificationIssues, ResubmitShelterAccountRequest, VerifyShelter, CreateShelterAccount,
-/// AddDogListing, ApproveShelterAccount, RejectShelterApplication.
+/// AddDogListing, ApproveShelterAccount, RejectShelterApplication, ConfigureSurrenderIntakeMode.
 /// </summary>
 public class Shelter
 {
@@ -32,6 +32,9 @@ public class Shelter
     public string BusinessDetails { get; set; } = string.Empty;
     public Guid UtilityBillDocumentId { get; set; }
     public ShelterStatus Status { get; set; }
+
+    /// <summary>The board's ShelterAccount.SurrenderIntakeMode (SurrenderingYourDogFullIntake): Simple until configured.</summary>
+    public SurrenderIntakeMode SurrenderIntakeMode { get; set; }
 
     /// <summary>A request an admin can verify: the first one, or one resubmitted after its issues.</summary>
     public bool IsAwaitingVerification => Status is ShelterStatus.Requested or ShelterStatus.Resubmitted;
@@ -63,10 +66,7 @@ public class Shelter
 
     public void Apply(ShelterApplicationRejected e) => Status = ShelterStatus.Rejected;
 
-    public void Apply(SurrenderIntakeModeConfigured e)
-    {
-        // TODO: fold SurrenderIntakeModeConfigured into the aggregate
-    }
+    public void Apply(SurrenderIntakeModeConfigured e) => SurrenderIntakeMode = e.Mode;
 }
 
 public static class GetShelterEndpoint

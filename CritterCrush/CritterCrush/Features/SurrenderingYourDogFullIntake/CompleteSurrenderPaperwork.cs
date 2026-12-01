@@ -1,8 +1,7 @@
-// Imported from an event model by `bobcat import-event-model`.
+// Imported from an event model by `bobcat import-event-model`, then filled in by hand.
 //
-// A stub has only the fields the model names, typed from what it declares or from its
-// example values, plus an Id where the model names no identity. Add the rest as the
-// behaviour takes shape. Nothing regenerates this file, so your edits are safe.
+// The records and the handler skeleton are the generator's; the fields, the guards and the bodies
+// are the implementation. Nothing regenerates this file.
 
 using System;
 using CritterCrush.SurrenderingYourDog;
@@ -14,7 +13,7 @@ using Wolverine.Persistence.EventSourcing;
 namespace CritterCrush.SurrenderingYourDogFullIntake;
 
 /// <summary>
-/// the command of CompleteSurrenderPaperwork.
+/// the command of CompleteSurrenderPaperwork: the owner signs the legal transfer and proves ownership.
 /// </summary>
 public record CompleteSurrenderPaperwork(SurrenderId Id, bool LegalTransferSigned, string OwnershipProofType);
 
@@ -23,26 +22,27 @@ public record CompleteSurrenderPaperwork(SurrenderId Id, bool LegalTransferSigne
 /// </summary>
 public record SurrenderPaperworkCompleted(bool LegalTransferSigned, string OwnershipProofType);
 
-// Scaffolded by `wolverine scaffold` from the declared Event Model slice 'CompleteSurrenderPaperwork'.
-// It is yours now: the scaffold never writes to this class again.
+/// <summary>
+/// The endpoint IS the handler: one transaction, honest status codes. Validate refuses with a 400 and the
+/// reason; a missing surrender is Wolverine's own 404, before Validate runs.
+/// </summary>
 public static class CompleteSurrenderPaperworkEndpoint
 {
     public static ProblemDetails Validate(CompleteSurrenderPaperwork command, Surrender surrender)
     {
-        // TODO: the guards your specifications describe. Return a ProblemDetails to refuse the request.
+        if (IntakeGuards.OpenIntake(surrender) is { } refused) return refused;
+
+        if (surrender.PaperworkCompleted)
+            return new ProblemDetails { Detail = "The surrender paperwork is already complete", Status = 400 };
+
+        if (!command.LegalTransferSigned)
+            return new ProblemDetails { Detail = "The legal transfer must be signed", Status = 400 };
+
         return WolverineContinue.NoProblems;
     }
 
     [WolverinePost("/api/complete-surrender-paperwork")]
     [EmptyResponse]
-    public static SurrenderPaperworkCompleted? Post(
-        CompleteSurrenderPaperwork command,
-        [WriteModel] Surrender surrender)
-    {
-        // Fill this in and delete the throw -- the shape is:
-        //     return new SurrenderPaperworkCompleted(...);   // or null when there is nothing to record
-        // If the stream may not exist yet, make the parameter Surrender?
-        // -- [WriteModel] then does not require it
-        throw new NotImplementedException("TODO: CompleteSurrenderPaperwork");
-    }
+    public static SurrenderPaperworkCompleted Post(CompleteSurrenderPaperwork command, [WriteModel] Surrender surrender)
+        => new(command.LegalTransferSigned, command.OwnershipProofType);
 }

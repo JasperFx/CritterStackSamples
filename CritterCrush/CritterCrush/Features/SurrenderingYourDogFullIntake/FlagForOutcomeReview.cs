@@ -1,8 +1,7 @@
-// Imported from an event model by `bobcat import-event-model`.
+// Imported from an event model by `bobcat import-event-model`, then filled in by hand.
 //
-// A stub has only the fields the model names, typed from what it declares or from its
-// example values, plus an Id where the model names no identity. Add the rest as the
-// behaviour takes shape. Nothing regenerates this file, so your edits are safe.
+// The records and the handler skeleton are the generator's; the fields, the guards and the bodies
+// are the implementation. Nothing regenerates this file.
 
 using System;
 using CritterCrush.SurrenderingYourDog;
@@ -14,33 +13,37 @@ using Wolverine.Persistence.EventSourcing;
 namespace CritterCrush.SurrenderingYourDogFullIntake;
 
 /// <summary>
-/// the command of FlagForOutcomeReview.
+/// the command of FlagForOutcomeReview: after a behavior test, the dog's outcome goes to review.
 /// </summary>
 public record FlagForOutcomeReview(SurrenderId Id, Guid DogId, string Reason, string FlaggedBy);
 
 /// <summary>
-/// emitted by FlagForOutcomeReview.
+/// emitted by FlagForOutcomeReview. The board gives the event no fields; the reason and who flagged it are the record.
 /// </summary>
-public record OutcomeReviewFlagged;
+public record OutcomeReviewFlagged(string Reason, string FlaggedBy);
 
-// Scaffolded by `wolverine scaffold` from the declared Event Model slice 'FlagForOutcomeReview'.
-// It is yours now: the scaffold never writes to this class again.
+/// <summary>
+/// The endpoint IS the handler: one transaction, honest status codes. Validate refuses with a 400 and the
+/// reason; a missing surrender is Wolverine's own 404, before Validate runs.
+/// </summary>
 public static class FlagForOutcomeReviewEndpoint
 {
-    public static ProblemDetails Validate(FlagForOutcomeReview command, Surrender surrender)
+    public static ProblemDetails Validate(Surrender surrender)
     {
-        // TODO: the guards your specifications describe. Return a ProblemDetails to refuse the request.
+        if (surrender.IsIntakeFinished)
+            return new ProblemDetails { Detail = "This intake is finished", Status = 400 };
+
+        if (surrender.SuitableForRehoming is null)
+            return new ProblemDetails { Detail = "The dog has not had a behavior test", Status = 400 };
+
+        if (surrender.FlaggedForOutcomeReview)
+            return new ProblemDetails { Detail = "This dog is already flagged for outcome review", Status = 400 };
+
         return WolverineContinue.NoProblems;
     }
 
     [WolverinePost("/api/flag-for-outcome-review")]
     [EmptyResponse]
-    public static OutcomeReviewFlagged? Post(FlagForOutcomeReview command, [WriteModel] Surrender surrender)
-    {
-        // Fill this in and delete the throw -- the shape is:
-        //     return new OutcomeReviewFlagged(...);   // or null when there is nothing to record
-        // If the stream may not exist yet, make the parameter Surrender?
-        // -- [WriteModel] then does not require it
-        throw new NotImplementedException("TODO: FlagForOutcomeReview");
-    }
+    public static OutcomeReviewFlagged Post(FlagForOutcomeReview command, [WriteModel] Surrender surrender)
+        => new(command.Reason, command.FlaggedBy);
 }

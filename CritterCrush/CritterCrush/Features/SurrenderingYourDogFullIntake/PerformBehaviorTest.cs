@@ -1,8 +1,7 @@
-// Imported from an event model by `bobcat import-event-model`.
+// Imported from an event model by `bobcat import-event-model`, then filled in by hand.
 //
-// A stub has only the fields the model names, typed from what it declares or from its
-// example values, plus an Id where the model names no identity. Add the rest as the
-// behaviour takes shape. Nothing regenerates this file, so your edits are safe.
+// The records and the handler skeleton are the generator's; the fields, the guards and the bodies
+// are the implementation. Nothing regenerates this file.
 
 using System;
 using CritterCrush.SurrenderingYourDog;
@@ -14,33 +13,27 @@ using Wolverine.Persistence.EventSourcing;
 namespace CritterCrush.SurrenderingYourDogFullIntake;
 
 /// <summary>
-/// the command of PerformBehaviorTest.
+/// the command of PerformBehaviorTest. As for the health check, the findings are the tester's to report.
 /// </summary>
-public record PerformBehaviorTest(SurrenderId Id, Guid DogId, string PerformedBy);
+public record PerformBehaviorTest(SurrenderId Id, Guid DogId, string PerformedBy, bool SuitableForRehoming, string BehaviorNotes);
 
 /// <summary>
-/// emitted by PerformBehaviorTest.
+/// emitted by PerformBehaviorTest: whether the dog can be rehomed decides between Finalize Ownership Transfer and
+/// Flag For Outcome Review.
 /// </summary>
-public record BehaviorTestCompleted(bool SuitableForRehoming, string BehaviorNotes);
+public record BehaviorTestCompleted(bool SuitableForRehoming, string BehaviorNotes, string PerformedBy);
 
-// Scaffolded by `wolverine scaffold` from the declared Event Model slice 'PerformBehaviorTest'.
-// It is yours now: the scaffold never writes to this class again.
+/// <summary>
+/// The endpoint IS the handler: one transaction, honest status codes. Validate refuses with a 400 and the
+/// reason; a missing surrender is Wolverine's own 404, before Validate runs.
+/// </summary>
 public static class PerformBehaviorTestEndpoint
 {
-    public static ProblemDetails Validate(PerformBehaviorTest command, Surrender surrender)
-    {
-        // TODO: the guards your specifications describe. Return a ProblemDetails to refuse the request.
-        return WolverineContinue.NoProblems;
-    }
+    public static ProblemDetails Validate(Surrender surrender)
+        => IntakeGuards.OpenIntake(surrender) ?? WolverineContinue.NoProblems;
 
     [WolverinePost("/api/perform-behavior-test")]
     [EmptyResponse]
-    public static BehaviorTestCompleted? Post(PerformBehaviorTest command, [WriteModel] Surrender surrender)
-    {
-        // Fill this in and delete the throw -- the shape is:
-        //     return new BehaviorTestCompleted(...);   // or null when there is nothing to record
-        // If the stream may not exist yet, make the parameter Surrender?
-        // -- [WriteModel] then does not require it
-        throw new NotImplementedException("TODO: PerformBehaviorTest");
-    }
+    public static BehaviorTestCompleted Post(PerformBehaviorTest command, [WriteModel] Surrender surrender)
+        => new(command.SuitableForRehoming, command.BehaviorNotes, command.PerformedBy);
 }

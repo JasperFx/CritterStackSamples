@@ -1,8 +1,7 @@
-// Imported from an event model by `bobcat import-event-model`.
+// Imported from an event model by `bobcat import-event-model`, then filled in by hand.
 //
-// A stub has only the fields the model names, typed from what it declares or from its
-// example values, plus an Id where the model names no identity. Add the rest as the
-// behaviour takes shape. Nothing regenerates this file, so your edits are safe.
+// The records and the handler skeleton are the generator's; the fields, the guards and the bodies
+// are the implementation. Nothing regenerates this file.
 
 using System;
 using CritterCrush.TheShelterRescueOrgSigningUp;
@@ -14,35 +13,39 @@ using Wolverine.Persistence.EventSourcing;
 namespace CritterCrush.SurrenderingYourDogFullIntake;
 
 /// <summary>
-/// the command of ConfigureSurrenderIntakeMode.
+/// How a shelter takes in a surrendered dog. Simple is the zero value, the board's safe default: a shelter that never
+/// configured one keeps SurrenderingYourDog's Request, Review, Accept or Decline. FullIntake opens the intake pipeline.
 /// </summary>
-public record ConfigureSurrenderIntakeMode(ShelterId Id, string Mode);
+public enum SurrenderIntakeMode
+{
+    Simple,
+    FullIntake
+}
 
 /// <summary>
-/// emitted by ConfigureSurrenderIntakeMode.
+/// the command of ConfigureSurrenderIntakeMode: the shelter's staff choose the mode on the shelter's settings.
 /// </summary>
-public record SurrenderIntakeModeConfigured(string Mode);
+public record ConfigureSurrenderIntakeMode(ShelterId Id, SurrenderIntakeMode Mode);
 
-// Scaffolded by `wolverine scaffold` from the declared Event Model slice 'ConfigureSurrenderIntakeMode'.
-// It is yours now: the scaffold never writes to this class again.
+/// <summary>
+/// emitted by ConfigureSurrenderIntakeMode, on the shelter's own stream.
+/// </summary>
+public record SurrenderIntakeModeConfigured(SurrenderIntakeMode Mode);
+
+/// <summary>
+/// The endpoint IS the handler: one transaction, honest status codes. Validate refuses with a 400 and the
+/// reason; a missing shelter is Wolverine's own 404, before Validate runs.
+/// </summary>
 public static class ConfigureSurrenderIntakeModeEndpoint
 {
-    public static ProblemDetails Validate(ConfigureSurrenderIntakeMode command, Shelter shelter)
-    {
-        // TODO: the guards your specifications describe. Return a ProblemDetails to refuse the request.
-        return WolverineContinue.NoProblems;
-    }
+    /// <summary>A shelter's settings exist once its account does.</summary>
+    public static ProblemDetails Validate(Shelter shelter)
+        => shelter.IsActive
+            ? WolverineContinue.NoProblems
+            : new ProblemDetails { Detail = "This shelter account is not active", Status = 400 };
 
     [WolverinePost("/api/configure-surrender-intake-mode")]
     [EmptyResponse]
-    public static SurrenderIntakeModeConfigured? Post(
-        ConfigureSurrenderIntakeMode command,
-        [WriteModel] Shelter shelter)
-    {
-        // Fill this in and delete the throw -- the shape is:
-        //     return new SurrenderIntakeModeConfigured(...);   // or null when there is nothing to record
-        // If the stream may not exist yet, make the parameter Shelter?
-        // -- [WriteModel] then does not require it
-        throw new NotImplementedException("TODO: ConfigureSurrenderIntakeMode");
-    }
+    public static SurrenderIntakeModeConfigured Post(ConfigureSurrenderIntakeMode command, [WriteModel] Shelter shelter)
+        => new(command.Mode);
 }

@@ -1,8 +1,7 @@
-// Imported from an event model by `bobcat import-event-model`.
+// Imported from an event model by `bobcat import-event-model`, then filled in by hand.
 //
-// A stub has only the fields the model names, typed from what it declares or from its
-// example values, plus an Id where the model names no identity. Add the rest as the
-// behaviour takes shape. Nothing regenerates this file, so your edits are safe.
+// The records and the handler skeleton are the generator's; the fields, the guards and the bodies
+// are the implementation. Nothing regenerates this file.
 
 using System;
 using CritterCrush.SurrenderingYourDog;
@@ -14,33 +13,35 @@ using Wolverine.Persistence.EventSourcing;
 namespace CritterCrush.SurrenderingYourDogFullIntake;
 
 /// <summary>
-/// the command of RecordEuthanasiaOutcome.
+/// the command of RecordEuthanasiaOutcome: the outcome of a review, authorized by a veterinarian.
 /// </summary>
 public record RecordEuthanasiaOutcome(SurrenderId Id, Guid DogId, string Reason, string AuthorizedBy);
 
 /// <summary>
-/// emitted by RecordEuthanasiaOutcome.
+/// emitted by RecordEuthanasiaOutcome: the intake is finished. The board cascades it into ShelterManagingListings'
+/// Remove Dog Listing (reason euthanized), which is not a board slice and is not built here.
 /// </summary>
-public record EuthanasiaRecorded;
+public record EuthanasiaRecorded(string Reason, string AuthorizedBy);
 
-// Scaffolded by `wolverine scaffold` from the declared Event Model slice 'RecordEuthanasiaOutcome'.
-// It is yours now: the scaffold never writes to this class again.
+/// <summary>
+/// The endpoint IS the handler: one transaction, honest status codes. Validate refuses with a 400 and the
+/// reason; a missing surrender is Wolverine's own 404, before Validate runs.
+/// </summary>
 public static class RecordEuthanasiaOutcomeEndpoint
 {
-    public static ProblemDetails Validate(RecordEuthanasiaOutcome command, Surrender surrender)
+    public static ProblemDetails Validate(Surrender surrender)
     {
-        // TODO: the guards your specifications describe. Return a ProblemDetails to refuse the request.
+        if (surrender.IsIntakeFinished)
+            return new ProblemDetails { Detail = "This intake is finished", Status = 400 };
+
+        if (!surrender.FlaggedForOutcomeReview)
+            return new ProblemDetails { Detail = "The dog is not flagged for outcome review", Status = 400 };
+
         return WolverineContinue.NoProblems;
     }
 
     [WolverinePost("/api/record-euthanasia-outcome")]
     [EmptyResponse]
-    public static EuthanasiaRecorded? Post(RecordEuthanasiaOutcome command, [WriteModel] Surrender surrender)
-    {
-        // Fill this in and delete the throw -- the shape is:
-        //     return new EuthanasiaRecorded(...);   // or null when there is nothing to record
-        // If the stream may not exist yet, make the parameter Surrender?
-        // -- [WriteModel] then does not require it
-        throw new NotImplementedException("TODO: RecordEuthanasiaOutcome");
-    }
+    public static EuthanasiaRecorded Post(RecordEuthanasiaOutcome command, [WriteModel] Surrender surrender)
+        => new(command.Reason, command.AuthorizedBy);
 }

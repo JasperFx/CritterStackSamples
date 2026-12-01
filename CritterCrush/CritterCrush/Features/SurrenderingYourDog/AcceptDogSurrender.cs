@@ -4,6 +4,11 @@
 // are the implementation. Nothing regenerates this file.
 
 using System;
+using System.Threading;
+using System.Threading.Tasks;
+using CritterCrush.SurrenderingYourDogFullIntake;
+using CritterCrush.TheShelterRescueOrgSigningUp;
+using Marten;
 using Microsoft.AspNetCore.Mvc;
 using Wolverine;
 using Wolverine.Http;
@@ -18,9 +23,13 @@ public record AcceptDogSurrender(SurrenderId Id);
 
 /// <summary>
 /// emitted by AcceptDogSurrender: the shelter takes the dog. The board cascades it into ShelterManagingListings
-/// (Add Dog Listing, status NotReadyYet), which is not built here.
+/// (Add Dog Listing, status NotReadyYet), which is not built here. IntakeMode is the shelter's setting when it accepted
+/// (SurrenderingYourDogFullIntake): Simple closes the request, as before; FullIntake opens the in-progress intake.
 /// </summary>
-public record DogSurrenderAccepted(DateTimeOffset AcceptedAt);
+public record DogSurrenderAccepted(DateTimeOffset AcceptedAt, SurrenderIntakeMode IntakeMode = SurrenderIntakeMode.Simple);
+
+/// <summary>The reviewing shelter's surrender intake mode; Simple when it set none, or the request names no shelter.</summary>
+public record ShelterIntakeMode(SurrenderIntakeMode Mode);
 
 /// <summary>
 /// The endpoint IS the handler: one transaction, honest status codes. Validate refuses with a 400 and the
@@ -43,8 +52,17 @@ public static class AcceptDogSurrenderEndpoint
         return WolverineContinue.NoProblems;
     }
 
+    /// <summary>The mode belongs to the shelter the review proposed the intake at.</summary>
+    public static async Task<ShelterIntakeMode> LoadAsync(Surrender surrender, IQuerySession session, CancellationToken token)
+    {
+        if (surrender.ShelterId is not { } shelterId) return new ShelterIntakeMode(SurrenderIntakeMode.Simple);
+
+        var shelter = await session.LoadAsync<Shelter>(new ShelterId(shelterId), token);
+        return new ShelterIntakeMode(shelter?.SurrenderIntakeMode ?? SurrenderIntakeMode.Simple);
+    }
+
     [WolverinePost("/api/accept-dog-surrender")]
     [EmptyResponse]
-    public static DogSurrenderAccepted Post(AcceptDogSurrender command, [WriteModel] Surrender surrender)
-        => new(DateTimeOffset.UtcNow);
+    public static DogSurrenderAccepted Post(AcceptDogSurrender command, [WriteModel] Surrender surrender, ShelterIntakeMode shelter)
+        => new(DateTimeOffset.UtcNow, shelter.Mode);
 }

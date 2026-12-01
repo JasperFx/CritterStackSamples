@@ -1,8 +1,7 @@
-// Imported from an event model by `bobcat import-event-model`.
+// Imported from an event model by `bobcat import-event-model`, then filled in by hand.
 //
-// A stub has only the fields the model names, typed from what it declares or from its
-// example values, plus an Id where the model names no identity. Add the rest as the
-// behaviour takes shape. Nothing regenerates this file, so your edits are safe.
+// The records and the handler skeleton are the generator's; the fields, the guards and the bodies
+// are the implementation. Nothing regenerates this file.
 
 using System;
 using CritterCrush.SurrenderingYourDog;
@@ -14,33 +13,26 @@ using Wolverine.Persistence.EventSourcing;
 namespace CritterCrush.SurrenderingYourDogFullIntake;
 
 /// <summary>
-/// the command of PerformHealthCheck.
+/// the command of PerformHealthCheck. The board puts the findings on the event only; the vet reports them here.
 /// </summary>
-public record PerformHealthCheck(SurrenderId Id, Guid DogId, string PerformedBy);
+public record PerformHealthCheck(SurrenderId Id, Guid DogId, string PerformedBy, bool VaccinesUpdated, string MicrochipStatus, bool HealthIssuesFound);
 
 /// <summary>
-/// emitted by PerformHealthCheck.
+/// emitted by PerformHealthCheck. PerformedBy is the command's, kept with the findings.
 /// </summary>
-public record HealthCheckCompleted(bool VaccinesUpdated, string MicrochipStatus, bool HealthIssuesFound);
+public record HealthCheckCompleted(bool VaccinesUpdated, string MicrochipStatus, bool HealthIssuesFound, string PerformedBy);
 
-// Scaffolded by `wolverine scaffold` from the declared Event Model slice 'PerformHealthCheck'.
-// It is yours now: the scaffold never writes to this class again.
+/// <summary>
+/// The endpoint IS the handler: one transaction, honest status codes. Validate refuses with a 400 and the
+/// reason; a missing surrender is Wolverine's own 404, before Validate runs.
+/// </summary>
 public static class PerformHealthCheckEndpoint
 {
-    public static ProblemDetails Validate(PerformHealthCheck command, Surrender surrender)
-    {
-        // TODO: the guards your specifications describe. Return a ProblemDetails to refuse the request.
-        return WolverineContinue.NoProblems;
-    }
+    public static ProblemDetails Validate(Surrender surrender)
+        => IntakeGuards.OpenIntake(surrender) ?? WolverineContinue.NoProblems;
 
     [WolverinePost("/api/perform-health-check")]
     [EmptyResponse]
-    public static HealthCheckCompleted? Post(PerformHealthCheck command, [WriteModel] Surrender surrender)
-    {
-        // Fill this in and delete the throw -- the shape is:
-        //     return new HealthCheckCompleted(...);   // or null when there is nothing to record
-        // If the stream may not exist yet, make the parameter Surrender?
-        // -- [WriteModel] then does not require it
-        throw new NotImplementedException("TODO: PerformHealthCheck");
-    }
+    public static HealthCheckCompleted Post(PerformHealthCheck command, [WriteModel] Surrender surrender)
+        => new(command.VaccinesUpdated, command.MicrochipStatus, command.HealthIssuesFound, command.PerformedBy);
 }
