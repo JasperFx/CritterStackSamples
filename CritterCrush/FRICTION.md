@@ -14,12 +14,15 @@ Starting point (2026-11-30): two chapters (BookingAppointments, VolunteeringAndH
 | Batch | Chapters | PR |
 |---|---|---|
 | 1 | FosteringADog, SurrenderingYourDog: 16 slices, 17 generated + 45 hand-written specs (125 in the suite) | [#37](https://github.com/JasperFx/CritterStackSamples/pull/37) |
+| 2 | TheShelterRescueOrgSigningUp, ShelterManagingListings: 12 slices, 18 generated (6 as acceptance, not yet passing) + 40 hand-written specs (183 in the suite, 177 green) | pushed to main |
 
 ## Open defects
 
 | Issue | Symptom | Workaround in this sample |
 |---|---|---|
 | [JasperFx/bobcat#888](https://github.com/JasperFx/bobcat/issues/888) | the import reuses a type from another chapter and writes no `using` for it (CS0246) | the `using` by hand (batch 1, item 1) |
+| [JasperFx/bobcat#889](https://github.com/JasperFx/bobcat/issues/889) | `--aggregate` does not override the stream-start inference for a given-less example | the definition edited to `.Against<DogListing>()` (batch 2, item 1) |
+| [JasperFx/wolverine#6077](https://github.com/JasperFx/wolverine/issues/6077) | `write-specs` writes ordinary specs for board examples that cannot pass; folded steps' props never reach the act | six specs as `Lifecycle.Acceptance`; two acts given their status by hand (batch 2, items 4 and 5) |
 | [JasperFx/wolverine#6075](https://github.com/JasperFx/wolverine/issues/6075) | `write-specs` leaves a command's `{Aggregate}Id` identity unbound on the act | one `.With` on the generated act (batch 1, item 2) |
 
 ## Batch log
@@ -147,8 +150,8 @@ on `DogListingRemoved` / `DogListingEdited`, cascading into Notifications (Appli
 ApplicationListingChangedV1) and, for the cancellations, TheWouldBeAdopter's applications; none is built, so neither
 automation is.
 
-**1. `--aggregate Slice=Type` does not stop a given-less example from starting the stream (Bobcat import, defect
-candidate).** `bobcat help import-event-model` says `--aggregate` is "the aggregate a slice decides against", which
+**1. `--aggregate Slice=Type` does not stop a given-less example from starting the stream (Bobcat import,
+[JasperFx/bobcat#889](https://github.com/JasperFx/bobcat/issues/889)).** `bobcat help import-event-model` says `--aggregate` is "the aggregate a slice decides against", which
 "wins over the one inferred". For `EditDogListing` and `RemoveDogListing`, whose board examples give no earlier event,
 the report said `aggregate(s) DogListing from --aggregate / --starts-stream` and the definition still said
 `.StartsStream<DogListing>()`, with no `Id` on either command and no `inferred-stream-start` callout in `--json` to
@@ -187,7 +190,11 @@ commit (33663c6); the stubs stay, emitted by nothing, documented as the unbuilt 
 `write-specs` also wrote the `ApplicationApproved` stub itself ("Stubs …: wrote 1"): the import named the event in a
 given and wrote no type for it.
 
-**5. Six generated specifications the board's examples make unsatisfiable (left red, reported).**
+**5. Six generated specifications the board's examples make unsatisfiable ([JasperFx/wolverine#6077](https://github.com/JasperFx/wolverine/issues/6077)).**
+Their bodies and assertions are as generated; each one's `[Fact]` is `[BobcatSpec(Lifecycle = Lifecycle.Acceptance)]` with
+a comment naming why, so it runs on every run and Bobcat reports `acceptance spec, not yet passing: …` (xUnit counts
+it skipped) instead of failing the build. When a tooling fix makes one pass, Bobcat says it is ready to promote:
+put `[Fact]` back. The suite: 183, 177 green, 6 acceptance-not-yet-passing, 0 failed.
 - `edit_dog_listing.dog_listing_edited`, `remove_dog_listing.dog_listing_removed`: item 1. Wolverine answers 400,
   "The identity of the DogListing to write to is missing from the request"; the assertion expects a new stream. The
   board's examples omit the listing being edited or removed.

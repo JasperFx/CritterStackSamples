@@ -19,6 +19,8 @@ where and when it came from and how to run the import again. Two chapters are bu
 | **VolunteeringAndHomeChecks** | 7 commands, 1 view | It emits the event one of those automations waits for, so the cross-chapter link is a real link and not an integration contract |
 | **FosteringADog** | 8 commands, 1 view | <!-- JEREMY: why --> Emits `DogPlacedInFoster`, which BookingAppointments' foster handover automation consumes |
 | **SurrenderingYourDog** | 6 commands, 1 view | <!-- JEREMY: why --> Emits `SurrenderRequestReviewed`, which BookingAppointments' surrender intake automation consumes |
+| **TheShelterRescueOrgSigningUp** | 8 commands (4 endpoints, 4 message handlers) | <!-- JEREMY: why --> Starts the `Shelter` and `DogListing` streams later chapters refer to |
+| **ShelterManagingListings** | 3 commands, 1 view | <!-- JEREMY: why --> The listing's lifecycle and status |
 
 <!-- JEREMY: the counts and the loop below still describe the first two chapters; the chapters added since,
      with their counts, are in FRICTION.md's progress table. -->
