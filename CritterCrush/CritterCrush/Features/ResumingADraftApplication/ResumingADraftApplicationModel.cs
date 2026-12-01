@@ -17,7 +17,7 @@ public class ResumingADraftApplicationModel : EventModelDefinition
         model.InChapter("ResumingADraftApplication");
         // ⚠ inferred: 2 of the 2 commands here decide against DraftApplication, so it is the
         // default; .Against<T>() on a slice replaces it, and .NoAggregate() says it has none.
-        model.ForAggregate<DraftApplication>().IdentifiedBy<DraftApplicationId>().Inferred();
+        model.ForAggregate<DraftApplication>().IdentifiedBy<DraftApplicationId>();
 
         // From chapter 'ResumingADraftApplication', actor 'Member'.
         // ⚠ slice 'DraftApplications': the view consumes no event — no event precedes 'DraftApplications' in any chapter.
@@ -40,7 +40,7 @@ public class ResumingADraftApplicationModel : EventModelDefinition
         // ⚠ inferred: starts the DraftApplication stream — no example gives it an earlier DraftApplication event; 'DraftApplication' is the subject 3 of its 4 events share.
         model.Command<StartDraftApplication>()
             .TriggeredBy("Start Draft Application", TriggerKind.Http)
-            .StartsStream<DraftApplication>().Inferred()
+            .StartsStream<DraftApplication>()
             .Emits<DraftApplicationStarted>()
             .OnStream<DraftApplication>()
             .LinksToSpecification("StartDraftApplication/draft application started", new SpecificationBody
