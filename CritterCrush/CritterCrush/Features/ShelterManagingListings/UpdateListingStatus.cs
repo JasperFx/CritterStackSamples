@@ -5,6 +5,11 @@
 // behaviour takes shape. Nothing regenerates this file, so your edits are safe.
 
 using System;
+using CritterCrush.TheShelterRescueOrgSigningUp;
+using Microsoft.AspNetCore.Mvc;
+using Wolverine;
+using Wolverine.Http;
+using Wolverine.Persistence.EventSourcing;
 
 namespace CritterCrush.ShelterManagingListings;
 
@@ -32,3 +37,23 @@ public record ApplicationsCancelledForRemovedListing;
 /// emitted by UpdateListingStatus.
 /// </summary>
 public record ApplicantNotifiedOfListingChange;
+
+// Scaffolded by `wolverine scaffold` from the declared Event Model slice 'UpdateListingStatus'.
+// It is yours now: the scaffold never writes to this class again.
+public static class UpdateListingStatusEndpoint
+{
+    public static ProblemDetails Validate(UpdateListingStatus command, DogListing dogListing)
+    {
+        // TODO: the guards your specifications describe. Return a ProblemDetails to refuse the request.
+        return WolverineContinue.NoProblems;
+    }
+
+    [WolverinePost("/api/update-listing-status")]
+    [EmptyResponse]
+    public static EventsToAppend Post(UpdateListingStatus command, [WriteModel] DogListing dogListing)
+    {
+        // Fill this in and delete the throw -- the shape is:
+        //     return new EventsToAppend { new ListingStatusUpdated(...), new ListingStatusUpdateBlockedAdoptedRequiresApproval(...) };
+        throw new NotImplementedException("TODO: UpdateListingStatus");
+    }
+}

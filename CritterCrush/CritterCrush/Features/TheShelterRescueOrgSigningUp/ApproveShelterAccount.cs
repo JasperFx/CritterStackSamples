@@ -5,6 +5,8 @@
 // behaviour takes shape. Nothing regenerates this file, so your edits are safe.
 
 using System;
+using Wolverine;
+using Wolverine.Persistence.EventSourcing;
 
 namespace CritterCrush.TheShelterRescueOrgSigningUp;
 
@@ -17,3 +19,19 @@ public record ApproveShelterAccount(ShelterId Id);
 /// emitted by ApproveShelterAccount.
 /// </summary>
 public record ShelterAccountCreatedAdminOverride;
+
+// Scaffolded by `wolverine scaffold` from the declared Event Model slice 'ApproveShelterAccount'.
+// It is yours now: the scaffold never writes to this class again.
+public static class ApproveShelterAccountHandler
+{
+    public static ShelterAccountCreatedAdminOverride? Handle(
+        ApproveShelterAccount command,
+        [WriteModel] Shelter shelter)
+    {
+        // Fill this in and delete the throw -- the shape is:
+        //     return new ShelterAccountCreatedAdminOverride(...);   // or null when there is nothing to record
+        // If the stream may not exist yet, make the parameter Shelter?
+        // -- [WriteModel] then does not require it
+        throw new NotImplementedException("TODO: ApproveShelterAccount");
+    }
+}

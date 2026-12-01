@@ -5,6 +5,8 @@
 // behaviour takes shape. Nothing regenerates this file, so your edits are safe.
 
 using System;
+using Wolverine;
+using Wolverine.Persistence.EventSourcing;
 
 namespace CritterCrush.TheShelterRescueOrgSigningUp;
 
@@ -17,3 +19,17 @@ public record RejectShelterApplication(ShelterId Id, string Reason);
 /// emitted by RejectShelterApplication.
 /// </summary>
 public record ShelterApplicationRejected;
+
+// Scaffolded by `wolverine scaffold` from the declared Event Model slice 'RejectShelterApplication'.
+// It is yours now: the scaffold never writes to this class again.
+public static class RejectShelterApplicationHandler
+{
+    public static ShelterApplicationRejected? Handle(RejectShelterApplication command, [WriteModel] Shelter shelter)
+    {
+        // Fill this in and delete the throw -- the shape is:
+        //     return new ShelterApplicationRejected(...);   // or null when there is nothing to record
+        // If the stream may not exist yet, make the parameter Shelter?
+        // -- [WriteModel] then does not require it
+        throw new NotImplementedException("TODO: RejectShelterApplication");
+    }
+}

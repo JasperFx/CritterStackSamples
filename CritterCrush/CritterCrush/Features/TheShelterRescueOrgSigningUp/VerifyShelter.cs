@@ -5,6 +5,8 @@
 // behaviour takes shape. Nothing regenerates this file, so your edits are safe.
 
 using System;
+using Wolverine;
+using Wolverine.Persistence.EventSourcing;
 
 namespace CritterCrush.TheShelterRescueOrgSigningUp;
 
@@ -22,3 +24,15 @@ public record ShelterReverified;
 /// emitted by VerifyShelter.
 /// </summary>
 public record ShelterVerified;
+
+// Scaffolded by `wolverine scaffold` from the declared Event Model slice 'VerifyShelter'.
+// It is yours now: the scaffold never writes to this class again.
+public static class VerifyShelterHandler
+{
+    public static EventsToAppend Handle(VerifyShelter command, [WriteModel] Shelter shelter)
+    {
+        // Fill this in and delete the throw -- the shape is:
+        //     return new EventsToAppend { new ShelterReverified(...), new ShelterVerified(...) };
+        throw new NotImplementedException("TODO: VerifyShelter");
+    }
+}

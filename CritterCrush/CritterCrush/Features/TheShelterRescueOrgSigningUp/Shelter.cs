@@ -12,4 +12,47 @@ namespace CritterCrush.TheShelterRescueOrgSigningUp;
 /// the stream started by RequestShelterAccount.
 /// the aggregate behind FlagVerificationIssues, ResubmitShelterAccountRequest, VerifyShelter, CreateShelterAccount, AddDogListing, ApproveShelterAccount, RejectShelterApplication.
 /// </summary>
-public class Shelter { public ShelterId Id { get; set; } }
+public class Shelter
+{
+    public ShelterId Id { get; set; }
+
+    public void Apply(ShelterAccountRequested e)
+    {
+        // TODO: fold ShelterAccountRequested into the aggregate
+    }
+
+    public void Apply(ShelterAccountCreatedAdminOverride e)
+    {
+        // TODO: fold ShelterAccountCreatedAdminOverride into the aggregate
+    }
+
+    public void Apply(ShelterAccountCreated e)
+    {
+        // TODO: fold ShelterAccountCreated into the aggregate
+    }
+
+    public void Apply(VerificationIssuesFound e)
+    {
+        // TODO: fold VerificationIssuesFound into the aggregate
+    }
+
+    public void Apply(ShelterApplicationRejected e)
+    {
+        // TODO: fold ShelterApplicationRejected into the aggregate
+    }
+
+    public void Apply(ShelterAccountRequestResubmitted e)
+    {
+        // TODO: fold ShelterAccountRequestResubmitted into the aggregate
+    }
+
+    public void Apply(ShelterReverified e)
+    {
+        // TODO: fold ShelterReverified into the aggregate
+    }
+
+    public void Apply(ShelterVerified e)
+    {
+        // TODO: fold ShelterVerified into the aggregate
+    }
+}

@@ -5,6 +5,7 @@
 // behaviour takes shape. Nothing regenerates this file, so your edits are safe.
 
 using System;
+using CritterCrush.ShelterManagingListings;
 
 namespace CritterCrush.TheShelterRescueOrgSigningUp;
 
@@ -12,4 +13,32 @@ namespace CritterCrush.TheShelterRescueOrgSigningUp;
 /// the stream started by AddDogListing, EditDogListing, RemoveDogListing.
 /// the aggregate behind UpdateListingStatus.
 /// </summary>
-public class DogListing { public DogListingId Id { get; set; } }
+public class DogListing
+{
+    public DogListingId Id { get; set; }
+
+    public void Apply(DogListingAdded e)
+    {
+        // TODO: fold DogListingAdded into the aggregate
+    }
+
+    public void Apply(DogListingEdited e)
+    {
+        // TODO: fold DogListingEdited into the aggregate
+    }
+
+    public void Apply(DogListingRemoved e)
+    {
+        // TODO: fold DogListingRemoved into the aggregate
+    }
+
+    public void Apply(ListingStatusUpdated e)
+    {
+        // TODO: fold ListingStatusUpdated into the aggregate
+    }
+
+    public void Apply(ListingStatusUpdateBlockedAdoptedRequiresApproval e)
+    {
+        // TODO: fold ListingStatusUpdateBlockedAdoptedRequiresApproval into the aggregate
+    }
+}

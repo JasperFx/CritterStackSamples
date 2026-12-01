@@ -5,6 +5,10 @@
 // behaviour takes shape. Nothing regenerates this file, so your edits are safe.
 
 using System;
+using Microsoft.AspNetCore.Mvc;
+using Wolverine;
+using Wolverine.Http;
+using Wolverine.Persistence.EventSourcing;
 
 namespace CritterCrush.TheShelterRescueOrgSigningUp;
 
@@ -17,3 +21,25 @@ public record FlagVerificationIssues(ShelterId Id, string Reason);
 /// emitted by FlagVerificationIssues.
 /// </summary>
 public record VerificationIssuesFound;
+
+// Scaffolded by `wolverine scaffold` from the declared Event Model slice 'FlagVerificationIssues'.
+// It is yours now: the scaffold never writes to this class again.
+public static class FlagVerificationIssuesEndpoint
+{
+    public static ProblemDetails Validate(FlagVerificationIssues command, Shelter shelter)
+    {
+        // TODO: the guards your specifications describe. Return a ProblemDetails to refuse the request.
+        return WolverineContinue.NoProblems;
+    }
+
+    [WolverinePost("/api/flag-verification-issues")]
+    [EmptyResponse]
+    public static VerificationIssuesFound? Post(FlagVerificationIssues command, [WriteModel] Shelter shelter)
+    {
+        // Fill this in and delete the throw -- the shape is:
+        //     return new VerificationIssuesFound(...);   // or null when there is nothing to record
+        // If the stream may not exist yet, make the parameter Shelter?
+        // -- [WriteModel] then does not require it
+        throw new NotImplementedException("TODO: FlagVerificationIssues");
+    }
+}
