@@ -196,6 +196,12 @@ revision, and stamps the expected revision into the UPDATE's `WHERE`. A losing w
 retries it with a short cooldown. You can watch the revision climb in the API responses —
 booked at 1, two scans and a label take it to 4.
 
+<!-- JEREMY: added when the sample moved to rc.2; check the wording. -->
+For now `Shipment` is off `IRevisioned` and the two optimistic-concurrency tests are skipped: on
+WolverineFx 7.0.0-rc.2 a handler returning `IStorageAction<Shipment>` (`CarrierScanHandler`) cannot
+update a revisioned document on Polecat 6 (JasperFx/wolverine#6067). It goes back on when a release
+carries the fix.
+
 **The 45-second label handler was split in two.** `[Entity]` loads at the *start* of the
 chain, so keeping the write in `GenerateLabelHandler` would have meant reading a shipment,
 holding it across a 30–90 second carrier call, and writing it back against the stalest
