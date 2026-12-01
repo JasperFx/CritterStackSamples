@@ -46,7 +46,7 @@ so it resolves relative paths from the project directory; the absolute paths abo
 for Request Home Check gives an `ApplicationReviewed` event from a chapter that is not imported here, so the
 import could not tell whether the command appends to a home check or starts one. It starts one.
 
-`--acts board` is on Wolverine `main` (JasperFx/wolverine#6004) and not in `WolverineFx 7.0.0-rc.1`, which
-this sample pins. The committed specs were written with a local build of `main`; on rc.1 the command runs
-without the flag and writes every act as `WhenReceived`. The sample itself builds and its specs run on the
-released packages alone.
+`--acts board` (JasperFx/wolverine#6004) is in `WolverineFx 7.0.0-rc.2`, which this sample pins, and `board`
+is its default. The committed specs were written with a local build of `main` before rc.2 shipped; on rc.1
+the command ran without the flag and wrote every act as `WhenReceived`. The sample itself builds and its
+specs run on the released packages alone.

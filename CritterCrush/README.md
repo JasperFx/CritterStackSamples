@@ -66,16 +66,17 @@ generator asks for:
   which the import reports), and a view with no declared events gets no `Apply` methods and no spec.
 - `AppointmentsQueue` is keyed by shelter, not by appointment, so its declared identity is a `Guid`.
 
-Two corrections to what `write-specs` wrote for the spec project, both visible in the commit history: Alba
-`9.0.0` in place of the generated `8.5.2`, which `WolverineFx.Bobcat.Http 7.0.0-rc.1` rejects as a downgrade,
-and the removal of `services.MartenDaemonModeIsSolo()` from `TestSupport.cs`, which on Marten 10 replaces
-the store's projection coordinator with one nothing in the suite drives, so no daemon ran and every
-read-model wait timed out. The application's `AddAsyncDaemon(DaemonMode.Solo)` is what the specs want.
+One correction to what `write-specs` wrote for the spec project, visible in the commit history: Alba
+`9.0.0` in place of the generated `8.5.2`, which `WolverineFx.Bobcat.Http 7.0.0-rc.1` rejected as a downgrade.
+`TestSupport.cs` is as generated. Its `services.MartenDaemonModeIsSolo()` was taken out on Marten 10.0.0-rc.3,
+where it replaced the store's projection coordinator with one nothing in the suite drives, so no daemon ran
+and every read-model wait timed out; Marten 10.0.0-rc.4 carries the fix, and the call is back.
+<!-- JEREMY: rewritten when the sample moved to rc.2 / rc.4 and the generated MartenDaemonModeIsSolo() came back; check the wording. -->
 
 <!-- JEREMY: both are filed upstream, with the root cause and this sample as the reproduction:
      the Alba pin is JasperFx/wolverine#6023; the fixture's MartenDaemonModeIsSolo() is JasperFx/wolverine#6024
-     (the template) and JasperFx/marten#6200 (the helper itself swaps in an ExplicitProjectionCoordinator that
-     nothing starts). Two more came out of the same run: the re-import's `slice-aggregate-differs` false positive
+     (the template) and JasperFx/marten#6200 (the helper itself swapped in an ExplicitProjectionCoordinator that
+     nothing starts; fixed by JasperFx/marten#6201 in Marten 10.0.0-rc.4, which is why the call is back). Two more came out of the same run: the re-import's `slice-aggregate-differs` false positive
      for a chapter default written as `model.ForAggregate<T>().IdentifiedBy<TId>()` is JasperFx/bobcat#865
      (JasperFx/wolverine#6025 points at it; fixed in Bobcat 1.2.2: re-running the import on the 1.2.2 tool and
      `write-specs` on Bobcat.EventModel 1.2.2 report none of the nine, while rc.1's floated 1.1.0 still does), and `ThenReadModel<T>(id, ...)` having no load path for a
@@ -136,17 +137,18 @@ profile loads pre-generated code, so a production build runs `dotnet run -- code
 
 ## Versions
 
-<!-- JEREMY: pins moved to the .NET 11 train (Bobcat 1.2.2, JasperFx.Events 3.18.0); check the wording. -->
+<!-- JEREMY: pins moved to Wolverine 7.0.0-rc.2 / Marten 10.0.0-rc.4 / Bobcat 1.2.4; the explicit
+     Bobcat.EventModel and JasperFx.Events pins are gone because rc.2's floors cover both; check the wording. -->
 | | |
 |---|---|
-| Bobcat | 1.2.2 (`Bobcat`, `Bobcat.Xunit`, `Bobcat.Generators`, and `Bobcat.EventModel` pinned in the application so `write-specs` runs on it); the import above was run with the `bobcat` tool, `Bobcat.Console` 1.2.0 |
-| Wolverine | 7.0.0-rc.1 (`WolverineFx.Http.Marten`, `WolverineFx.RuntimeCompilation`, `WolverineFx.Bobcat`, `WolverineFx.Bobcat.Http`, `WolverineFx.Bobcat.EventModel`) |
-| JasperFx.Events | 3.18.0, pinned because rc.1 floats JasperFx at 3.16.0 and the imported definitions declare field shapes (JasperFx 3.17.0 or later) |
-| Marten | 10.0.0-rc.3, through `WolverineFx.Http.Marten` |
+| Bobcat | 1.2.4 (`Bobcat`, `Bobcat.Xunit`, `Bobcat.Generators`); `Bobcat.EventModel` 1.2.2, the copy `write-specs` runs on, comes through `WolverineFx.Bobcat.EventModel`; the import above was run with the `bobcat` tool, `Bobcat.Console` 1.2.0 |
+| Wolverine | 7.0.0-rc.2 (`WolverineFx.Http.Marten`, `WolverineFx.RuntimeCompilation`, `WolverineFx.Bobcat`, `WolverineFx.Bobcat.Http`, `WolverineFx.Bobcat.EventModel`) |
+| JasperFx.Events | 3.20.0, through Wolverine and Marten |
+| Marten | 10.0.0-rc.4, through `WolverineFx.Http.Marten` |
 
-`write-specs --acts board` is on Wolverine `main` (JasperFx/wolverine#6004) and not yet in rc.1; the
-committed specs were written with a local build of `main`. Everything committed builds and runs on the
-released packages.
+`write-specs --acts board` (JasperFx/wolverine#6004) is in rc.2, where `board` is the default; the
+committed specs were written with a local build of `main` before rc.2 shipped. Everything committed builds
+and runs on the released packages.
 
 ## The parked v1
 
