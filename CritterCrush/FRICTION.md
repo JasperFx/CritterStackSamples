@@ -234,3 +234,137 @@ always starts a listing `NotReadyYet`. What they lack: `DogSurrenderAccepted` ca
 (`AcceptedAt` only; the Surrender aggregate has `DogName` and `ShelterId`), `RemoveDogListing` has no reason, and the
 FosteringADog events carry the listing id as a `Guid`. The board's FosteringADog deviation (no manual status change
 while a foster caregiver is set) is not built, since the foster link into the listing is not.
+
+### Batch 3: TheWouldBeAdopter, ShelterReviewsApplication, CheckingApplicationStatus
+
+Run with the `bobcat` global tool `Bobcat.Console` 1.2.2, `write-specs` and `scaffold` from WolverineFx 7.0.0-rc.2,
+Bobcat 1.2.4, Marten 10.0.0-rc.4. 14 slices: TheWouldBeAdopter 2 commands (endpoints) and 2 views,
+CheckingApplicationStatus 1 command (endpoint) and 1 view, ShelterReviewsApplication 5 commands (endpoints), 2
+time-based automations (message handlers) and 1 view. 16 generated specifications (7 as acceptance, not yet passing,
+item 6), 57 hand-written. The suite: 256, 243 green, 13 acceptance-not-yet-passing (this batch's 7, batch 2's 6),
+0 failed.
+`describe-event-model --hotspots-only`: 0 slices.
+
+**The import's answers.** A trial import into a scratch copy, with no answers, chained everything in TheWouldBeAdopter
+onto one inferred aggregate, `SignUp` ("no subject is shared by most of SignUpInitiated, …, so named for
+SignUpInitiated"): `SubmitApplication`, its limit event and `ResubmitSameApplication` all decided against the
+sign-up stream through `ProfileConfirmed` (a survey of the whole board had seen `Homepage` there, through
+TheCuriousNewDogOwner's steps; with `--chapter` naming only this batch it is `SignUp`). The other two chapters inferred `Application` ("the subject 5 of its 8 events
+share"), with `ReviewApplication` starting it. Answered with
+
+```
+--starts-stream SubmitApplication=Application
+--aggregate ResubmitSameApplication=Application ReviewApplication=Application
+```
+
+and the same flags to `write-specs`. An adoption application is its own stream, which the applicant's submission
+starts; the shelter's review, the staleness automations and the applicant's withdrawal append to it. `SignUp` was left
+to the sign-up steps (item 1). `ReviewApplication=Application` changed nothing (item 3) and is kept because it states
+the answer.
+
+**Coordinator's expectations, as they came out.** The sign-up steps did not fold into TheCuriousNewDogOwner (item 1).
+`Withdrawal Blocked: Already Approved` is WithdrawApplication's refusal: its one example gives `ApplicationApproved` and
+acts with Withdraw Application, so it is declared `.Emits<WithdrawalBlockedAlreadyApproved>()` on the slice and the
+endpoint appends it to the application, as ShelterManagingListings appends its blocked status change; the board's
+deviation note is built as written (only Approved blocks; every other status, Withdrawn included, is let through).
+MarkApplicationStale and CloseStaleApplication are scheduled cascades: RequestAdditionalDetails returns
+`MarkApplicationStale.DelayedFor(15 days)` beside its event, and the stale handler returns
+`CloseStaleApplication.DelayedFor(30 days)`; each does nothing when the application has moved on.
+`WhenScheduledMessagesAreExecuted()` after `WhenPosted` drives the chain in one spec
+(`an_unanswered_request_goes_stale_and_then_closes`). The home check is not a precondition of approval; a spec approves
+an application with its home check still open. AdoptionListings and DogProfile fold the DogListing events.
+
+**1. TheWouldBeAdopter's repeated sign-up steps became its own slices (Bobcat import, defect candidate).** The board's
+TheWouldBeAdopter steps repeat TheCuriousNewDogOwner's `Sign Up` screen, Initiate Sign-Up, Send Confirmation Email and
+Confirm Profile. With `--chapter` naming only this batch, the import made them three TheWouldBeAdopter slices on a new
+`SignUp` aggregate (`SignUpId` in Identities.cs), with stubs, and `write-specs` wrote three specs; no callout said the
+steps belong to a chapter left out, as `stream-start-from-unimported-chapter` does for a given. Repro: chapter A with
+`c: Do X` / `e: X Done` and a test for it, chapter B repeating both steps and the test; `bobcat import-event-model …
+--chapter B`. Expected: a callout naming A, or the slice left to A. Workaround, in its own commit (d1a9597): the three
+declarations, the `InitiateSignUp` and `SendConfirmationEmail` stubs, the `ConfirmProfile` command and the three
+generated specs (`initiate_sign_up`, `send_confirmation_email`, `confirm_profile`) are removed, to be imported with
+TheCuriousNewDogOwner; `SignUp` and `ProfileConfirmed` stay as stand-ins, because SubmitApplication's examples arrange
+`ProfileConfirmed` on a `SignUp` stream. When TheCuriousNewDogOwner is imported, expect bobcat#888 for those two, as
+this batch met it for `Application`. A re-run of `write-specs` with `--chapter TheWouldBeAdopter` would write the three
+specs again.
+
+**2. The import dropped "Application Limit Reached" without a word (Bobcat import, defect candidate).** The chapter's
+steps are `c: Submit Application`, `e: Application Submitted`, `t: Application Limit Reached`, `e: Application Limit
+Reached` (props `maxOpenApplications`), `c: Resubmit Same Application`. The import took the screen as Resubmit's trigger
+(`TriggeredBy("Application Limit Reached", …)`), attached the event to no slice, wrote no type for it, and printed no
+callout, in text or `--json`; its report did say "inferred aggregate ApplicationLimit for ApplicationLimitReached".
+SubmitApplication's definition then linked the `application limit reached` example (`EventEmitted("ApplicationLimitReached")`)
+while declaring only `.Emits<ApplicationSubmitted>()`. `write-specs` wrote the stub ("Stubs …: wrote 2") as
+`record ApplicationLimitReached;`, without the board's `maxOpenApplications`. The same shape in CheckingApplicationStatus
+(`t: Can't Withdraw`, `e: Withdrawal Blocked: Already Approved`) got a text-only callout, "precedes any command — not
+attached to a slice", with no code in `--json`; `write-specs` stubbed that one too. Repro: a chapter with `c: Do X`,
+`e: X Done`, `t: X Refused`, `e: X Refused`, `c: Y`, and a test `when: Do X, then: X Refused`. Workaround: the review
+commit (1332601) declares each event on its command.
+
+**3. `--aggregate Slice=Type` did not stop a given-less example from starting the stream (JasperFx/bobcat#889, again).**
+`ReviewApplication`'s example gives nothing first; the report said `aggregate(s) Application from --aggregate /
+--starts-stream` and the definition said `.StartsStream<Application>()`, with a bare `record ReviewApplication;`.
+Workaround as in batch 2: `.Against<Application>()` and an `ApplicationId` identity in the Shape (1332601); the spec
+stays as generated (item 6). A related case `write-specs` owns: WithdrawApplication was declared `.Against<Application>()`
+by the import (its other example gives an event), yet its given-less example's spec is
+`ThenStreamIsStartedWithEvents<Application>` with nothing bound, so `write-specs` reads the example, not the slice's
+declaration (JasperFx/wolverine#6077).
+
+**4. JasperFx/bobcat#888, again.** The import reused `ApplicationReviewed` (VolunteeringAndHomeChecks) and
+`ApplicationApproved` (ShelterManagingListings), "Left … out of Features/ShelterReviewsApplication/…: … already declares
+it", and wrote no `using` for either: CS0246 twice. The two `using` lines in their own commit (b2542f0), then, in
+378766d, the three stand-ins moved to the chapters that own them: `Application` from the root namespace to
+TheWouldBeAdopter (the import had tried `Features/TheWouldBeAdopter/Application.cs`), `ApplicationReviewed` beside
+ReviewApplication, `ApplicationApproved` beside ApproveApplication; ShelterManagingListings keeps `ListingAdoption`
+and its projection (`ListingAdoption.cs`). The `using` lines went with the review commit. `write-specs` reported
+`field-removed-on-board` for `ApplicationApproved.DogListingId`, batch 2's hand addition (batch 1, item 3).
+
+**5. A strong-typed id fills as `default`, not a fresh value (Bobcat partial objects, defect candidate or skill gap).**
+The authoring skill says the `PredictableValues` policy fills "a fresh `Guid`". A `Guid` member does (`ApplicantOwnerId:
+#ApplicantOwner`); a `DogListingId` or `ApplicationId` member of a built `Specify<T>()` is `DogListingId(00000000-…)`.
+So `review_application.application_reviewed` and `withdraw_application.application_withdrawn` get Wolverine's 400 "The
+identity of the Application to write to is missing" rather than a 404, and `approve_application.application_approved`
+appends an `ApplicationApproved` whose `DogListingId` is empty, which `ListingAdoption` (Inline, keyed by it) accepts as
+a document with an empty id. Repro: `record Cmd(ThingId Id, Guid Other)` with `readonly record struct ThingId(Guid Value)`;
+`Specify<Cmd>()` built in a When fills `Other` and leaves `Id` default. Nothing worked around; noted because it decides
+what the given-less examples' failures say.
+
+**6. Seven generated specifications the board's examples make unsatisfiable ([JasperFx/wolverine#6077](https://github.com/JasperFx/wolverine/issues/6077)).**
+Bodies and assertions as generated; `[Fact]` is `[BobcatSpec(Lifecycle = Lifecycle.Acceptance)]` with the two-line
+comment (f145bd1).
+- `adoption_listings_feature.adoption_listings`, `dog_profile_feature.dog_profile`,
+  `application_status_feature.application_status`, `pending_applications_queue_feature.pending_applications_queue`:
+  view examples with no given, `ThenSingleReadModel<T>()` on an empty store.
+- `review_application.application_reviewed`, `withdraw_application.application_withdrawn`: examples that arrange no
+  application, so each expects its command to start a stream (item 3); Wolverine answers 400 (item 5).
+- `submit_application.application_limit_reached`: the same given (`ProfileConfirmed`) and act as
+  `application_submitted`, with none of the three open applications the limit needs. The board's own two examples
+  cannot both pass.
+
+**7. The board's `maxOpenApplications` is a command prop.** The limit is not the applicant's to send, so it is the
+application's rule (`SubmitApplicationEndpoint.MaxOpenApplications = 3`) and the event's field
+(`ApplicationLimitReached.MaxOpenApplications`); the Shape moved with it in the review commit. A submission at the limit
+still starts its own Application stream, recording `ApplicationLimitReached` there and nothing else, so it never opens
+(the application and status page read Closed, the review queue never shows it); the board's given (`ProfileConfirmed`)
+points at the member's stream, which is TheCuriousNewDogOwner's and not built. The open count is a LINQ count over the
+Inline `Application` snapshots in a compound `LoadAsync`.
+
+**8. Smaller.** `write-specs` again said "Merged new specifications into 1 file(s) that already exist. Kept 1" for new
+files only (batch 1, item 4). The scaffold had no UNKNOWN triggers this time: the review declared the two time-based
+automations `TriggerKind.MessageHandler`, which the skills' review step names only for commands with no screen (batch
+2, item 2); there is no trigger kind for time, so the label says "after staleAfterDays". `describe-event-model` shows
+the four new views as "handled by: nothing yet", as it does for every `Snapshot<T>` view in the earlier chapters.
+Fields the board does not name, added because the behaviour needs them: `ApplicantOwnerId` and `DogListingId` on
+`SubmitApplication` (the queue shows both), `Reason` on `AdditionalDetailsRequested`, `Details` on
+`SubmitAdditionalDetails`, `ApplicantOwnerId` on `ApplicationApproved`. DogProfile's `bio` is carried by no listing
+event (AddDogListing and EditDogListing name none), so it stays empty. One hand-written ShelterManagingListings spec
+(`an_approval_for_another_listing_does_not_block_this_one`) constructs `ApplicationApproved` with its new field.
+`RequestHomeCheck`'s `ApplicationId` is still a `Guid`, as batch 2 left the cross-chapter ids. The Postgres container on 5433
+stopped mid-batch (not by the batch's work); the final run is against a fresh instance, the database created by the app.
+
+**Deferred cross-chapter links, still deferred** (the board declares no slice for them): ShelterReviewsApplication's
+approval → Update Listing Status → Adopted (ListingAdoption reads `ApplicationApproved` instead, as before);
+ApplicationApprovedV1 / ApplicationRejectedV1 → Notifications; FosteringADog's `FosterConvertedToAdoption` →
+TheWouldBeAdopter's Submit Application (batch 1's list; the board's note makes it the caregiver calling Submit
+Application, not an automation); ShelterManagingListings' Cancel Applications For Removed Listing → this batch's
+applications; AccountProfileSettings' Applications Withdrawn Before Deletion → withdraws all open applications.
