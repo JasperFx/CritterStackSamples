@@ -4,6 +4,7 @@
 // are the implementation. Nothing regenerates this file.
 
 using CritterCrush;
+using CritterCrush.FosteringADog;
 using System;
 using Wolverine;
 using Wolverine.Persistence;
@@ -11,15 +12,10 @@ using Wolverine.Persistence;
 namespace CritterCrush.BookingAppointments;
 
 /// <summary>
-/// Inbound integration contract: DogPlacedInFoster arrives from the FosteringADog chapter, which this model
-/// does not build, so this is the boundary's own copy of its shape. Version it rather than edit it.
+/// the command of ProposeFosterHandoverAppointment. PlacementId is the id FosteringADog's placement minted, and
+/// becomes the appointment's stream.
 /// </summary>
-public record DogPlacedInFoster(Guid FosterApplicationId, Guid OwnerId, Guid ShelterId, DateTimeOffset ProposedFor);
-
-/// <summary>
-/// the command of ProposeFosterHandoverAppointment. FosterApplicationId becomes the appointment's stream.
-/// </summary>
-public record ProposeFosterHandoverAppointment(Guid FosterApplicationId, Guid OwnerId, Guid ShelterId, DateTimeOffset ProposedFor);
+public record ProposeFosterHandoverAppointment(Guid PlacementId, Guid OwnerId, Guid ShelterId, DateTimeOffset ProposedFor);
 
 /// <summary>
 /// emitted by ProposeFosterHandoverAppointment: a handover was proposed and awaits the foster carer's confirmation.
@@ -37,10 +33,11 @@ public record FosterHandoverAppointmentProposed(Guid OwnerId, Guid ShelterId, Gu
 /// </summary>
 public static class ProposeFosterHandoverAppointmentHandler
 {
+    /// <summary>The trigger: FosteringADog's event, forwarded by Marten as it is appended, becomes this command.</summary>
     public static ProposeFosterHandoverAppointment Handle(DogPlacedInFoster placed)
-        => new(placed.FosterApplicationId, placed.OwnerId, placed.ShelterId, placed.ProposedFor);
+        => new(placed.PlacementId, placed.OwnerId, placed.ShelterId, placed.ProposedFor);
 
     public static StartStream Handle(ProposeFosterHandoverAppointment command)
-        => Storage.StartStream<Appointment>(command.FosterApplicationId, new FosterHandoverAppointmentProposed(
-            command.OwnerId, command.ShelterId, command.FosterApplicationId, command.ProposedFor));
+        => Storage.StartStream<Appointment>(command.PlacementId, new FosterHandoverAppointmentProposed(
+            command.OwnerId, command.ShelterId, command.PlacementId, command.ProposedFor));
 }

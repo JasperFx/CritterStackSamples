@@ -17,6 +17,11 @@ where and when it came from and how to run the import again. Two chapters are bu
 |---|---|---|
 | **BookingAppointments** | 6 commands, 3 automations, 2 views | Every slice pattern, including automations triggered from other chapters and multi-stream views |
 | **VolunteeringAndHomeChecks** | 7 commands, 1 view | It emits the event one of those automations waits for, so the cross-chapter link is a real link and not an integration contract |
+| **FosteringADog** | 8 commands, 1 view | <!-- JEREMY: why --> Emits `DogPlacedInFoster`, which BookingAppointments' foster handover automation consumes |
+| **SurrenderingYourDog** | 6 commands, 1 view | <!-- JEREMY: why --> Emits `SurrenderRequestReviewed`, which BookingAppointments' surrender intake automation consumes |
+
+<!-- JEREMY: the counts and the loop below still describe the first two chapters; the chapters added since,
+     with their counts, are in FRICTION.md's progress table. -->
 
 ## The loop
 
@@ -114,6 +119,11 @@ contracts kept beside the slice that consumes them.
 
 `dotnet run --project CritterCrush -- describe-event-model` prints the declared model merged with what
 Wolverine and Marten derive from the code. It reports no hotspots: the code does what the board said.
+
+## Friction log
+
+[`FRICTION.md`](FRICTION.md) records, chapter batch by chapter batch, every workaround the skills and
+generators needed, the upstream issues filed for them, and where the next batch starts.
 
 ## Running it
 
