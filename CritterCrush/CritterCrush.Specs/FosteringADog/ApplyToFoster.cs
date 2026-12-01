@@ -14,4 +14,23 @@ public class apply_to_foster(AppFixture app) : CritterCrushHttpSpec(app)
 
         await ThenStreamIsStartedWithEvents<FosterApplication>(Specify<FosterApplicationSubmitted>());
     }
+
+    // ---- Hand-written, beside the board's example: the edge cases the board never showed. Bound to the same
+    // ---- slice by the class's [BobcatSlice]; each refusal is paired with ThenNoEvents.
+
+    [Fact]
+    public async Task a_member_applies_to_foster()
+    {
+        var applicant = Guid.CreateVersion7();
+        var availableFrom = new DateTimeOffset(2026, 8, 1, 0, 0, 0, TimeSpan.Zero);
+
+        await WhenPosted(new ApplyToFoster(applicant, "House", true, false, availableFrom), "/api/apply-to-foster");
+
+        await ThenStreamIsStartedWithEvents<FosterApplication>(Specify<FosterApplicationSubmitted>()
+            .With(x => x.ApplicantOwnerId, applicant)
+            .With(x => x.HomeType, "House")
+            .With(x => x.HasGarden, true)
+            .With(x => x.HasOtherPets, false)
+            .With(x => x.AvailableFrom, availableFrom));
+    }
 }

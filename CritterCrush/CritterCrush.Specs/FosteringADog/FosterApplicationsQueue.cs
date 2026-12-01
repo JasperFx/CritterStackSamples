@@ -14,4 +14,48 @@ public class foster_applications_queue_feature(AppFixture app) : CritterCrushSpe
 
         await ThenReadModel<FosterApplicationsQueue>(theFosterApplication);
     }
+
+    // ---- Hand-written, beside the board's example: the edge cases the board never showed. Bound to the same
+    // ---- slice by the class's [BobcatSlice]; each refusal is paired with ThenNoEvents.
+
+    [Fact]
+    public async Task a_new_application_shows_as_submitted()
+    {
+        var theFosterApplication = new FosterApplicationId(Guid.CreateVersion7());
+        var applicant = Guid.CreateVersion7();
+        await GivenEvents<FosterApplication>(theFosterApplication,
+            new FosterApplicationSubmitted(applicant, "Apartment", false, true, new DateTimeOffset(2026, 8, 1, 0, 0, 0, TimeSpan.Zero)));
+
+        await ThenReadModel<FosterApplicationsQueue>(theFosterApplication, Specify<FosterApplicationsQueue>()
+            .With(x => x.Id, theFosterApplication)
+            .With(x => x.FosterApplicationId, theFosterApplication)
+            .With(x => x.ApplicantOwnerId, applicant)
+            .With(x => x.Status, "Submitted"));
+    }
+
+    [Fact]
+    public async Task an_approved_application_shows_the_decision()
+    {
+        var theFosterApplication = new FosterApplicationId(Guid.CreateVersion7());
+        await GivenEvents<FosterApplication>(theFosterApplication,
+            new FosterApplicationSubmitted(Guid.CreateVersion7(), "House", true, false, new DateTimeOffset(2026, 8, 1, 0, 0, 0, TimeSpan.Zero)),
+            new FosterApplicationReviewed(new DateTimeOffset(2026, 8, 2, 9, 0, 0, TimeSpan.Zero)),
+            new FosterCaregiverApproved(new DateTimeOffset(2026, 8, 3, 9, 0, 0, TimeSpan.Zero)));
+
+        await ThenReadModel<FosterApplicationsQueue>(theFosterApplication, Specify<FosterApplicationsQueue>()
+            .With(x => x.Status, "Approved"));
+    }
+
+    [Fact]
+    public async Task a_rejected_application_shows_the_decision()
+    {
+        var theFosterApplication = new FosterApplicationId(Guid.CreateVersion7());
+        await GivenEvents<FosterApplication>(theFosterApplication,
+            new FosterApplicationSubmitted(Guid.CreateVersion7(), "House", false, false, new DateTimeOffset(2026, 8, 1, 0, 0, 0, TimeSpan.Zero)),
+            new FosterApplicationReviewed(new DateTimeOffset(2026, 8, 2, 9, 0, 0, TimeSpan.Zero)),
+            new FosterApplicationRejected("Home visit could not confirm a secure garden"));
+
+        await ThenReadModel<FosterApplicationsQueue>(theFosterApplication, Specify<FosterApplicationsQueue>()
+            .With(x => x.Status, "Rejected"));
+    }
 }

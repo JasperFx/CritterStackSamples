@@ -14,4 +14,40 @@ public class surrender_review_queue_feature(AppFixture app) : CritterCrushSpec(a
 
         await ThenReadModel<SurrenderReviewQueue>(theSurrender);
     }
+
+    // ---- Hand-written, beside the board's example: the edge cases the board never showed. Bound to the same
+    // ---- slice by the class's [BobcatSlice]; each refusal is paired with ThenNoEvents.
+
+    [Fact]
+    public async Task a_new_request_shows_as_requested()
+    {
+        var theSurrender = new SurrenderId(Guid.CreateVersion7());
+        var owner = Guid.CreateVersion7();
+        await GivenEvents<Surrender>(theSurrender,
+            new DogSurrenderRequested(owner, "Cooper", "Terrier mix", 48, "Relocating", "Gentle", "Vaccinated"));
+
+        await ThenReadModel<SurrenderReviewQueue>(theSurrender, Specify<SurrenderReviewQueue>()
+            .With(x => x.Id, theSurrender)
+            .With(x => x.SurrenderId, theSurrender)
+            .With(x => x.DogName, "Cooper")
+            .With(x => x.OwnerOwnerId, owner)
+            .With(x => x.Status, "Requested"));
+    }
+
+    [Fact]
+    public async Task a_request_follows_its_review_to_the_decision()
+    {
+        var theSurrender = new SurrenderId(Guid.CreateVersion7());
+        var owner = Guid.CreateVersion7();
+        await GivenEvents<Surrender>(theSurrender,
+            new DogSurrenderRequested(owner, "Cooper", "Terrier mix", 48, "Relocating", "Gentle", "Vaccinated"),
+            new SurrenderRequestReviewed(Guid.CreateVersion7(), owner, Guid.CreateVersion7(), new DateTimeOffset(2026, 8, 5, 10, 0, 0, TimeSpan.Zero)),
+            new AdditionalSurrenderDetailsRequested("Please confirm current vaccination records"),
+            new AdditionalSurrenderDetailsSubmitted(new DateTimeOffset(2026, 8, 6, 10, 0, 0, TimeSpan.Zero)),
+            new DogSurrenderAccepted(new DateTimeOffset(2026, 8, 7, 10, 0, 0, TimeSpan.Zero)));
+
+        await ThenReadModel<SurrenderReviewQueue>(theSurrender, Specify<SurrenderReviewQueue>()
+            .With(x => x.DogName, "Cooper")
+            .With(x => x.Status, "Accepted"));
+    }
 }

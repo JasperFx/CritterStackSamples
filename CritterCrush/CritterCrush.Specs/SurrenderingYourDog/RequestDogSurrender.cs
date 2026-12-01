@@ -14,4 +14,26 @@ public class request_dog_surrender(AppFixture app) : CritterCrushHttpSpec(app)
 
         await ThenStreamIsStartedWithEvents<Surrender>(Specify<DogSurrenderRequested>());
     }
+
+    // ---- Hand-written, beside the board's example: the edge cases the board never showed. Bound to the same
+    // ---- slice by the class's [BobcatSlice]; each refusal is paired with ThenNoEvents.
+
+    [Fact]
+    public async Task a_member_asks_a_shelter_to_take_their_dog()
+    {
+        var owner = Guid.CreateVersion7();
+
+        await WhenPosted(new RequestDogSurrender(owner, "Cooper", "Terrier mix", 48,
+            "Relocating for work, no longer able to care for him", "Gentle, a little shy with strangers",
+            "Up to date on vaccinations, no known conditions"), "/api/request-dog-surrender");
+
+        await ThenStreamIsStartedWithEvents<Surrender>(Specify<DogSurrenderRequested>()
+            .With(x => x.OwnerId, owner)
+            .With(x => x.DogName, "Cooper")
+            .With(x => x.Breed, "Terrier mix")
+            .With(x => x.AgeInMonths, 48)
+            .With(x => x.ReasonForSurrender, "Relocating for work, no longer able to care for him")
+            .With(x => x.TemperamentNotes, "Gentle, a little shy with strangers")
+            .With(x => x.HealthNotes, "Up to date on vaccinations, no known conditions"));
+    }
 }

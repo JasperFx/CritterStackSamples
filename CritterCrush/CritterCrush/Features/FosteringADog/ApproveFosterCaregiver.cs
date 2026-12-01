@@ -27,11 +27,17 @@ public record FosterCaregiverApproved(DateTimeOffset ApprovedAt);
 /// </summary>
 public static class ApproveFosterCaregiverEndpoint
 {
-    /// <summary>Approval follows a review: the state it requires, not the ones it excludes.</summary>
+    /// <summary>Approval follows a review, and a decision is made once.</summary>
     public static ProblemDetails Validate(FosterApplication fosterApplication)
-        => fosterApplication.Status == FosterApplicationStatus.Reviewed
-            ? WolverineContinue.NoProblems
-            : new ProblemDetails { Detail = "This application has not been reviewed", Status = 400 };
+    {
+        if (fosterApplication.IsDecided)
+            return new ProblemDetails { Detail = "This application has already been decided", Status = 400 };
+
+        if (fosterApplication.Status != FosterApplicationStatus.Reviewed)
+            return new ProblemDetails { Detail = "This application has not been reviewed", Status = 400 };
+
+        return WolverineContinue.NoProblems;
+    }
 
     [WolverinePost("/api/approve-foster-caregiver")]
     [EmptyResponse]
