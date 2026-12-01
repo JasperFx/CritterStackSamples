@@ -6,6 +6,7 @@
 using System;
 using Wolverine.Http;
 using Wolverine.Persistence;
+using CritterCrush.SurrenderingYourDogFullIntake;
 
 namespace CritterCrush.SurrenderingYourDog;
 
@@ -58,6 +59,51 @@ public class Surrender
     public void Apply(DogSurrenderAccepted e) => Status = SurrenderStatus.Accepted;
 
     public void Apply(DogSurrenderDeclined e) => Status = SurrenderStatus.Declined;
+
+    public void Apply(AddedToWaitingList e)
+    {
+        // TODO: fold AddedToWaitingList into the aggregate
+    }
+
+    public void Apply(SurrenderPaperworkCompleted e)
+    {
+        // TODO: fold SurrenderPaperworkCompleted into the aggregate
+    }
+
+    public void Apply(OwnershipTransferred e)
+    {
+        // TODO: fold OwnershipTransferred into the aggregate
+    }
+
+    public void Apply(OutcomeReviewFlagged e)
+    {
+        // TODO: fold OutcomeReviewFlagged into the aggregate
+    }
+
+    public void Apply(SurrenderFeePaid e)
+    {
+        // TODO: fold SurrenderFeePaid into the aggregate
+    }
+
+    public void Apply(BehaviorTestCompleted e)
+    {
+        // TODO: fold BehaviorTestCompleted into the aggregate
+    }
+
+    public void Apply(HealthCheckCompleted e)
+    {
+        // TODO: fold HealthCheckCompleted into the aggregate
+    }
+
+    public void Apply(EuthanasiaRecorded e)
+    {
+        // TODO: fold EuthanasiaRecorded into the aggregate
+    }
+
+    public void Apply(IntakeAppointmentScheduled e)
+    {
+        // TODO: fold IntakeAppointmentScheduled into the aggregate
+    }
 }
 
 public static class GetSurrenderEndpoint

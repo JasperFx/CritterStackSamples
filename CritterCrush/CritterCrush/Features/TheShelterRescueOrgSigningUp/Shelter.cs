@@ -6,6 +6,7 @@
 using System;
 using Wolverine.Http;
 using Wolverine.Persistence;
+using CritterCrush.SurrenderingYourDogFullIntake;
 
 namespace CritterCrush.TheShelterRescueOrgSigningUp;
 
@@ -61,6 +62,11 @@ public class Shelter
     public void Apply(ShelterAccountCreatedAdminOverride e) => Status = ShelterStatus.Active;
 
     public void Apply(ShelterApplicationRejected e) => Status = ShelterStatus.Rejected;
+
+    public void Apply(SurrenderIntakeModeConfigured e)
+    {
+        // TODO: fold SurrenderIntakeModeConfigured into the aggregate
+    }
 }
 
 public static class GetShelterEndpoint

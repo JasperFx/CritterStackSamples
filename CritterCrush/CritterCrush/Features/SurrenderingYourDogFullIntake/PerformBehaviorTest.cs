@@ -5,6 +5,11 @@
 // behaviour takes shape. Nothing regenerates this file, so your edits are safe.
 
 using System;
+using CritterCrush.SurrenderingYourDog;
+using Microsoft.AspNetCore.Mvc;
+using Wolverine;
+using Wolverine.Http;
+using Wolverine.Persistence.EventSourcing;
 
 namespace CritterCrush.SurrenderingYourDogFullIntake;
 
@@ -17,3 +22,25 @@ public record PerformBehaviorTest(SurrenderId Id, Guid DogId, string PerformedBy
 /// emitted by PerformBehaviorTest.
 /// </summary>
 public record BehaviorTestCompleted(bool SuitableForRehoming, string BehaviorNotes);
+
+// Scaffolded by `wolverine scaffold` from the declared Event Model slice 'PerformBehaviorTest'.
+// It is yours now: the scaffold never writes to this class again.
+public static class PerformBehaviorTestEndpoint
+{
+    public static ProblemDetails Validate(PerformBehaviorTest command, Surrender surrender)
+    {
+        // TODO: the guards your specifications describe. Return a ProblemDetails to refuse the request.
+        return WolverineContinue.NoProblems;
+    }
+
+    [WolverinePost("/api/perform-behavior-test")]
+    [EmptyResponse]
+    public static BehaviorTestCompleted? Post(PerformBehaviorTest command, [WriteModel] Surrender surrender)
+    {
+        // Fill this in and delete the throw -- the shape is:
+        //     return new BehaviorTestCompleted(...);   // or null when there is nothing to record
+        // If the stream may not exist yet, make the parameter Surrender?
+        // -- [WriteModel] then does not require it
+        throw new NotImplementedException("TODO: PerformBehaviorTest");
+    }
+}

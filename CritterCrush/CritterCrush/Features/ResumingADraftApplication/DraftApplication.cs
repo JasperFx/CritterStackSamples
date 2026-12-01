@@ -12,4 +12,27 @@ namespace CritterCrush.ResumingADraftApplication;
 /// the stream started by StartDraftApplication.
 /// the aggregate behind ResumeDraftApplication, EditApplicationDetails.
 /// </summary>
-public class DraftApplication { public DraftApplicationId Id { get; set; } }
+public class DraftApplication
+{
+    public DraftApplicationId Id { get; set; }
+
+    public void Apply(DraftApplicationStarted e)
+    {
+        // TODO: fold DraftApplicationStarted into the aggregate
+    }
+
+    public void Apply(ApplicationDetailsEdited e)
+    {
+        // TODO: fold ApplicationDetailsEdited into the aggregate
+    }
+
+    public void Apply(DraftApplicationResumed e)
+    {
+        // TODO: fold DraftApplicationResumed into the aggregate
+    }
+
+    public void Apply(DraftApplicationClosedDogNoLongerAvailable e)
+    {
+        // TODO: fold DraftApplicationClosedDogNoLongerAvailable into the aggregate
+    }
+}

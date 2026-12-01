@@ -5,6 +5,10 @@
 // behaviour takes shape. Nothing regenerates this file, so your edits are safe.
 
 using System;
+using Microsoft.AspNetCore.Mvc;
+using Wolverine;
+using Wolverine.Http;
+using Wolverine.Persistence.EventSourcing;
 
 namespace CritterCrush.ResumingADraftApplication;
 
@@ -22,3 +26,23 @@ public record DraftApplicationResumed(string Status);
 /// emitted by ResumeDraftApplication.
 /// </summary>
 public record DraftApplicationClosedDogNoLongerAvailable(string Status);
+
+// Scaffolded by `wolverine scaffold` from the declared Event Model slice 'ResumeDraftApplication'.
+// It is yours now: the scaffold never writes to this class again.
+public static class ResumeDraftApplicationEndpoint
+{
+    public static ProblemDetails Validate(ResumeDraftApplication command, DraftApplication draftApplication)
+    {
+        // TODO: the guards your specifications describe. Return a ProblemDetails to refuse the request.
+        return WolverineContinue.NoProblems;
+    }
+
+    [WolverinePost("/api/resume-draft-application")]
+    [EmptyResponse]
+    public static EventsToAppend Post(ResumeDraftApplication command, [WriteModel] DraftApplication draftApplication)
+    {
+        // Fill this in and delete the throw -- the shape is:
+        //     return new EventsToAppend { new DraftApplicationResumed(...), new DraftApplicationClosedDogNoLongerAvailable(...) };
+        throw new NotImplementedException("TODO: ResumeDraftApplication");
+    }
+}

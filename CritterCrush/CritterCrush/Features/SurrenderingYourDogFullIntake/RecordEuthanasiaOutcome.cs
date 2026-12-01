@@ -5,6 +5,11 @@
 // behaviour takes shape. Nothing regenerates this file, so your edits are safe.
 
 using System;
+using CritterCrush.SurrenderingYourDog;
+using Microsoft.AspNetCore.Mvc;
+using Wolverine;
+using Wolverine.Http;
+using Wolverine.Persistence.EventSourcing;
 
 namespace CritterCrush.SurrenderingYourDogFullIntake;
 
@@ -17,3 +22,25 @@ public record RecordEuthanasiaOutcome(SurrenderId Id, Guid DogId, string Reason,
 /// emitted by RecordEuthanasiaOutcome.
 /// </summary>
 public record EuthanasiaRecorded;
+
+// Scaffolded by `wolverine scaffold` from the declared Event Model slice 'RecordEuthanasiaOutcome'.
+// It is yours now: the scaffold never writes to this class again.
+public static class RecordEuthanasiaOutcomeEndpoint
+{
+    public static ProblemDetails Validate(RecordEuthanasiaOutcome command, Surrender surrender)
+    {
+        // TODO: the guards your specifications describe. Return a ProblemDetails to refuse the request.
+        return WolverineContinue.NoProblems;
+    }
+
+    [WolverinePost("/api/record-euthanasia-outcome")]
+    [EmptyResponse]
+    public static EuthanasiaRecorded? Post(RecordEuthanasiaOutcome command, [WriteModel] Surrender surrender)
+    {
+        // Fill this in and delete the throw -- the shape is:
+        //     return new EuthanasiaRecorded(...);   // or null when there is nothing to record
+        // If the stream may not exist yet, make the parameter Surrender?
+        // -- [WriteModel] then does not require it
+        throw new NotImplementedException("TODO: RecordEuthanasiaOutcome");
+    }
+}
