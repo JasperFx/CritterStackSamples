@@ -13,11 +13,14 @@ Starting point (2026-11-30): two chapters (BookingAppointments, VolunteeringAndH
 
 | Batch | Chapters | PR |
 |---|---|---|
+| 1 | FosteringADog, SurrenderingYourDog: 16 slices, 17 generated + 45 hand-written specs (125 in the suite) | this batch's PR |
 
 ## Open defects
 
 | Issue | Symptom | Workaround in this sample |
 |---|---|---|
+| [JasperFx/bobcat#888](https://github.com/JasperFx/bobcat/issues/888) | the import reuses a type from another chapter and writes no `using` for it (CS0246) | the `using` by hand (batch 1, item 1) |
+| [JasperFx/wolverine#6075](https://github.com/JasperFx/wolverine/issues/6075) | `write-specs` leaves a command's `{Aggregate}Id` identity unbound on the act | one `.With` on the generated act (batch 1, item 2) |
 
 ## Batch log
 
@@ -39,8 +42,8 @@ passed to `write-specs`; the board's `fosterApplicationId` then became the ident
 A trial import into a scratch copy came first, since the import has no dry run. `Surrender` was kept: it
 matches the chapter's own `surrenderId` prop.
 
-**1. The import reused existing types from another chapter and the app stopped building (Bobcat, defect
-candidate).** BookingAppointments already declared placeholder copies of `DogPlacedInFoster` and
+**1. The import reused existing types from another chapter and the app stopped building (Bobcat,
+[JasperFx/bobcat#888](https://github.com/JasperFx/bobcat/issues/888)).** BookingAppointments already declared placeholder copies of `DogPlacedInFoster` and
 `SurrenderRequestReviewed`. The import did not write the real events into the new chapters; it said, in the text
 report only (no callout code in `--json`), `Left DogPlacedInFoster out of Features/FosteringADog/PlaceDogInFoster.cs:
 Features/BookingAppointments/ProposeFosterHandoverAppointment.cs already declares it`, and then referenced both
@@ -51,8 +54,8 @@ project with `record E(...)` in `Ns.ChapterA`, a board whose ChapterB emits `E`,
 hand into the chapters that emit them (a554780). The scaffold, run later, did write the `using` it needed into the
 aggregate and endpoint files.
 
-**2. `write-specs` did not bind PlaceDogInFoster's act to the stream it arranges (Wolverine `write-specs`, defect
-candidate).** Every sibling spec acts with `.With(x => x.Id, theFosterApplication)`; PlaceDogInFoster's identity
+**2. `write-specs` did not bind PlaceDogInFoster's act to the stream it arranges (Wolverine `write-specs`,
+[JasperFx/wolverine#6075](https://github.com/JasperFx/wolverine/issues/6075)).** Every sibling spec acts with `.With(x => x.Id, theFosterApplication)`; PlaceDogInFoster's identity
 member is `FosterApplicationId` (the board's prop, typed `FosterApplicationId` by `--strong-typed-ids`), and the
 generated act is `WhenPosted(Specify<PlaceDogInFoster>(), …)` with nothing bound: Wolverine answers 400, "The
 identity of the FosterApplication to write to is missing from the request". The import's `Shape` also left the
