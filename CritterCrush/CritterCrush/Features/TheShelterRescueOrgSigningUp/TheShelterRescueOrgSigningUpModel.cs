@@ -23,7 +23,7 @@ public class TheShelterRescueOrgSigningUpModel : EventModelDefinition
         // From chapter 'TheShelterRescueOrgSigningUp', actor 'Shelter Staff'.
         // ⚠ inferred: starts the Shelter stream — no example gives it an earlier Shelter event; 'Shelter' is the subject 7 of its 8 events share.
         model.Command<RequestShelterAccount>()
-            .TriggeredBy("Request Shelter Account", TriggerKind.Human)
+            .TriggeredBy("Request Shelter Account", TriggerKind.Http)
             .StartsStream<Shelter>()
             .Emits<ShelterAccountRequested>()
             .OnStream<Shelter>()
@@ -39,7 +39,7 @@ public class TheShelterRescueOrgSigningUpModel : EventModelDefinition
         // From chapter 'TheShelterRescueOrgSigningUp', actor 'Admin'.
         // ⚠ inferred: decides against Shelter — its examples give Shelter events before it appends; 'Shelter' is the subject 7 of its 8 events share.
         model.Command<FlagVerificationIssues>()
-            .TriggeredBy("Verification Review", TriggerKind.Human)
+            .TriggeredBy("Verification Review", TriggerKind.Http)
             .Emits<VerificationIssuesFound>()
             .OnStream<Shelter>()
             .LinksToSpecification("FlagVerificationIssues/verification issues found", new SpecificationBody
@@ -58,7 +58,7 @@ public class TheShelterRescueOrgSigningUpModel : EventModelDefinition
         // From chapter 'TheShelterRescueOrgSigningUp', actor 'Shelter Staff'.
         // ⚠ inferred: decides against Shelter — its examples give Shelter events before it appends; 'Shelter' is the subject 7 of its 8 events share.
         model.Command<ResubmitShelterAccountRequest>()
-            .TriggeredBy("Resubmit Shelter Request", TriggerKind.Human)
+            .TriggeredBy("Resubmit Shelter Request", TriggerKind.Http)
             .Emits<ShelterAccountRequestResubmitted>()
             .OnStream<Shelter>()
             .LinksToSpecification("ResubmitShelterAccountRequest/shelter account request resubmitted", new SpecificationBody
@@ -127,7 +127,7 @@ public class TheShelterRescueOrgSigningUpModel : EventModelDefinition
         // From chapter 'TheShelterRescueOrgSigningUp', actor 'Shelter Staff'.
         // ⚠ draws on several streams (DogListing, Shelter): choose several [WriteModel] IEventStream<T> parameters or a DCB decider (bobcat#443).
         model.Command<AddDogListing>()
-            .TriggeredBy("Add First Dog Listing", TriggerKind.Human)
+            .TriggeredBy("Add First Dog Listing", TriggerKind.Http)
             .StartsStream<DogListing>()
             .Against<Shelter>()
             .Emits<DogListingAdded>()

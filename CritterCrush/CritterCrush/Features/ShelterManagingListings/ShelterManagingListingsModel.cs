@@ -19,6 +19,12 @@ public class ShelterManagingListingsModel : EventModelDefinition
         // From chapter 'ShelterManagingListings', actor 'Shelter Staff'.
         // ⚠ slice 'ShelterDogListings': the view consumes no event — no event precedes 'ShelterDogListings' in any chapter.
         model.View<ShelterDogListings>()
+            // The board draws the view first in the chapter and connects no event to it; one row per listing,
+            // folded from the listing's own stream, gone when the listing is removed.
+            .On<DogListingAdded>()
+            .On<DogListingEdited>()
+            .On<ListingStatusUpdated>()
+            .On<DogListingRemoved>()
             .LinksToSpecification("ShelterDogListings/shelter dog listings", new SpecificationBody
             {
                 Outcomes =
@@ -29,8 +35,10 @@ public class ShelterManagingListingsModel : EventModelDefinition
 
         // From chapter 'ShelterManagingListings', actor 'Shelter Staff'.
         model.Command<EditDogListing>()
-            .TriggeredBy("Edit Listing", TriggerKind.Human)
-            .StartsStream<DogListing>()
+            .TriggeredBy("Edit Listing", TriggerKind.Http)
+            // The board's example gives no earlier event, so the import inferred a stream start even with
+            // --aggregate EditDogListing=DogListing; an edit appends to the listing it edits.
+            .Against<DogListing>()
             .Emits<DogListingEdited>()
             .OnStream<DogListing>()
             .LinksToSpecification("EditDogListing/dog listing edited", new SpecificationBody
@@ -44,8 +52,9 @@ public class ShelterManagingListingsModel : EventModelDefinition
 
         // From chapter 'ShelterManagingListings', actor 'Shelter Staff'.
         model.Command<RemoveDogListing>()
-            .TriggeredBy("Remove Listing", TriggerKind.Human)
-            .StartsStream<DogListing>()
+            .TriggeredBy("Remove Listing", TriggerKind.Http)
+            // As for EditDogListing: a removal appends to the listing it removes.
+            .Against<DogListing>()
             .Emits<DogListingRemoved>()
             .OnStream<DogListing>()
             .LinksToSpecification("RemoveDogListing/dog listing removed", new SpecificationBody
@@ -59,16 +68,15 @@ public class ShelterManagingListingsModel : EventModelDefinition
 
         // From chapter 'ShelterManagingListings', actor 'Shelter Staff'.
         model.Command<UpdateListingStatus>()
-            .TriggeredBy("Update Listing Status", TriggerKind.Human)
+            .TriggeredBy("Update Listing Status", TriggerKind.Http)
             .Against<DogListing>()
             .Emits<ListingStatusUpdated>()
             .OnStream<DogListing>()
             .Emits<ListingStatusUpdateBlockedAdoptedRequiresApproval>()
             .OnStream<DogListing>()
-            .Emits<ApplicationsCancelledForRemovedListing>()
-            .OnStream<DogListing>()
-            .Emits<ApplicantNotifiedOfListingChange>()
-            .OnStream<DogListing>()
+            // The board's steps list ApplicationsCancelledForRemovedListing and ApplicantNotifiedOfListingChange
+            // after this command, but its prose makes them the events of two automations on DogListingRemoved and
+            // DogListingEdited that cascade into Notifications, which is not built; this command emits neither.
             .LinksToSpecification("UpdateListingStatus/listing status updated", new SpecificationBody
             {
                 GivenEvents =
@@ -110,7 +118,11 @@ public class ShelterManagingListingsModel : EventModelDefinition
         // The fields the board declares, so the model carries them before the code does (jasperfx#1299).
         // Once a type has members, what the code says wins; a field declared here that the code lacks is a hotspot.
         model.Shape<EditDogListing>()
+            .Field("Id").OfType<DogListingId>().Identity()
             .Field("SignificantChange").OfType<bool>();
+
+        model.Shape<RemoveDogListing>()
+            .Field("Id").OfType<DogListingId>().Identity();
 
         model.Shape<UpdateListingStatus>()
             .Field("Id").OfType<DogListingId>().Identity()
@@ -120,7 +132,7 @@ public class ShelterManagingListingsModel : EventModelDefinition
             .Field("SignificantChange").OfType<bool>();
 
         model.Shape<ShelterDogListings>()
-            .Field("Id").OfType<Guid>().Identity()
+            .Field("Id").OfType<DogListingId>().Identity()
             .Field("DogListingId").OfType<DogListingId>()
             .Field("Name").OfType<string>()
             .Field("Breed").OfType<string>()
