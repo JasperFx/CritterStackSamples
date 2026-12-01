@@ -25,7 +25,7 @@ public class update_listing_status(AppFixture app) : CritterCrushHttpSpec(app)
         await GivenEvents<DogListing>(theDogListing, Specify<DogListingAdded>());
 
         // The board gives UpdateListingStatus no apiEndpoint, so this is the route scaffold writes for it
-        await WhenPosted(Specify<UpdateListingStatus>().With(x => x.Id, theDogListing), "/api/update-listing-status");
+        await WhenPosted(Specify<UpdateListingStatus>().With(x => x.Id, theDogListing).With(x => x.Status, DogListingStatus.Adopted), "/api/update-listing-status");
 
         ThenEvents(Specify<ListingStatusUpdateBlockedAdoptedRequiresApproval>());
     }
@@ -36,7 +36,7 @@ public class update_listing_status(AppFixture app) : CritterCrushHttpSpec(app)
         var theDogListing = new DogListingId(Guid.CreateVersion7());
         var theApplication = Guid.CreateVersion7();
         await GivenEvents<DogListing>(theDogListing, Specify<DogListingAdded>());
-        await GivenEventsOn<Application>(theApplication, Specify<ApplicationApproved>());
+        await GivenEventsOn<Application>(theApplication, Specify<ApplicationApproved>().With(x => x.DogListingId, theDogListing));
 
         // The board gives UpdateListingStatus no apiEndpoint, so this is the route scaffold writes for it
         await WhenPosted(Specify<UpdateListingStatus>().With(x => x.Id, theDogListing), "/api/update-listing-status");
