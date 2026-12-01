@@ -88,3 +88,55 @@ public readonly record struct AppointmentId(Guid Value) : IParsable<AppointmentI
             => writer.WriteStringValue(value.Value);
     }
 }
+
+/// <summary>The identity of Surrender, and of everything that addresses its stream.</summary>
+[JsonConverter(typeof(SurrenderId.Converter))]
+public readonly record struct SurrenderId(Guid Value) : IParsable<SurrenderId>
+{
+    public override string ToString() => Value.ToString();
+
+    public static SurrenderId Parse(string s, IFormatProvider? provider) => new(Guid.Parse(s));
+
+    public static bool TryParse(string? s, IFormatProvider? provider, out SurrenderId result)
+    {
+        var parsed = Guid.TryParse(s, out var value);
+        result = new SurrenderId(value);
+        return parsed;
+    }
+
+    /// <summary>So the wire carries the value, not an object wrapping it.</summary>
+    public sealed class Converter : JsonConverter<SurrenderId>
+    {
+        public override SurrenderId Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+            => new(reader.GetGuid());
+
+        public override void Write(Utf8JsonWriter writer, SurrenderId value, JsonSerializerOptions options)
+            => writer.WriteStringValue(value.Value);
+    }
+}
+
+/// <summary>The identity of FosterApplication, and of everything that addresses its stream.</summary>
+[JsonConverter(typeof(FosterApplicationId.Converter))]
+public readonly record struct FosterApplicationId(Guid Value) : IParsable<FosterApplicationId>
+{
+    public override string ToString() => Value.ToString();
+
+    public static FosterApplicationId Parse(string s, IFormatProvider? provider) => new(Guid.Parse(s));
+
+    public static bool TryParse(string? s, IFormatProvider? provider, out FosterApplicationId result)
+    {
+        var parsed = Guid.TryParse(s, out var value);
+        result = new FosterApplicationId(value);
+        return parsed;
+    }
+
+    /// <summary>So the wire carries the value, not an object wrapping it.</summary>
+    public sealed class Converter : JsonConverter<FosterApplicationId>
+    {
+        public override FosterApplicationId Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+            => new(reader.GetGuid());
+
+        public override void Write(Utf8JsonWriter writer, FosterApplicationId value, JsonSerializerOptions options)
+            => writer.WriteStringValue(value.Value);
+    }
+}
