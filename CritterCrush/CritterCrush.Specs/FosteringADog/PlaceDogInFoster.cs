@@ -15,7 +15,7 @@ public class place_dog_in_foster(AppFixture app) : CritterCrushHttpSpec(app)
         await GivenEvents<FosterApplication>(theFosterApplication, Specify<FosterCaregiverApproved>());
 
         // The board gives PlaceDogInFoster no apiEndpoint, so this is the route scaffold writes for it
-        await WhenPosted(Specify<PlaceDogInFoster>().With(x => x.FosterApplicationId, theFosterApplication), "/api/place-dog-in-foster");
+        await WhenPosted(Specify<PlaceDogInFoster>(), "/api/place-dog-in-foster");
 
         ThenEvents(Specify<DogPlacedInFoster>());
     }
