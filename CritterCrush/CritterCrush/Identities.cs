@@ -244,3 +244,29 @@ public readonly record struct ApplicationId(Guid Value) : IParsable<ApplicationI
             => writer.WriteStringValue(value.Value);
     }
 }
+
+/// <summary>The identity of DraftApplication, and of everything that addresses its stream.</summary>
+[JsonConverter(typeof(DraftApplicationId.Converter))]
+public readonly record struct DraftApplicationId(Guid Value) : IParsable<DraftApplicationId>
+{
+    public override string ToString() => Value.ToString();
+
+    public static DraftApplicationId Parse(string s, IFormatProvider? provider) => new(Guid.Parse(s));
+
+    public static bool TryParse(string? s, IFormatProvider? provider, out DraftApplicationId result)
+    {
+        var parsed = Guid.TryParse(s, out var value);
+        result = new DraftApplicationId(value);
+        return parsed;
+    }
+
+    /// <summary>So the wire carries the value, not an object wrapping it.</summary>
+    public sealed class Converter : JsonConverter<DraftApplicationId>
+    {
+        public override DraftApplicationId Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+            => new(reader.GetGuid());
+
+        public override void Write(Utf8JsonWriter writer, DraftApplicationId value, JsonSerializerOptions options)
+            => writer.WriteStringValue(value.Value);
+    }
+}
