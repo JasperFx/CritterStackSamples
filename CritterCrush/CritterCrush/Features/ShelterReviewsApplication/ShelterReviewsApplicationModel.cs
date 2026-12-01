@@ -8,6 +8,8 @@ using JasperFx.Events.EventModeling;
 using CritterCrush;
 using CritterCrush.TheWouldBeAdopter;
 using CritterCrush.CheckingApplicationStatus;
+using CritterCrush.ShelterManagingListings;
+using CritterCrush.VolunteeringAndHomeChecks;
 
 namespace CritterCrush.ShelterReviewsApplication;
 
