@@ -530,7 +530,7 @@ separate processes, so what has to line up is *within* each host, and the wire f
 them is version-tolerant brotli JSON.
 
 <!-- JEREMY: written when the sample moved to the .NET 11 train; check the wording. -->
-On the .NET 11 train both hosts are on WolverineFx 7.0.0-rc.1 and Polecat 6.0.0-rc.3, and the
+On the .NET 11 train both hosts are on WolverineFx 7.0.0-rc.2 and Polecat 6.0.0-rc.4, and the
 only CritterWatch packages compiled against Wolverine 7 are `Wolverine.CritterWatch` and
 `CritterWatch.SqlServer` **2.0.0-alpha.1**, so that is what both projects pin. The same
 `dotnet list package --include-transitive` check applies when a later 2.0 build appears.
