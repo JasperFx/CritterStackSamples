@@ -14,3 +14,5 @@ global using Xunit;
 global using CritterCrush;
 global using CritterCrush.VolunteeringAndHomeChecks;
 global using CritterCrush.BookingAppointments;
+global using CritterCrush.SurrenderingYourDog;
+global using CritterCrush.FosteringADog;
