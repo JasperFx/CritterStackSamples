@@ -10,3 +10,8 @@ namespace CritterCrush.ShelterReviewsApplication;
 /// the command of ReviewApplication.
 /// </summary>
 public record ReviewApplication;
+
+/// <summary>
+/// emitted by ReviewApplication. It was VolunteeringAndHomeChecks' stand-in, which RequestHomeCheck's example gives.
+/// </summary>
+public record ApplicationReviewed;

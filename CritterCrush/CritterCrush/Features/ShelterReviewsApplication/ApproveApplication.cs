@@ -12,3 +12,10 @@ namespace CritterCrush.ShelterReviewsApplication;
 /// the command of ApproveApplication.
 /// </summary>
 public record ApproveApplication(ApplicationId Id);
+
+/// <summary>
+/// emitted by ApproveApplication. It was ShelterManagingListings' inbound contract, which its ListingAdoption
+/// projection reads: DogListingId is the field the board's queue shows on an application, and the listing needs it
+/// to know the approval is about it.
+/// </summary>
+public record ApplicationApproved(DogListingId DogListingId);

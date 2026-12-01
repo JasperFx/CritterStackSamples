@@ -6,7 +6,7 @@
 
 using System;
 
-namespace CritterCrush;
+namespace CritterCrush.TheWouldBeAdopter;
 
 /// <summary>A stream the generated specifications arrange events on.</summary>
 public class Application { public Guid Id { get; set; } }
