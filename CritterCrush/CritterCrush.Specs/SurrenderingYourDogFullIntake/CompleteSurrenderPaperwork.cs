@@ -4,7 +4,7 @@ namespace CritterCrush.Specs.SurrenderingYourDogFullIntake;
 
 [BobcatFeature("CompleteSurrenderPaperwork")]
 [BobcatSlice(SliceType = typeof(CompleteSurrenderPaperwork))]
-public class complete_surrender_paperwork(AppFixture app) : CritterCrushSpec(app)
+public class complete_surrender_paperwork(AppFixture app) : CritterCrushHttpSpec(app)
 {
     [Fact]
     public async Task surrender_paperwork_completed()
@@ -12,7 +12,8 @@ public class complete_surrender_paperwork(AppFixture app) : CritterCrushSpec(app
         var theSurrender = new SurrenderId(Guid.CreateVersion7());
         await GivenEvents<Surrender>(theSurrender, Specify<DogSurrenderAccepted>());
 
-        await WhenReceived(Specify<CompleteSurrenderPaperwork>().With(x => x.Id, theSurrender));
+        // Hand edit, the act only: CompleteSurrenderPaperwork is an HTTP endpoint (TriggerKind.Http), so the act posts to the route scaffold wrote
+        await WhenPosted(Specify<CompleteSurrenderPaperwork>().With(x => x.Id, theSurrender), "/api/complete-surrender-paperwork");
 
         ThenEvents(Specify<SurrenderPaperworkCompleted>());
     }

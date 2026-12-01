@@ -4,7 +4,7 @@ namespace CritterCrush.Specs.ResumingADraftApplication;
 
 [BobcatFeature("ResumeDraftApplication")]
 [BobcatSlice(SliceType = typeof(ResumeDraftApplication))]
-public class resume_draft_application(AppFixture app) : CritterCrushSpec(app)
+public class resume_draft_application(AppFixture app) : CritterCrushHttpSpec(app)
 {
     [Fact]
     public async Task draft_application_resumed()
@@ -12,7 +12,8 @@ public class resume_draft_application(AppFixture app) : CritterCrushSpec(app)
         var theDraftApplication = new DraftApplicationId(Guid.CreateVersion7());
         await GivenEvents<DraftApplication>(theDraftApplication, Specify<DraftApplicationStarted>());
 
-        await WhenReceived(Specify<ResumeDraftApplication>().With(x => x.Id, theDraftApplication));
+        // Hand edit, the act only: ResumeDraftApplication is an HTTP endpoint (TriggerKind.Http), so the act posts to the route scaffold wrote
+        await WhenPosted(Specify<ResumeDraftApplication>().With(x => x.Id, theDraftApplication), "/api/resume-draft-application");
 
         ThenEvents(Specify<DraftApplicationResumed>());
     }
@@ -23,7 +24,8 @@ public class resume_draft_application(AppFixture app) : CritterCrushSpec(app)
         var theDraftApplication = new DraftApplicationId(Guid.CreateVersion7());
         await GivenEvents<DraftApplication>(theDraftApplication, Specify<DraftApplicationStarted>());
 
-        await WhenReceived(Specify<ResumeDraftApplication>().With(x => x.Id, theDraftApplication));
+        // Hand edit, the act only: ResumeDraftApplication is an HTTP endpoint (TriggerKind.Http), so the act posts to the route scaffold wrote
+        await WhenPosted(Specify<ResumeDraftApplication>().With(x => x.Id, theDraftApplication), "/api/resume-draft-application");
 
         ThenEvents(Specify<DraftApplicationClosedDogNoLongerAvailable>());
     }

@@ -4,7 +4,7 @@ namespace CritterCrush.Specs.SurrenderingYourDogFullIntake;
 
 [BobcatFeature("ScheduleIntakeAppointment")]
 [BobcatSlice(SliceType = typeof(ScheduleIntakeAppointment))]
-public class schedule_intake_appointment(AppFixture app) : CritterCrushSpec(app)
+public class schedule_intake_appointment(AppFixture app) : CritterCrushHttpSpec(app)
 {
     [Fact]
     public async Task intake_appointment_scheduled()
@@ -12,7 +12,8 @@ public class schedule_intake_appointment(AppFixture app) : CritterCrushSpec(app)
         var theSurrender = new SurrenderId(Guid.CreateVersion7());
         await GivenEvents<Surrender>(theSurrender, Specify<DogSurrenderAccepted>());
 
-        await WhenReceived(Specify<ScheduleIntakeAppointment>().With(x => x.Id, theSurrender));
+        // Hand edit, the act only: ScheduleIntakeAppointment is an HTTP endpoint (TriggerKind.Http), so the act posts to the route scaffold wrote
+        await WhenPosted(Specify<ScheduleIntakeAppointment>().With(x => x.Id, theSurrender), "/api/schedule-intake-appointment");
 
         ThenEvents(Specify<IntakeAppointmentScheduled>());
     }

@@ -4,7 +4,7 @@ namespace CritterCrush.Specs.SurrenderingYourDogFullIntake;
 
 [BobcatFeature("FinalizeOwnershipTransfer")]
 [BobcatSlice(SliceType = typeof(FinalizeOwnershipTransfer))]
-public class finalize_ownership_transfer(AppFixture app) : CritterCrushSpec(app)
+public class finalize_ownership_transfer(AppFixture app) : CritterCrushHttpSpec(app)
 {
     [Fact]
     public async Task ownership_transferred()
@@ -12,7 +12,8 @@ public class finalize_ownership_transfer(AppFixture app) : CritterCrushSpec(app)
         var theSurrender = new SurrenderId(Guid.CreateVersion7());
         await GivenEvents<Surrender>(theSurrender, Specify<BehaviorTestCompleted>());
 
-        await WhenReceived(Specify<FinalizeOwnershipTransfer>().With(x => x.Id, theSurrender));
+        // Hand edit, the act only: FinalizeOwnershipTransfer is an HTTP endpoint (TriggerKind.Http), so the act posts to the route scaffold wrote
+        await WhenPosted(Specify<FinalizeOwnershipTransfer>().With(x => x.Id, theSurrender), "/api/finalize-ownership-transfer");
 
         ThenEvents(Specify<OwnershipTransferred>());
     }

@@ -4,7 +4,7 @@ namespace CritterCrush.Specs.SurrenderingYourDogFullIntake;
 
 [BobcatFeature("PerformHealthCheck")]
 [BobcatSlice(SliceType = typeof(PerformHealthCheck))]
-public class perform_health_check(AppFixture app) : CritterCrushSpec(app)
+public class perform_health_check(AppFixture app) : CritterCrushHttpSpec(app)
 {
     [Fact]
     public async Task health_check_completed()
@@ -12,7 +12,8 @@ public class perform_health_check(AppFixture app) : CritterCrushSpec(app)
         var theSurrender = new SurrenderId(Guid.CreateVersion7());
         await GivenEvents<Surrender>(theSurrender, Specify<DogSurrenderAccepted>());
 
-        await WhenReceived(Specify<PerformHealthCheck>().With(x => x.Id, theSurrender));
+        // Hand edit, the act only: PerformHealthCheck is an HTTP endpoint (TriggerKind.Http), so the act posts to the route scaffold wrote
+        await WhenPosted(Specify<PerformHealthCheck>().With(x => x.Id, theSurrender), "/api/perform-health-check");
 
         ThenEvents(Specify<HealthCheckCompleted>());
     }
