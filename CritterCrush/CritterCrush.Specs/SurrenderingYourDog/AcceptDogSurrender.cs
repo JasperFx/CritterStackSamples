@@ -85,4 +85,43 @@ public class accept_dog_surrender(AppFixture app) : CritterCrushHttpSpec(app)
         ThenNotFound();
         ThenNoEvents();
     }
+
+    // SurrenderingYourDogFullIntake: the reviewing shelter's intake mode decides what acceptance opens.
+
+    [Fact]
+    public async Task a_full_intake_shelter_accepting_opens_the_intake()
+    {
+        var theShelter = new ShelterId(Guid.CreateVersion7());
+        await GivenEvents<Shelter>(theShelter,
+            new ShelterAccountRequested("Sunny Paws Rescue, EIN 12-3456789", Guid.CreateVersion7()), new ShelterVerified(), new ShelterAccountCreated(),
+            new SurrenderIntakeModeConfigured(SurrenderIntakeMode.FullIntake));
+        var theSurrender = new SurrenderId(Guid.CreateVersion7());
+        await GivenEvents<Surrender>(theSurrender,
+            new SurrenderRequestReviewed(Guid.CreateVersion7(), Guid.CreateVersion7(), theShelter.Value, new DateTimeOffset(2026, 8, 5, 10, 0, 0, TimeSpan.Zero)));
+
+        await WhenPosted(new AcceptDogSurrender(theSurrender), "/api/accept-dog-surrender");
+
+        ThenEvents(Specify<DogSurrenderAccepted>().With(x => x.IntakeMode, SurrenderIntakeMode.FullIntake));
+        await ThenAggregate<Surrender>(theSurrender, Specify<Surrender>()
+            .With(x => x.Status, SurrenderStatus.Accepted)
+            .With(x => x.IsIntakeOpen, true));
+    }
+
+    [Fact]
+    public async Task a_shelter_that_never_chose_a_mode_accepts_as_simple_and_closes_the_request()
+    {
+        var theShelter = new ShelterId(Guid.CreateVersion7());
+        await GivenEvents<Shelter>(theShelter,
+            new ShelterAccountRequested("Sunny Paws Rescue, EIN 12-3456789", Guid.CreateVersion7()), new ShelterVerified(), new ShelterAccountCreated());
+        var theSurrender = new SurrenderId(Guid.CreateVersion7());
+        await GivenEvents<Surrender>(theSurrender,
+            new SurrenderRequestReviewed(Guid.CreateVersion7(), Guid.CreateVersion7(), theShelter.Value, new DateTimeOffset(2026, 8, 5, 10, 0, 0, TimeSpan.Zero)));
+
+        await WhenPosted(new AcceptDogSurrender(theSurrender), "/api/accept-dog-surrender");
+
+        ThenEvents(Specify<DogSurrenderAccepted>().With(x => x.IntakeMode, SurrenderIntakeMode.Simple));
+        await ThenAggregate<Surrender>(theSurrender, Specify<Surrender>()
+            .With(x => x.Status, SurrenderStatus.Accepted)
+            .With(x => x.IsIntakeOpen, false));
+    }
 }
