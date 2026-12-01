@@ -11,7 +11,7 @@ namespace CritterCrush.SurrenderingYourDogFullIntake;
 /// <summary>
 /// the command of CompleteSurrenderPaperwork.
 /// </summary>
-public record CompleteSurrenderPaperwork(SurrenderId Id, Guid SurrenderRequestId, bool LegalTransferSigned, string OwnershipProofType);
+public record CompleteSurrenderPaperwork(SurrenderId Id, bool LegalTransferSigned, string OwnershipProofType);
 
 /// <summary>
 /// emitted by CompleteSurrenderPaperwork.

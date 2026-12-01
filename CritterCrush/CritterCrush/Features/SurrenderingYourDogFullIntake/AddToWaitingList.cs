@@ -11,7 +11,7 @@ namespace CritterCrush.SurrenderingYourDogFullIntake;
 /// <summary>
 /// the command of AddToWaitingList.
 /// </summary>
-public record AddToWaitingList(SurrenderId Id, Guid SurrenderRequestId);
+public record AddToWaitingList(SurrenderId Id);
 
 /// <summary>
 /// emitted by AddToWaitingList.

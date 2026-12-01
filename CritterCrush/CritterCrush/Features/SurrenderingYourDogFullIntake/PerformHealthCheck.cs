@@ -11,7 +11,7 @@ namespace CritterCrush.SurrenderingYourDogFullIntake;
 /// <summary>
 /// the command of PerformHealthCheck.
 /// </summary>
-public record PerformHealthCheck(SurrenderId Id, Guid SurrenderRequestId, Guid DogId, string PerformedBy);
+public record PerformHealthCheck(SurrenderId Id, Guid DogId, string PerformedBy);
 
 /// <summary>
 /// emitted by PerformHealthCheck.

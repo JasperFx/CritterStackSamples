@@ -11,7 +11,7 @@ namespace CritterCrush.SurrenderingYourDogFullIntake;
 /// <summary>
 /// the command of PaySurrenderFee.
 /// </summary>
-public record PaySurrenderFee(SurrenderId Id, Guid SurrenderRequestId, int FeeAmount, bool FeeWaived);
+public record PaySurrenderFee(SurrenderId Id, int FeeAmount, bool FeeWaived);
 
 /// <summary>
 /// emitted by PaySurrenderFee.

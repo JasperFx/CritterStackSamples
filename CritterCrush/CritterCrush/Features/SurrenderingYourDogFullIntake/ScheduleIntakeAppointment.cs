@@ -11,7 +11,7 @@ namespace CritterCrush.SurrenderingYourDogFullIntake;
 /// <summary>
 /// the command of ScheduleIntakeAppointment.
 /// </summary>
-public record ScheduleIntakeAppointment(SurrenderId Id, Guid SurrenderRequestId, DateTimeOffset AppointmentDate);
+public record ScheduleIntakeAppointment(SurrenderId Id, DateTimeOffset AppointmentDate);
 
 /// <summary>
 /// emitted by ScheduleIntakeAppointment.

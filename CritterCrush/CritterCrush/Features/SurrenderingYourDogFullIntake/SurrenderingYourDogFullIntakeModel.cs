@@ -17,12 +17,17 @@ public class SurrenderingYourDogFullIntakeModel : EventModelDefinition
     public override void Configure(EventModelBuilder model)
     {
         model.InChapter("SurrenderingYourDogFullIntake");
+        // --aggregate: the nine intake steps decide against SurrenderingYourDog's Surrender. The board's note has
+        // "Dog Surrender Accepted" open the in-progress intake rather than close the request, its examples arrange
+        // DogSurrenderAccepted before each step, and every step names the request it works on (surrenderRequestId).
         model.ForAggregate<Surrender>().IdentifiedBy<SurrenderId>();
+        // --aggregate ConfigureSurrenderIntakeMode=Shelter: the board's comment puts SurrenderIntakeMode on the shelter
+        // account (TheShelterRescueOrgSigningUp's Shelter), so the setting appends to the shelter's stream.
         model.Aggregate<Shelter>().IdentifiedBy<ShelterId>();
 
         // From chapter 'SurrenderingYourDogFullIntake', actor 'Shelter Staff'.
         model.Command<ConfigureSurrenderIntakeMode>()
-            .TriggeredBy("Shelter Settings", TriggerKind.Human)
+            .TriggeredBy("Shelter Settings", TriggerKind.Http)
             .Against<Shelter>()
             .Emits<SurrenderIntakeModeConfigured>()
             .OnStream<Shelter>()
@@ -37,7 +42,7 @@ public class SurrenderingYourDogFullIntakeModel : EventModelDefinition
 
         // From chapter 'SurrenderingYourDogFullIntake', actor 'Shelter Staff'.
         model.Command<AddToWaitingList>()
-            .TriggeredBy("Surrender Intake Pipeline", TriggerKind.Human)
+            .TriggeredBy("Surrender Intake Pipeline", TriggerKind.Http)
             .Emits<AddedToWaitingList>()
             .OnStream<Surrender>()
             .LinksToSpecification("AddToWaitingList/added to waiting list", new SpecificationBody
@@ -55,6 +60,8 @@ public class SurrenderingYourDogFullIntakeModel : EventModelDefinition
 
         // From chapter 'SurrenderingYourDogFullIntake', actor 'Shelter Staff'.
         model.Command<ScheduleIntakeAppointment>()
+            // No screen of its own on the board: one of the staff steps on the Surrender Intake Pipeline screen.
+            .TriggeredBy("Surrender Intake Pipeline", TriggerKind.Http)
             .Emits<IntakeAppointmentScheduled>()
             .OnStream<Surrender>()
             .LinksToSpecification("ScheduleIntakeAppointment/intake appointment scheduled", new SpecificationBody
@@ -72,6 +79,8 @@ public class SurrenderingYourDogFullIntakeModel : EventModelDefinition
 
         // From chapter 'SurrenderingYourDogFullIntake', actor 'Shelter Staff'.
         model.Command<CompleteSurrenderPaperwork>()
+            // No screen of its own on the board: one of the staff steps on the Surrender Intake Pipeline screen.
+            .TriggeredBy("Surrender Intake Pipeline", TriggerKind.Http)
             .Emits<SurrenderPaperworkCompleted>()
             .OnStream<Surrender>()
             .LinksToSpecification("CompleteSurrenderPaperwork/surrender paperwork completed", new SpecificationBody
@@ -89,6 +98,8 @@ public class SurrenderingYourDogFullIntakeModel : EventModelDefinition
 
         // From chapter 'SurrenderingYourDogFullIntake', actor 'Shelter Staff'.
         model.Command<PaySurrenderFee>()
+            // No screen of its own on the board: one of the staff steps on the Surrender Intake Pipeline screen.
+            .TriggeredBy("Surrender Intake Pipeline", TriggerKind.Http)
             .Emits<SurrenderFeePaid>()
             .OnStream<Surrender>()
             .LinksToSpecification("PaySurrenderFee/surrender fee paid", new SpecificationBody
@@ -106,6 +117,8 @@ public class SurrenderingYourDogFullIntakeModel : EventModelDefinition
 
         // From chapter 'SurrenderingYourDogFullIntake', actor 'Shelter Staff'.
         model.Command<PerformHealthCheck>()
+            // No screen of its own on the board: one of the staff steps on the Surrender Intake Pipeline screen.
+            .TriggeredBy("Surrender Intake Pipeline", TriggerKind.Http)
             .Emits<HealthCheckCompleted>()
             .OnStream<Surrender>()
             .LinksToSpecification("PerformHealthCheck/health check completed", new SpecificationBody
@@ -123,6 +136,8 @@ public class SurrenderingYourDogFullIntakeModel : EventModelDefinition
 
         // From chapter 'SurrenderingYourDogFullIntake', actor 'Shelter Staff'.
         model.Command<PerformBehaviorTest>()
+            // No screen of its own on the board: one of the staff steps on the Surrender Intake Pipeline screen.
+            .TriggeredBy("Surrender Intake Pipeline", TriggerKind.Http)
             .Emits<BehaviorTestCompleted>()
             .OnStream<Surrender>()
             .LinksToSpecification("PerformBehaviorTest/behavior test completed", new SpecificationBody
@@ -140,6 +155,8 @@ public class SurrenderingYourDogFullIntakeModel : EventModelDefinition
 
         // From chapter 'SurrenderingYourDogFullIntake', actor 'Shelter Staff'.
         model.Command<FinalizeOwnershipTransfer>()
+            // No screen of its own on the board: one of the staff steps on the Surrender Intake Pipeline screen.
+            .TriggeredBy("Surrender Intake Pipeline", TriggerKind.Http)
             .Emits<OwnershipTransferred>()
             .OnStream<Surrender>()
             .LinksToSpecification("FinalizeOwnershipTransfer/ownership transferred", new SpecificationBody
@@ -157,7 +174,7 @@ public class SurrenderingYourDogFullIntakeModel : EventModelDefinition
 
         // From chapter 'SurrenderingYourDogFullIntake', actor 'Shelter Staff'.
         model.Command<FlagForOutcomeReview>()
-            .TriggeredBy("Flag For Outcome Review", TriggerKind.Human)
+            .TriggeredBy("Flag For Outcome Review", TriggerKind.Http)
             .Emits<OutcomeReviewFlagged>()
             .OnStream<Surrender>()
             .LinksToSpecification("FlagForOutcomeReview/outcome review flagged", new SpecificationBody
@@ -175,7 +192,7 @@ public class SurrenderingYourDogFullIntakeModel : EventModelDefinition
 
         // From chapter 'SurrenderingYourDogFullIntake', actor 'Shelter Staff'.
         model.Command<RecordEuthanasiaOutcome>()
-            .TriggeredBy("Record Euthanasia Outcome", TriggerKind.Human)
+            .TriggeredBy("Record Euthanasia Outcome", TriggerKind.Http)
             .Emits<EuthanasiaRecorded>()
             .OnStream<Surrender>()
             .LinksToSpecification("RecordEuthanasiaOutcome/euthanasia recorded", new SpecificationBody
@@ -195,42 +212,37 @@ public class SurrenderingYourDogFullIntakeModel : EventModelDefinition
             .Field("Id").OfType<ShelterId>().Identity()
             .Field("Mode").OfType<string>();
 
+        // The board's surrenderRequestId on each intake step is the Surrender's own identity, the Id: the intake is the
+        // accepted surrender request's own stream, not a second one, so the duplicate member is gone from the commands.
         model.Shape<AddToWaitingList>()
-            .Field("Id").OfType<SurrenderId>().Identity()
-            .Field("SurrenderRequestId").OfType<Guid>();
+            .Field("Id").OfType<SurrenderId>().Identity();
 
         model.Shape<ScheduleIntakeAppointment>()
             .Field("Id").OfType<SurrenderId>().Identity()
-            .Field("SurrenderRequestId").OfType<Guid>()
             .Field("AppointmentDate").OfType<DateTimeOffset>();
 
         model.Shape<CompleteSurrenderPaperwork>()
             .Field("Id").OfType<SurrenderId>().Identity()
-            .Field("SurrenderRequestId").OfType<Guid>()
             .Field("LegalTransferSigned").OfType<bool>()
             .Field("OwnershipProofType").OfType<string>();
 
         model.Shape<PaySurrenderFee>()
             .Field("Id").OfType<SurrenderId>().Identity()
-            .Field("SurrenderRequestId").OfType<Guid>()
             .Field("FeeAmount").OfType<int>()
             .Field("FeeWaived").OfType<bool>();
 
         model.Shape<PerformHealthCheck>()
             .Field("Id").OfType<SurrenderId>().Identity()
-            .Field("SurrenderRequestId").OfType<Guid>()
             .Field("DogId").OfType<Guid>()
             .Field("PerformedBy").OfType<string>();
 
         model.Shape<PerformBehaviorTest>()
             .Field("Id").OfType<SurrenderId>().Identity()
-            .Field("SurrenderRequestId").OfType<Guid>()
             .Field("DogId").OfType<Guid>()
             .Field("PerformedBy").OfType<string>();
 
         model.Shape<FinalizeOwnershipTransfer>()
             .Field("Id").OfType<SurrenderId>().Identity()
-            .Field("SurrenderRequestId").OfType<Guid>()
             .Field("DogId").OfType<Guid>()
             .Field("ShelterId").OfType<ShelterId>();
 

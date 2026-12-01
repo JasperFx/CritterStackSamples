@@ -11,7 +11,7 @@ namespace CritterCrush.SurrenderingYourDogFullIntake;
 /// <summary>
 /// the command of FinalizeOwnershipTransfer.
 /// </summary>
-public record FinalizeOwnershipTransfer(SurrenderId Id, Guid SurrenderRequestId, Guid DogId, ShelterId ShelterId);
+public record FinalizeOwnershipTransfer(SurrenderId Id, Guid DogId, ShelterId ShelterId);
 
 /// <summary>
 /// emitted by FinalizeOwnershipTransfer.

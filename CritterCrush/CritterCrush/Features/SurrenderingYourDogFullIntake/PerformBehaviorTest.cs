@@ -11,7 +11,7 @@ namespace CritterCrush.SurrenderingYourDogFullIntake;
 /// <summary>
 /// the command of PerformBehaviorTest.
 /// </summary>
-public record PerformBehaviorTest(SurrenderId Id, Guid SurrenderRequestId, Guid DogId, string PerformedBy);
+public record PerformBehaviorTest(SurrenderId Id, Guid DogId, string PerformedBy);
 
 /// <summary>
 /// emitted by PerformBehaviorTest.
