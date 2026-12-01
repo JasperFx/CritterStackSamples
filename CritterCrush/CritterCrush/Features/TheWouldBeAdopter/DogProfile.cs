@@ -5,10 +5,31 @@
 // behaviour takes shape. Nothing regenerates this file, so your edits are safe.
 
 using System;
+using CritterCrush.ShelterManagingListings;
+using CritterCrush.TheShelterRescueOrgSigningUp;
 
 namespace CritterCrush.TheWouldBeAdopter;
 
 /// <summary>
 /// the read model of DogProfile.
 /// </summary>
-public record DogProfile(Guid Id, Guid DogListingId, string Name, int AgeInMonths, string Bio);
+public record DogProfile(Guid Id, Guid DogListingId, string Name, int AgeInMonths, string Bio)
+{
+    public static DogProfile Create(DogListingAdded e)
+    {
+        // TODO: build the view from DogListingAdded, the first event it sees
+        throw new NotImplementedException("TODO: DogProfile from DogListingAdded");
+    }
+
+    public DogProfile Apply(DogListingEdited e)
+    {
+        // TODO: fold DogListingEdited into the view, as a copy: this with { ... }
+        return this;
+    }
+
+    public DogProfile Apply(DogListingRemoved e)
+    {
+        // TODO: fold DogListingRemoved into the view, as a copy: this with { ... }
+        return this;
+    }
+}

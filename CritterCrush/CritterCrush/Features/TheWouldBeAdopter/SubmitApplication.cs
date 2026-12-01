@@ -5,6 +5,11 @@
 // behaviour takes shape. Nothing regenerates this file, so your edits are safe.
 
 using System;
+using CritterCrush;
+using Microsoft.AspNetCore.Mvc;
+using Wolverine;
+using Wolverine.Http;
+using Wolverine.Persistence;
 
 namespace CritterCrush.TheWouldBeAdopter;
 
@@ -17,3 +22,23 @@ public record SubmitApplication(int MaxOpenApplications, int HouseholdSize, stri
 /// emitted by SubmitApplication.
 /// </summary>
 public record ApplicationSubmitted(bool WasDuplicate);
+
+// Scaffolded by `wolverine scaffold` from the declared Event Model slice 'SubmitApplication'.
+// It is yours now: the scaffold never writes to this class again.
+public static class SubmitApplicationEndpoint
+{
+    public static ProblemDetails Validate(SubmitApplication command)
+    {
+        // TODO: the guards your specifications describe. Return a ProblemDetails to refuse the request.
+        return WolverineContinue.NoProblems;
+    }
+
+    [WolverinePost("/api/submit-application")]
+    public static (CreationResponse<ApplicationId>, StartStream) Post(SubmitApplication command)
+    {
+        // Fill this in and delete the throw -- the shape is:
+        //     var id = new ApplicationId(Guid.CreateVersion7());
+        //     return (new CreationResponse<ApplicationId>($"/api/application/{id.Value}", id), Storage.StartStream<Application>(id.Value, new ApplicationSubmitted(...), new ApplicationLimitReached(...)));
+        throw new NotImplementedException("TODO: SubmitApplication");
+    }
+}
