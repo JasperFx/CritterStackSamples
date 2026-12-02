@@ -17,7 +17,19 @@ import again against the new file.
 
 ## Re-running the import
 
-The chapters built here are `BookingAppointments` and `VolunteeringAndHomeChecks`. From the sample's root:
+Eleven of the board's 28 chapters are built here, imported in a starting pair and four batches, numbered as in [`FRICTION.md`](../FRICTION.md):
+
+| Batch | Chapters |
+|---|---|
+| start | `BookingAppointments`, `VolunteeringAndHomeChecks` |
+| 1 | `FosteringADog`, `SurrenderingYourDog` |
+| 2 | `TheShelterRescueOrgSigningUp`, `ShelterManagingListings` |
+| 3 | `TheWouldBeAdopter`, `CheckingApplicationStatus`, `ShelterReviewsApplication` |
+| 4 | `ResumingADraftApplication`, `SurrenderingYourDogFullIntake` |
+
+The commands below are the starting pair's, from the sample's root. Each later batch ran the same three steps with
+`--chapter` naming only its own chapters and its own `--starts-stream` and `--aggregate` answers, which
+[`../FRICTION.md`](../FRICTION.md) records under that batch's heading.
 
 ```bash
 critterstack import-event-model models/K9CRUSH.emlang.v3.2026-07-31.yaml \
