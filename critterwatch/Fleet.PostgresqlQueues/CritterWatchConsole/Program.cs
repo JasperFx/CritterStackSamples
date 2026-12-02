@@ -21,10 +21,10 @@ var builder = WebApplication.CreateBuilder(args);
 // The console's own Postgres store — and the host of the Wolverine DB-backed queue tables. Under Aspire
 // this is the `critterwatch` database; standalone it falls back to the localhost docker-compose Postgres.
 // NOTE: this is the *console's* event store, kept in its own Marten schema, separate from each monitored
-// service's event store schema. Since CritterWatch 1.0 (#1025) AddCritterWatch pins the console's Wolverine
-// queue/transport tables to the "critterwatch_wolverine" schema (its durability schema) — and that is NOT
-// overridable from here. Every monitored service therefore passes transportSchema: "critterwatch_wolverine"
-// to its own DB-queue transport, which is exactly why they all resolve "postgresql://critterwatch" to the
+// service's event store schema. AddCritterWatch keeps the console's Wolverine durability tables in
+// "critterwatch_wolverine" (#1025), but since CritterWatch 1.1 (#1126) its queue/transport tables follow the
+// transport's own setting: Wolverine's default "wolverine_queues". Every monitored service therefore passes
+// transportSchema: "wolverine_queues" to its own DB-queue transport, which is exactly why they all resolve "postgresql://critterwatch" to the
 // SAME queue table and the console actually sees their telemetry. See plan 04's schema-coupling note.
 var consoleConnectionString = SampleConnections.Postgres();
 

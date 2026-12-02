@@ -17,11 +17,13 @@ public class KickOffPublishing : IHostedService
 {
     private readonly IWolverineRuntime _runtime;
     private readonly ILogger<KickOffPublishing> _logger;
+    private readonly Publisher _publisher;
 
-    public KickOffPublishing(IWolverineRuntime runtime, ILogger<KickOffPublishing> logger)
+    public KickOffPublishing(IWolverineRuntime runtime, ILogger<KickOffPublishing> logger, Publisher publisher)
     {
         _runtime = runtime;
         _logger = logger;
+        _publisher = publisher;
     }
 
     public Task StartAsync(CancellationToken cancellationToken)
@@ -34,7 +36,7 @@ public class KickOffPublishing : IHostedService
     {
         while (!cancellationToken.IsCancellationRequested)
         {
-            var publisher = new Publisher();
+            var publisher = _publisher;
             var bus = new MessageBus(_runtime);
 
             foreach (var message in publisher.InitialMessages())

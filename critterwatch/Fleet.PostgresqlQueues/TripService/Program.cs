@@ -52,16 +52,15 @@ public static class TripServiceProgram
         //     and throws at startup. Ancillary tells Wolverine "this is just my transport, not my node
         //     store" so the Marten IntegrateWithWolverine store stays Main.
         //
-        //   * transportSchema: "critterwatch_wolverine" — the console's transport schema. Since CritterWatch
-        //     1.0 (#1025, see CritterWatch#1126) AddCritterWatch pins the console's Wolverine transport AND durability tables to
-        //     "{schema}_wolverine" (= critterwatch_wolverine for the default "critterwatch" schema), and it
-        //     cannot be overridden from the console side. EVERY monitored service must therefore point its
-        //     DB-queue transport at that same schema, so they ALL resolve "postgresql://critterwatch" to the
-        //     SAME queue table the console drains. Leave this at Wolverine's default ("wolverine_queues") and
-        //     this service writes to its own private "critterwatch" table the console never reads — the silent
-        //     schema-isolation failure mode plan 04 warns about. (Each service still keeps a DISTINCT Marten
+        //   * transportSchema: "wolverine_queues" — Wolverine's default, and since CritterWatch 1.1
+        //     (CritterWatch#1126) also the schema of the console's queue tables (only its durability tables stay
+        //     in "{schema}_wolverine"). EVERY monitored service must point its DB-queue transport at that same
+        //     schema, so they ALL resolve "postgresql://critterwatch" to the SAME queue table the console
+        //     drains. Point it anywhere else (the old "critterwatch_wolverine" included) and this service writes
+        //     to its own private "critterwatch" table the console never reads — the silent schema-isolation
+        //     failure mode plan 04 warns about. (Each service still keeps a DISTINCT Marten
         //     event-store schema — see DatabaseSchemaName below — only the transport/queue schema must coincide.)
-        opts.UsePostgresqlPersistenceAndTransport(connectionString, transportSchema: "critterwatch_wolverine", role: MessageStoreRole.Ancillary)
+        opts.UsePostgresqlPersistenceAndTransport(connectionString, transportSchema: "wolverine_queues", role: MessageStoreRole.Ancillary)
             .AutoProvision();
 
         // Durable inbox/outbox so in-flight messages survive a restart — the realistic production posture
@@ -80,7 +79,7 @@ public static class TripServiceProgram
             {
                 m.Connection(connectionString);
                 // This service's OWN event-store schema — distinct from every other service's. ONLY the
-                // transport/queue schema is shared (critterwatch_wolverine); the event data is isolated.
+                // transport/queue schema is shared (wolverine_queues); the event data is isolated.
                 m.DatabaseSchemaName = "trips";
                 m.DisableNpgsqlLogging = true;
 

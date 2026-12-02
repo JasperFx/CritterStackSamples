@@ -10,8 +10,8 @@
 // SCHEMA COORDINATION (the load-bearing detail): a DB-backed queue is a TABLE in a specific schema,
 // not a broker destination. For the whole multi-host fleet to share the one "critterwatch" control
 // queue, the console AND every monitored service must resolve that queue to the SAME table — i.e.
-// they must all use the SAME Wolverine transport schema. CritterWatch 1.0 pins the console's to
-// "critterwatch_wolverine", so every monitored service passes transportSchema: "critterwatch_wolverine". Each service still keeps its OWN distinct Marten event-store schema (trips,
+// they must all use the SAME Wolverine transport schema. Since CritterWatch 1.1 the console's queue tables
+// follow Wolverine's default "wolverine_queues", so every monitored service passes transportSchema: "wolverine_queues". Each service still keeps its OWN distinct Marten event-store schema (trips,
 // repair_shop, incidents, …) — only the queue/transport schema must coincide. See each Program.cs.
 // =============================================================================================
 

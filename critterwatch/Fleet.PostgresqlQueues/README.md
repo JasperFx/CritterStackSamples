@@ -52,9 +52,9 @@ builder.AddCritterWatch(
 // Stand up Wolverine's DB-backed queues IN THE SAME POSTGRES that backs the event store.
 //  * role: Ancillary  -> the Marten IntegrateWithWolverine store stays Main; the transport store doesn't
 //                        register a competing Main (it would throw at startup otherwise).
-//  * transportSchema  -> "critterwatch_wolverine", the schema CritterWatch 1.0 pins the console's queue
-//                        tables to. Shared by EVERYONE, so it is the one "critterwatch" queue table.
-opts.UsePostgresqlPersistenceAndTransport(connectionString, transportSchema: "critterwatch_wolverine",
+//  * transportSchema  -> "wolverine_queues", Wolverine's default, which the console's queue tables follow
+//                        too. Shared by EVERYONE, so it is the one "critterwatch" queue table.
+opts.UsePostgresqlPersistenceAndTransport(connectionString, transportSchema: "wolverine_queues",
     role: MessageStoreRole.Ancillary)
     .AutoProvision();
 
@@ -70,12 +70,12 @@ opts.AddCritterWatchMonitoring(
 A Wolverine DB-backed queue is a **table in a specific schema**, not a broker destination. `postgresql://critterwatch`
 resolves to a queue table `critterwatch` **in that node's transport schema**. So for the multi-host fleet
 to share the one control queue, **the console AND every monitored service must use the SAME Wolverine
-transport schema**. Since CritterWatch 1.0 (#1025; tracked as CritterWatch#1126) the console's side of that is fixed: `AddCritterWatch`
-pins the console's Wolverine transport *and* durability tables to `{schema}_wolverine` — `critterwatch_wolverine`
-for the default `critterwatch` schema — and nothing in `configureWolverine` can override it. So every monitored
-service passes `transportSchema: "critterwatch_wolverine"`. Leave a service on Wolverine's default
-(`wolverine_queues`), or copy the DocSamples' `transportSchema: "myapp_cw_control"` onto it, and it writes to
-its own private `critterwatch` table the console never reads. The `Tests` battery asserts all five services
+transport schema**. <!-- JEREMY: corrected 2026-12-02 for CritterWatch 1.1+; please reread -->CritterWatch 1.0 (#1025) pinned the console's queue
+tables to `{schema}_wolverine`. Since CritterWatch 1.1 (CritterWatch#1126) only the console's *durability* tables
+stay there; its queue tables follow the transport's own setting, which is Wolverine's default `wolverine_queues`.
+So every monitored service passes `transportSchema: "wolverine_queues"` (or leaves the default). Point a service
+at any other schema, such as the old `critterwatch_wolverine` or the DocSamples' `myapp_cw_control`, and it
+writes to its own private `critterwatch` table the console never reads. The `Tests` battery asserts all five services
 register precisely to catch that.
 
 Each service still keeps its **own distinct Marten event-store schema** (`trips`, `repair_shop`,
