@@ -196,11 +196,12 @@ revision, and stamps the expected revision into the UPDATE's `WHERE`. A losing w
 retries it with a short cooldown. You can watch the revision climb in the API responses —
 booked at 1, two scans and a label take it to 4.
 
-<!-- JEREMY: added when the sample moved to rc.2; version updated to rc.3, which does not carry #6067; check the wording. -->
-For now `Shipment` is off `IRevisioned` and the two optimistic-concurrency tests are skipped: on
-WolverineFx 7.0.0-rc.3 a handler returning `IStorageAction<Shipment>` (`CarrierScanHandler`) cannot
-update a revisioned document on Polecat 6 (JasperFx/wolverine#6067). It goes back on when a release
-carries the fix.
+<!-- JEREMY: updated for rc.4, which carries #6067; check the wording, or drop the note now the workaround is gone. -->
+On WolverineFx 7.0.0-rc.2 and rc.3, a handler returning `IStorageAction<Shipment>` (`CarrierScanHandler`)
+could not update a revisioned document on Polecat 6 (JasperFx/wolverine#6067), so `Shipment` was off
+`IRevisioned` and the two optimistic-concurrency tests were skipped. WolverineFx 7.0.0-rc.4 writes an
+`IStorageAction<T>` update of an `IRevisioned` document at the next revision (#6088); `Shipment` is
+back on `IRevisioned` and both tests run.
 
 **The 45-second label handler was split in two.** `[Entity]` loads at the *start* of the
 chain, so keeping the write in `GenerateLabelHandler` would have meant reading a shipment,
@@ -536,7 +537,7 @@ separate processes, so what has to line up is *within* each host, and the wire f
 them is version-tolerant brotli JSON.
 
 <!-- JEREMY: written when the sample moved to the .NET 11 train; check the wording. -->
-On the .NET 11 train both hosts are on WolverineFx 7.0.0-rc.3 and Polecat 6.0.0-rc.4, and the
+On the .NET 11 train both hosts are on WolverineFx 7.0.0-rc.4 and Polecat 6.0.0-rc.4, and the
 only CritterWatch packages compiled against Wolverine 7 are `Wolverine.CritterWatch` and
 `CritterWatch.SqlServer` **2.0.0-alpha.1**, so that is what both projects pin. The same
 `dotnet list package --include-transitive` check applies when a later 2.0 build appears.

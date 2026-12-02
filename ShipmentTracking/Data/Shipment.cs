@@ -17,17 +17,12 @@ namespace ShipmentTracking.Data;
 /// <c>ConcurrencyException</c> instead of silently discarding the other handler's change,
 /// and Program.cs retries it.
 /// </para>
-/// <para>
-/// Off IRevisioned for now: on WolverineFx 7.0.0-rc.2 an IStorageAction&lt;Shipment&gt; update of a
-/// revisioned document throws on Polecat 6 (JasperFx/wolverine#6067). It goes back on when a
-/// release carries the fix.
-/// </para>
 /// </summary>
-public class Shipment // : IRevisioned, back once JasperFx/wolverine#6067 ships
+public class Shipment : IRevisioned
 {
     public Guid Id { get; set; }
 
-    /// <summary>Managed by Polecat while Shipment is IRevisioned: read on load, checked on update, incremented on save.</summary>
+    /// <summary>Managed by Polecat. Read on load, checked on update, incremented on save.</summary>
     public int Version { get; set; }
 
     public string Origin { get; set; } = string.Empty;

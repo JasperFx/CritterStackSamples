@@ -10,7 +10,7 @@ namespace Tests;
 /// </summary>
 public class optimistic_concurrency(AppFixture fixture) : IntegrationContext(fixture)
 {
-    [Fact(Skip = "Shipment is off IRevisioned until JasperFx/wolverine#6067 ships")]
+    [Fact]
     public async Task the_losing_write_throws_instead_of_discarding_the_winner()
     {
         var id = await BookShipment();
@@ -43,7 +43,7 @@ public class optimistic_concurrency(AppFixture fixture) : IntegrationContext(fix
         (await LoadShipment(id))!.LastLocation.ShouldBe("Waco TX");
     }
 
-    [Fact(Skip = "Shipment is off IRevisioned until JasperFx/wolverine#6067 ships")]
+    [Fact]
     public async Task every_write_advances_the_revision()
     {
         var id = Guid.NewGuid();
