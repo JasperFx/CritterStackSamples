@@ -7,8 +7,6 @@ happened, what was done instead, and the upstream issue when one was filed.
 Starting point (2026-11-30): two chapters (BookingAppointments, VolunteeringAndHomeChecks), 19 slices,
 63 specifications green on WolverineFx 7.0.0-rc.2, Marten 10.0.0-rc.4, Bobcat 1.2.4.
 
-<!-- JEREMY: this file is a working log, kept factual; any framing of it is yours. -->
-
 ## Progress
 
 | Batch | Chapters | Landed |
@@ -55,9 +53,6 @@ markers are unchanged.
 | `[BobcatSpec(Pending = true)]` | the spec itself isn't done | a generated spec whose board example cannot pass as drawn (the 18 below); body and assertions as generated, a comment naming what the example lacks and its upstream issue |
 | `[BobcatSpec(Lifecycle = Lifecycle.Acceptance)]` | work in progress | none at present |
 | `[Fact]` (Regression) | should always pass | every other specification |
-
-<!-- JEREMY: the three meanings are yours ("Pending (the spec itself isn't done) / Acceptance (work in progress) /
-     Regression (should always pass)"); any explanation of why belongs here in your words. -->
 
 The 18 were `Lifecycle.Acceptance` from batches 2 to 4 until this rule; converting them changed only the attribute and
 the comment's last sentence. Before: 335 specifications, 317 green, 18 acceptance, 0 pending. After: 335, 317 green,

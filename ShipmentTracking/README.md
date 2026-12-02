@@ -196,7 +196,6 @@ revision, and stamps the expected revision into the UPDATE's `WHERE`. A losing w
 retries it with a short cooldown. You can watch the revision climb in the API responses —
 booked at 1, two scans and a label take it to 4.
 
-<!-- JEREMY: updated for rc.4, which carries #6067; check the wording, or drop the note now the workaround is gone. -->
 On WolverineFx 7.0.0-rc.2 and rc.3, a handler returning `IStorageAction<Shipment>` (`CarrierScanHandler`)
 could not update a revisioned document on Polecat 6 (JasperFx/wolverine#6067), so `Shipment` was off
 `IRevisioned` and the two optimistic-concurrency tests were skipped. WolverineFx 7.0.0-rc.4 writes an
@@ -536,7 +535,6 @@ pinned to 6.29.1 and stayed internally consistent; ShipmentTracking stayed on 6.
 separate processes, so what has to line up is *within* each host, and the wire format between
 them is version-tolerant brotli JSON.
 
-<!-- JEREMY: written when the sample moved to the .NET 11 train; check the wording. -->
 On the .NET 11 train both hosts are on WolverineFx 7.0.0-rc.4 and Polecat 6.0.0-rc.4, and the
 only CritterWatch packages compiled against Wolverine 7 are `Wolverine.CritterWatch` and
 `CritterWatch.SqlServer` **2.0.0-alpha.1**, so that is what both projects pin. The same

@@ -40,7 +40,6 @@ Marten creates its schema (`saga_workflows`) on the first run.
 **Wolverine packages.** Saga compensation (`CompensatingSaga`, `Compensate`, `RemoteFailure<T>`, `[TerminalFailure]`,
 durable faults) shipped in WolverineFx `7.0.0-rc.1`; `WolverineVersion` in `SagaWorkflows.csproj` pins `7.0.0-rc.4`.
 Everything comes from nuget.org; the earlier `nuget.config` that read a local pack is gone.
-<!-- JEREMY: this paragraph replaced the local-pack instructions when the sample moved to rc.1; check the wording. -->
 
 **Tests.**
 

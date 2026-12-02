@@ -2,16 +2,16 @@
 
 CritterCrush is the Critter Stack's own dogfood for spec-driven development: an Event Model on a board, the
 stubs and the specifications generated from it, the skeletons scaffolded from the model, and the
-implementation filled in until the specifications pass. Two chapters of the K9CRUSH board are built here,
-and every generated file was committed as the generator wrote it before anything was filled in, so the
-hand work is the diff.
+implementation filled in until the specifications pass. Eleven of the K9CRUSH board's 28 chapters are built
+here, in batches, and every generated file was committed as the generator wrote it before anything was filled
+in, so the hand work is the diff.
 
 ## Where it came from
 
 The board is the K9CRUSH Event Model from
 [Powerworks-Global/K9DatingApp](https://github.com/Powerworks-Global/K9DatingApp) (MIT): 28 chapters, 161
 slices. Its export is committed as `models/K9CRUSH.emlang.v3.2026-07-31.yaml`; `models/README.md` records
-where and when it came from and how to run the import again. Two chapters are built:
+where and when it came from and how to run the import again. Eleven chapters are built:
 
 | Chapter | Slices | Why this one |
 |---|---|---|
@@ -27,37 +27,42 @@ where and when it came from and how to run the import again. Two chapters are bu
 | **ResumingADraftApplication** | 3 commands, 1 view | <!-- JEREMY: why --> Drafts before an application is submitted |
 | **SurrenderingYourDogFullIntake** | 10 commands | <!-- JEREMY: why --> The per-shelter full intake that opens on an accepted surrender, on the same `Surrender` stream |
 
-<!-- JEREMY: the counts and the loop below still describe the first two chapters; the chapters added since,
-     with their counts, are in FRICTION.md's progress table. -->
-
 ## The loop
 
 ```
 models/K9CRUSH.emlang.v3.2026-07-31.yaml            the board's export, 161 slices
-        │  bobcat import-event-model (Bobcat 1.2.0)
+        │  critterstack import-event-model
         │    --strong-typed-ids --starts-stream RequestHomeCheck=HomeCheck
         ▼
-CritterCrush/Features/{Chapter}/*.cs                19 slices: 25 stub files, Identities.cs, one
-                                                     EventModelDefinition per chapter
+CritterCrush/Features/{Chapter}/*.cs                the stubs, Identities.cs, one EventModelDefinition
+                                                     per chapter
         │  dotnet run -- write-specs … --acts board  (WolverineFx.Bobcat.EventModel)
         ▼
-CritterCrush.Specs/{Chapter}/*.cs                   17 specifications, one per board example, and the
+CritterCrush.Specs/{Chapter}/*.cs                   85 specifications, one per board example, and the
                                                      spec project around them
         │  dotnet run -- scaffold
         ▼
-Features/{Chapter}/*.cs                             13 HTTP endpoints, 3 automation handlers, the Apply
-                                                     and Create methods, every body a TODO
+Features/{Chapter}/*.cs                             HTTP endpoints for the person-triggered commands,
+                                                     handlers for the automations, the Apply and Create
+                                                     methods, every body a TODO
         │  the implementation, one slice at a time
         ▼
-63 specifications green
+335 specifications: 317 green, 18 Pending, 0 failed
 ```
 
-Of the 63, the 17 the generator wrote are untouched and all green; 46 are hand-written beside them in the
-same feature classes, for what the board never shows: each guard's refusal paired with `ThenNoEvents`, the
-404 for a write model that does not exist, the happy paths with their values pinned, the three automations
-from their trigger events through to the stream they start, and the multi-stream folds of the shelter
-queue and the owner's page. None are pending. Every spec that was green before this regeneration is
-green again, except two whose rule no longer exists (below).
+The first chapters were imported with the `bobcat` tool, `bobcat import-event-model`, which has since moved to
+the `critterstack` CLI; the arguments are the same. Since WolverineFx 7.0.0-rc.4 the scaffold writes a
+person-triggered (`Human`) command as the HTTP endpoint `write-specs` posts to, so the loop has no
+`Human` to `Http` review edit between the import and the scaffold.
+
+Of the 335, 85 are the generator's, one per board example, and 250 are hand-written beside them in the same
+feature classes, for what the board never shows: each guard's refusal paired with `ThenNoEvents`, the 404 for
+a write model that does not exist, the happy paths with their values pinned, the automations from their
+trigger events through to the stream they start, and the multi-stream folds of the shelter queue and the
+owner's page. 317 are green and 18 are Pending: generated specs whose board example cannot pass as drawn,
+marked `[BobcatSpec(Pending = true)]` under the lifecycle rule in [`FRICTION.md`](FRICTION.md). None failed.
+When the first two chapters were regenerated, every spec that was green before was green again, except two
+whose rule no longer exists (below).
 
 ## What the generators decided, and what was corrected
 
@@ -71,8 +76,10 @@ Three edits were made to the generated definitions before scaffolding, each the 
 generator asks for:
 
 - The thirteen person-triggered commands declare `TriggerKind.Http`. A person on the board imports as
-  `TriggerKind.Human`, which the scaffold turns into a message handler; `write-specs --acts board` had already
-  written their acts as POSTs at the scaffold's routes, so the declaration says what the specs say.
+  `TriggerKind.Human`, which until WolverineFx 7.0.0-rc.4 the scaffold turned into a message handler;
+  `write-specs --acts board` had already written their acts as POSTs at the scaffold's routes, so the
+  declaration says what the specs say. On rc.4 the scaffold writes `Human` as the endpoint too, and the
+  declarations stay.
 - The two appointment views and the applications queue declare the events they fold with `.On<T>()`. The
   board draws the events and the views but does not connect them (My Appointments consumes nothing at all,
   which the import reports), and a view with no declared events gets no `Apply` methods and no spec.
@@ -83,16 +90,15 @@ One correction to what `write-specs` wrote for the spec project, visible in the 
 `TestSupport.cs` is as generated. Its `services.MartenDaemonModeIsSolo()` was taken out on Marten 10.0.0-rc.3,
 where it replaced the store's projection coordinator with one nothing in the suite drives, so no daemon ran
 and every read-model wait timed out; Marten 10.0.0-rc.4 carries the fix, and the call is back.
-<!-- JEREMY: rewritten when the sample moved to rc.2 / rc.4 and the generated MartenDaemonModeIsSolo() came back; check the wording. -->
 
-<!-- JEREMY: both are filed upstream, with the root cause and this sample as the reproduction:
-     the Alba pin is JasperFx/wolverine#6023; the fixture's MartenDaemonModeIsSolo() is JasperFx/wolverine#6024
-     (the template) and JasperFx/marten#6200 (the helper itself swapped in an ExplicitProjectionCoordinator that
-     nothing starts; fixed by JasperFx/marten#6201 in Marten 10.0.0-rc.4, which is why the call is back). Two more came out of the same run: the re-import's `slice-aggregate-differs` false positive
-     for a chapter default written as `model.ForAggregate<T>().IdentifiedBy<TId>()` is JasperFx/bobcat#865
-     (JasperFx/wolverine#6025 points at it; fixed in Bobcat 1.2.2: re-running the import on the 1.2.2 tool and
-     `write-specs` on Bobcat.EventModel 1.2.2 report none of the nine, while rc.1's floated 1.1.0 still does), and `ThenReadModel<T>(id, ...)` having no load path for a
-     strong-typed id, which is why the queue specs use `ThenSingleReadModel`, is JasperFx/wolverine#6026. -->
+Both are filed upstream, with the root cause and this sample as the reproduction:
+the Alba pin is JasperFx/wolverine#6023; the fixture's MartenDaemonModeIsSolo() is JasperFx/wolverine#6024
+(the template) and JasperFx/marten#6200 (the helper itself swapped in an ExplicitProjectionCoordinator that
+nothing starts; fixed by JasperFx/marten#6201 in Marten 10.0.0-rc.4, which is why the call is back). Two more came out of the same run: the re-import's `slice-aggregate-differs` false positive
+for a chapter default written as `model.ForAggregate<T>().IdentifiedBy<TId>()` is JasperFx/bobcat#865
+(JasperFx/wolverine#6025 points at it; fixed in Bobcat 1.2.2: re-running the import on the 1.2.2 tool and
+`write-specs` on Bobcat.EventModel 1.2.2 report none of the nine, while rc.1's floated 1.1.0 still does), and `ThenReadModel<T>(id, ...)` having no load path for a
+strong-typed id, which is why the queue specs use `ThenSingleReadModel`, is JasperFx/wolverine#6026.
 
 ## Decisions worth reading before the code
 
@@ -110,8 +116,8 @@ the ids they relied on: `ApplyToVolunteer` and `RequestHomeCheck` now mint their
 scaffold wrote them, so "applying twice" and "requesting the same home check twice" have nothing to collide
 on. The board does not show either refusal.
 
-<!-- JEREMY: those two were hotspots on the old curated model. If the one-application-per-person rule still
-     matters, it wants a lookup by applicant rather than the stream id, and a spec. -->
+Those two were hotspots on the old curated model. If the one-application-per-person rule still
+matters, it wants a lookup by applicant rather than the stream id, and a spec.
 
 ## Where the two chapters meet
 
@@ -154,8 +160,6 @@ profile loads pre-generated code, so a production build runs `dotnet run -- code
 
 ## Versions
 
-<!-- JEREMY: pins moved to Wolverine 7.0.0-rc.4 / Marten 10.0.0-rc.4 / Bobcat 1.2.6; the explicit
-     Bobcat.EventModel pin is gone again because rc.4's floor is 1.2.6; check the wording. -->
 | | |
 |---|---|
 | Bobcat | 1.2.6 (`Bobcat`, `Bobcat.Xunit`, `Bobcat.Generators`; `Bobcat.EventModel` 1.2.6 through `WolverineFx.Bobcat.EventModel`, which `write-specs` runs on); the first two chapters were imported with the `bobcat` tool `Bobcat.Console` 1.2.0, batches 1 to 3 with 1.2.2, batch 4 with 1.2.5 |
