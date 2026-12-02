@@ -270,3 +270,29 @@ public readonly record struct DraftApplicationId(Guid Value) : IParsable<DraftAp
             => writer.WriteStringValue(value.Value);
     }
 }
+
+/// <summary>The identity of Shift, and of everything that addresses its stream.</summary>
+[JsonConverter(typeof(ShiftId.Converter))]
+public readonly record struct ShiftId(Guid Value) : IParsable<ShiftId>
+{
+    public override string ToString() => Value.ToString();
+
+    public static ShiftId Parse(string s, IFormatProvider? provider) => new(Guid.Parse(s));
+
+    public static bool TryParse(string? s, IFormatProvider? provider, out ShiftId result)
+    {
+        var parsed = Guid.TryParse(s, out var value);
+        result = new ShiftId(value);
+        return parsed;
+    }
+
+    /// <summary>So the wire carries the value, not an object wrapping it.</summary>
+    public sealed class Converter : JsonConverter<ShiftId>
+    {
+        public override ShiftId Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+            => new(reader.GetGuid());
+
+        public override void Write(Utf8JsonWriter writer, ShiftId value, JsonSerializerOptions options)
+            => writer.WriteStringValue(value.Value);
+    }
+}
