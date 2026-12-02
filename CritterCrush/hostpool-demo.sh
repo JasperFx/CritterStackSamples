@@ -5,6 +5,7 @@
 #   ./hostpool-demo.sh monitor    # a Bobcat monitor of its own on 5612 (leave it running in its own terminal)
 #   ./hostpool-demo.sh watch      # the pool databases on the server, refreshed every second
 #   ./hostpool-demo.sh dbs        # the pool databases, once
+#   ./hostpool-demo.sh schema     # how many tables and functions Marten and Wolverine created in each pool database
 #   ./hostpool-demo.sh build      # build the HostPool configuration ahead of time
 #   ./hostpool-demo.sh run        # supervised: 2 worker processes x 4 pooled hosts, retries 2
 #   ./hostpool-demo.sh flaky      # the same, with one specification staged to fail once and pass on retry
@@ -45,6 +46,12 @@ case "${1:-}" in
   dbs)
     pool_dbs
     ;;
+  schema)
+    for db in $(pool_dbs); do
+      counts="$(docker exec "$container" psql -U postgres -d "$db" -Atc "select (select count(*) from information_schema.tables where table_schema = 'crittercrush') || ' tables, ' || (select count(*) from information_schema.routines where routine_schema = 'crittercrush') || ' functions'")"
+      echo "$db: $counts in schema crittercrush"
+    done
+    ;;
   build)
     dotnet build "$here/CritterCrush.Specs" -c HostPool
     ;;
@@ -71,7 +78,7 @@ case "${1:-}" in
     done
     ;;
   *)
-    sed -n '2,14p' "$0"
+    sed -n '2,15p' "$0"
     exit 1
     ;;
 esac
