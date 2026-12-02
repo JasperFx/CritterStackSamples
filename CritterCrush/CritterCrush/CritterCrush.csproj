@@ -7,15 +7,11 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="WolverineFx.Http.Marten" Version="7.0.0-rc.3" />
-    <PackageReference Include="WolverineFx.RuntimeCompilation" Version="7.0.0-rc.3" />
+    <PackageReference Include="WolverineFx.Http.Marten" Version="7.0.0-rc.4" />
+    <PackageReference Include="WolverineFx.RuntimeCompilation" Version="7.0.0-rc.4" />
     <!-- Carries `write-specs`, the command that writes the Bobcat specs from the board (and `scaffold` runs
          through the same RunJasperFxCommands). -->
-    <PackageReference Include="WolverineFx.Bobcat.EventModel" Version="7.0.0-rc.3" />
-    <!-- WolverineFx.Bobcat.EventModel 7.0.0-rc.3 floats Bobcat.EventModel at 1.2.2. The import is run with
-         Bobcat.Console 1.2.5 (bobcat#888-#892 fixed), so write-specs, which re-reads the board, runs on the same
-         1.2.5 inference here. -->
-    <PackageReference Include="Bobcat.EventModel" Version="1.2.5" />
+    <PackageReference Include="WolverineFx.Bobcat.EventModel" Version="7.0.0-rc.4" />
   </ItemGroup>
 
 </Project>

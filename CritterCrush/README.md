@@ -154,13 +154,13 @@ profile loads pre-generated code, so a production build runs `dotnet run -- code
 
 ## Versions
 
-<!-- JEREMY: pins moved to Wolverine 7.0.0-rc.2 / Marten 10.0.0-rc.4 / Bobcat 1.2.4; the explicit
-     Bobcat.EventModel and JasperFx.Events pins are gone because rc.2's floors cover both; check the wording. -->
+<!-- JEREMY: pins moved to Wolverine 7.0.0-rc.4 / Marten 10.0.0-rc.4 / Bobcat 1.2.6; the explicit
+     Bobcat.EventModel pin is gone again because rc.4's floor is 1.2.6; check the wording. -->
 | | |
 |---|---|
-| Bobcat | 1.2.5 (`Bobcat`, `Bobcat.Xunit`, `Bobcat.Generators`, and `Bobcat.EventModel` pinned in the application so `write-specs` runs on the same inference as the import); the first two chapters were imported with the `bobcat` tool `Bobcat.Console` 1.2.0, batches 1 to 3 with 1.2.2, batch 4 on with 1.2.5 |
-| Wolverine | 7.0.0-rc.3 (`WolverineFx.Http.Marten`, `WolverineFx.RuntimeCompilation`, `WolverineFx.Bobcat`, `WolverineFx.Bobcat.Http`, `WolverineFx.Bobcat.EventModel`) |
-| JasperFx.Events | 3.20.0, through Wolverine and Marten |
+| Bobcat | 1.2.6 (`Bobcat`, `Bobcat.Xunit`, `Bobcat.Generators`; `Bobcat.EventModel` 1.2.6 through `WolverineFx.Bobcat.EventModel`, which `write-specs` runs on); the first two chapters were imported with the `bobcat` tool `Bobcat.Console` 1.2.0, batches 1 to 3 with 1.2.2, batch 4 with 1.2.5 |
+| Wolverine | 7.0.0-rc.4 (`WolverineFx.Http.Marten`, `WolverineFx.RuntimeCompilation`, `WolverineFx.Bobcat`, `WolverineFx.Bobcat.Http`, `WolverineFx.Bobcat.EventModel`) |
+| JasperFx.Events | 3.20.1, through Wolverine and Marten |
 | Marten | 10.0.0-rc.4, through `WolverineFx.Http.Marten` |
 
 `write-specs --acts board` (JasperFx/wolverine#6004) is in rc.2, where `board` is the default; the

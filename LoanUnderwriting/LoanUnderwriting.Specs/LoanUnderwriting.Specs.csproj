@@ -11,7 +11,7 @@
     <IsTestProject>true</IsTestProject>
     <TestingPlatformDotnetTestSupport>true</TestingPlatformDotnetTestSupport>
     <UseMicrosoftTestingPlatformRunner>true</UseMicrosoftTestingPlatformRunner>
-    <BobcatVersion>1.2.5</BobcatVersion>
+    <BobcatVersion>1.2.6</BobcatVersion>
   </PropertyGroup>
 
   <ItemGroup>
