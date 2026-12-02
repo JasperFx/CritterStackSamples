@@ -22,9 +22,7 @@ Starting point (2026-11-30): two chapters (BookingAppointments, VolunteeringAndH
 
 | Issue | Symptom | Workaround in this sample |
 |---|---|---|
-| [JasperFx/wolverine#6086](https://github.com/JasperFx/wolverine/issues/6086) | a `write-specs` re-run puts back a stub member removed by hand, though no spec names it | the re-run's changes discarded (batch 4, item 4) |
-| [JasperFx/bobcat#895](https://github.com/JasperFx/bobcat/issues/895) | `import-event-model --json` prints a notice after the document, so stdout is not valid JSON | parse the first document only (batch 4, item 5) |
-| [JasperFx/bobcat#896](https://github.com/JasperFx/bobcat/issues/896) | a screen triggers only the next command; the rest of its run gets no trigger and no callout | `TriggerKind.Http` in the review and the acts matched to the endpoints (batch 4, item 2) |
+| — | none open on WolverineFx 7.0.0-rc.4 and Bobcat 1.2.6 | |
 
 ## Fixed upstream
 
@@ -37,6 +35,18 @@ Starting point (2026-11-30): two chapters (BookingAppointments, VolunteeringAndH
 | [JasperFx/bobcat#892](https://github.com/JasperFx/bobcat/issues/892) | Bobcat 1.2.5 | strong-typed ids fill with a fresh Guid; the suite is unchanged on it |
 | [JasperFx/wolverine#6075](https://github.com/JasperFx/wolverine/issues/6075) | WolverineFx 7.0.0-rc.3 | `write-specs` on rc.3, run into a scratch copy with batch 1's flags, writes `place_dog_in_foster`'s act with the same `.With(x => x.FosterApplicationId, theFosterApplication)`: the committed generated method now matches the generator line for line, so there is nothing to remove |
 | [JasperFx/wolverine#6077](https://github.com/JasperFx/wolverine/issues/6077) | WolverineFx 7.0.0-rc.3 | rc.3 writes an unpassable example as `[BobcatSpec(Pending = true)]`. The 18 generated specs marked `Lifecycle.Acceptance` (6 in batch 2, 7 in batch 3, 5 in batch 4, all generated on rc.2) keep that marker until the choice between Pending and Acceptance is made; batch 4's were generated on rc.2, so none came out Pending. The folded-step props half (two acts given `status` by hand, batch 2 item 4) is unchanged |
+| [JasperFx/wolverine#6086](https://github.com/JasperFx/wolverine/issues/6086) | WolverineFx 7.0.0-rc.4 | batch 4's `write-specs` re-run, with its exact flags in a scratch copy, said `wrote 0, kept 16` and reported `SurrenderRequestId` on the seven intake commands as `field-removed-in-code` instead of putting it back; no file changed |
+| [JasperFx/bobcat#895](https://github.com/JasperFx/bobcat/issues/895) | closed, not reproduced (Bobcat 1.2.5 and 1.2.6) | the notice is on standard error, so standard output alone is the JSON document; batch 4's trial read the two streams together |
+| [JasperFx/bobcat#896](https://github.com/JasperFx/bobcat/issues/896) | Bobcat 1.2.6 | the board read with `Bobcat.EventModel` 1.2.6 (through `write-specs` on rc.4) triggers Resume and Edit from Draft Applications and the six intake steps from Surrender Intake Pipeline (`trigger-inherited`), the screens batch 4's review chose, as `Human`. On rc.4, `write-specs` writes such an act as `WhenPosted` to the scaffold's route ([JasperFx/wolverine#6085](https://github.com/JasperFx/wolverine/issues/6085)): `schedule_intake_appointment`, deleted and regenerated in a scratch copy, posts to `/api/schedule-intake-appointment` as the committed act does. The committed `TriggerKind.Http` declarations and acts stay |
+
+## On WolverineFx 7.0.0-rc.4 and Bobcat 1.2.6 (2026-12-01)
+
+Pins moved from rc.3 / 1.2.5; the explicit `Bobcat.EventModel` pin in the app is gone, since
+`WolverineFx.Bobcat.EventModel` 7.0.0-rc.4 brings 1.2.6. Suite: 335 specifications, 317 green, 18 acceptance specs
+not yet passing, 0 failed, as before. `describe-event-model --hotspots-only`: 0 slices. No code was removed: the fixed
+rows' workarounds were discarded re-runs and parsing (#6086, #895), and the #896 review's acts are what rc.4 writes;
+its `TriggerKind.Http` declarations differ from 1.2.6's inference only in the kind. The 18 `Lifecycle.Acceptance`
+markers are unchanged.
 
 ## Hand-over (2026-12-01, after batch 4)
 
