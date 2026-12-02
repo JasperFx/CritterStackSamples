@@ -26,8 +26,11 @@ var connection = builder.Configuration.GetConnectionString("Marten")
 builder.Services.AddMarten((StoreOptions opts) =>
     {
         opts.Connection(connection);
+        // Marten creates the database when it is missing, from the server's maintenance database. Built with the
+        // connection string builder so it works for any database name (the pooled test hosts use their own).
+        var maintenance = new Npgsql.NpgsqlConnectionStringBuilder(connection) { Database = "postgres" }.ConnectionString;
         opts.CreateDatabasesForTenants(c =>
-            c.MaintenanceDatabase(connection.Replace("Database=crittercrush", "Database=postgres"))
+            c.MaintenanceDatabase(maintenance)
                 .ForTenant()
                 .CheckAgainstPgDatabase());
         opts.DatabaseSchemaName = builder.Configuration["Marten:SchemaName"] ?? "crittercrush";

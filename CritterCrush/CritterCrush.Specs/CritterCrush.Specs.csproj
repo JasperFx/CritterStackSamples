@@ -21,6 +21,12 @@
     <InterceptorsNamespaces>$(InterceptorsNamespaces);Bobcat.Generated</InterceptorsNamespaces>
   </PropertyGroup>
 
+  <!-- Opt-in: `dotnet build -c HostPool` (or `bobcat run` with the HostPool configuration) runs the specifications in parallel on an
+       AlbaHostPool, a host and a database per test class at a time. Debug and Release are unchanged. -->
+  <PropertyGroup Condition="'$(Configuration)' == 'HostPool'">
+    <DefineConstants>$(DefineConstants);HOST_POOL</DefineConstants>
+  </PropertyGroup>
+
   <!-- Override either with -p:Name=Version or in a Directory.Build.props. -->
   <PropertyGroup>
     <BobcatVersion Condition="'$(BobcatVersion)' == ''">1.2.7</BobcatVersion>

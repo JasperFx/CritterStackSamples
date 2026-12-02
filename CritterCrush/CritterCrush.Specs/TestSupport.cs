@@ -3,8 +3,13 @@
 using Alba;
 using Marten;
 using Wolverine;
+#if HOST_POOL
+using Alba.Pooling;
+#endif
 
 namespace CritterCrush.Specs;
+
+#if !HOST_POOL
 
 /// <summary>
 /// The application under test: its own host, configured as it is in production and started once for
@@ -64,3 +69,144 @@ public abstract class CritterCrushHttpSpec(AppFixture app) : WolverineHttpSpec(a
 
     public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 }
+
+#else
+
+// ---- The HostPool build configuration: dotnet build -c HostPool, or bobcat run --configuration HostPool ----
+//
+// A host per test class instead of one shared host. Alba's AlbaHostPool runs up to PoolSize hosts of the
+// application in this process, each pointed at a database of its own, and lends each to one specification at a
+// time. Test classes run in parallel, one xUnit thread per host. Marten creates each host's database and
+// schema itself when the host starts (CreateDatabasesForTenants and ApplyAllDatabaseChangesOnStartup in
+// Program.cs), so there is no setup step.
+
+/// <summary>
+/// The pool, one per test process (an assembly fixture). The specifications take it in their constructor, as
+/// they took the shared host, so not one generated specification changes.
+/// </summary>
+public class AppFixture : IAsyncLifetime
+{
+    /// <summary>How many hosts, and databases, one test process runs at once. Also xUnit's thread count.</summary>
+    public const int PoolSize = 4;
+
+    public AlbaHostPool Pool { get; } = new(
+        slot => AlbaHost.For<Program>(x => x.ConfigureServices(services =>
+            {
+                services.DisableAllExternalWolverineTransports();
+                services.RunWolverineInSoloMode();
+                services.MartenDaemonModeIsSolo();
+                services.ConfigureWolverine(opts => opts.ApplicationAssembly = typeof(Program).Assembly);
+            }))
+            .WithConfiguration("ConnectionStrings:Marten", ConnectionStringFor(slot.Index)),
+        new AlbaHostPoolOptions { MaxHosts = PoolSize });
+
+    /// <summary>
+    /// The server of the application's own connection string, with a database of the slot's own:
+    /// crittercrush_pool_{process}_{slot}. The process id keeps two supervised worker processes
+    /// (bobcat run --workers 2) out of each other's databases; a host that replaces another in the same slot
+    /// reuses its database.
+    /// </summary>
+    public static string ConnectionStringFor(int slot)
+    {
+        var server = Environment.GetEnvironmentVariable("ConnectionStrings__Marten")
+                     ?? "Host=localhost;Port=5433;Database=crittercrush;Username=postgres;Password=postgres";
+
+        return new Npgsql.NpgsqlConnectionStringBuilder(server)
+        {
+            Database = $"crittercrush_pool_{Environment.ProcessId}_{slot}"
+        }.ConnectionString;
+    }
+
+    /// <summary>
+    /// Rent a host for the specification being constructed. xUnit runs no more test classes at once than there
+    /// are hosts (the assembly's MaxThreads), so a rent waits at most for a returned host.
+    /// </summary>
+    public AlbaHostLease Rent()
+    {
+        var test = TestContext.Current.Test?.TestDisplayName ?? "";
+        var cancellation = TestContext.Current.CancellationToken;
+
+        // A constructor cannot await; Task.Run keeps the wait off any synchronization context
+        return Task.Run(async () => await Pool.RentAsync(cancellation, caller: test)).GetAwaiter().GetResult();
+    }
+
+    public ValueTask InitializeAsync() => ValueTask.CompletedTask;
+
+    public async ValueTask DisposeAsync() => await Pool.DisposeAsync();
+}
+
+/// <summary>
+/// The base of every specification: the Given/When/Then vocabulary over a host rented from the pool, a reset
+/// before each test, and the host given back to the pool afterwards.
+/// </summary>
+// Two attempts at most: a supervised run (bobcat run --retries N) may retry a failed specification once, alone in a
+// fresh process. The value is the attempts allowed, the first one included.
+[Trait("Retry", "2")]
+public abstract class CritterCrushSpec : WolverineSpec, IAsyncLifetime
+{
+    private readonly AlbaHostLease _lease;
+
+    protected CritterCrushSpec(AppFixture app) : this(app.Rent()) { }
+
+    private CritterCrushSpec(AlbaHostLease lease) : base(lease) => _lease = lease;
+
+    public async ValueTask InitializeAsync() => await ResetAsync();
+
+    public async ValueTask DisposeAsync() => await _lease.DisposeAsync();
+}
+
+/// <summary>
+/// The base of a specification whose act is an HTTP request or a query, over a rented host.
+/// </summary>
+// Two attempts at most: a supervised run (bobcat run --retries N) may retry a failed specification once, alone in a
+// fresh process. The value is the attempts allowed, the first one included.
+[Trait("Retry", "2")]
+public abstract class CritterCrushHttpSpec : WolverineHttpSpec, IAsyncLifetime
+{
+    private readonly AlbaHostLease _lease;
+
+    protected CritterCrushHttpSpec(AppFixture app) : this(app.Rent()) { }
+
+    private CritterCrushHttpSpec(AlbaHostLease lease) : base(lease)
+    {
+        _lease = lease;
+        StagedFlake.ArmOnce(lease);
+    }
+
+    public async ValueTask InitializeAsync() => await ResetAsync();
+
+    public async ValueTask DisposeAsync() => await _lease.DisposeAsync();
+}
+
+/// <summary>
+/// For the talk only, and off unless CRITTERCRUSH_DEMO_FLAKE names a marker file: the HTTP request of the
+/// specification ApproveApplication / "application approved" fails once with an IOException, as it would when
+/// the connection to the database drops mid-request, so its When step goes red. (Not a TimeoutException: Bobcat
+/// reads a timeout in the act as Wolverine's tracked session timing out.) The first attempt writes the marker; the
+/// supervisor retries the specification in a fresh process (the Retry trait above), the marker is there, and it
+/// passes: "All green (1 on retry)". The demo script deletes the marker to stage it again.
+/// </summary>
+internal static class StagedFlake
+{
+    public static void ArmOnce(AlbaHostLease lease)
+    {
+        var marker = Environment.GetEnvironmentVariable("CRITTERCRUSH_DEMO_FLAKE");
+        if (string.IsNullOrEmpty(marker)) return;
+        if (TestContext.Current.Test?.TestCase.TestMethodName != "application_approved") return;
+
+        try
+        {
+            using var created = new FileStream(marker, FileMode.CreateNew);
+        }
+        catch (IOException)
+        {
+            return; // failed once already
+        }
+
+        // A BeforeEach on the lease lasts until the lease is returned, so only this specification sees it
+        lease.BeforeEach(_ => throw new IOException(
+            "Staged for the demo (CRITTERCRUSH_DEMO_FLAKE): the connection to the database was reset"));
+    }
+}
+
+#endif
