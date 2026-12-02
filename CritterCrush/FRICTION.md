@@ -34,7 +34,7 @@ Starting point (2026-11-30): two chapters (BookingAppointments, VolunteeringAndH
 | [JasperFx/bobcat#891](https://github.com/JasperFx/bobcat/issues/891) | Bobcat 1.2.5 | the event is attached to its command (`event-attached-from-example`, seen in batch 4) |
 | [JasperFx/bobcat#892](https://github.com/JasperFx/bobcat/issues/892) | Bobcat 1.2.5 | strong-typed ids fill with a fresh Guid; the suite is unchanged on it |
 | [JasperFx/wolverine#6075](https://github.com/JasperFx/wolverine/issues/6075) | WolverineFx 7.0.0-rc.3 | `write-specs` on rc.3, run into a scratch copy with batch 1's flags, writes `place_dog_in_foster`'s act with the same `.With(x => x.FosterApplicationId, theFosterApplication)`: the committed generated method now matches the generator line for line, so there is nothing to remove |
-| [JasperFx/wolverine#6077](https://github.com/JasperFx/wolverine/issues/6077) | WolverineFx 7.0.0-rc.3 | rc.3 writes an unpassable example as `[BobcatSpec(Pending = true)]`. The 18 generated specs marked `Lifecycle.Acceptance` (6 in batch 2, 7 in batch 3, 5 in batch 4, all generated on rc.2) keep that marker until the choice between Pending and Acceptance is made; batch 4's were generated on rc.2, so none came out Pending. The folded-step props half (two acts given `status` by hand, batch 2 item 4) is unchanged |
+| [JasperFx/wolverine#6077](https://github.com/JasperFx/wolverine/issues/6077) | WolverineFx 7.0.0-rc.3 | rc.3 writes an unpassable example as `[BobcatSpec(Pending = true)]`. The 18 generated specs the earlier batches marked `Lifecycle.Acceptance` (6 in batch 2, 7 in batch 3, 5 in batch 4, all generated on rc.2) are `[BobcatSpec(Pending = true)]` since the lifecycle rule below; none had become passable on rc.4 / Bobcat 1.2.6. The folded-step props half (two acts given `status` by hand, batch 2 item 4) is unchanged |
 | [JasperFx/wolverine#6086](https://github.com/JasperFx/wolverine/issues/6086) | WolverineFx 7.0.0-rc.4 | batch 4's `write-specs` re-run, with its exact flags in a scratch copy, said `wrote 0, kept 16` and reported `SurrenderRequestId` on the seven intake commands as `field-removed-in-code` instead of putting it back; no file changed |
 | [JasperFx/bobcat#895](https://github.com/JasperFx/bobcat/issues/895) | closed, not reproduced (Bobcat 1.2.5 and 1.2.6) | the notice is on standard error, so standard output alone is the JSON document; batch 4's trial read the two streams together |
 | [JasperFx/bobcat#896](https://github.com/JasperFx/bobcat/issues/896) | Bobcat 1.2.6 | the board read with `Bobcat.EventModel` 1.2.6 (through `write-specs` on rc.4) triggers Resume and Edit from Draft Applications and the six intake steps from Surrender Intake Pipeline (`trigger-inherited`), the screens batch 4's review chose, as `Human`. On rc.4, `write-specs` writes such an act as `WhenPosted` to the scaffold's route ([JasperFx/wolverine#6085](https://github.com/JasperFx/wolverine/issues/6085)): `schedule_intake_appointment`, deleted and regenerated in a scratch copy, posts to `/api/schedule-intake-appointment` as the committed act does. The committed `TriggerKind.Http` declarations and acts stay |
@@ -48,15 +48,32 @@ rows' workarounds were discarded re-runs and parsing (#6086, #895), and the #896
 its `TriggerKind.Http` declarations differ from 1.2.6's inference only in the kind. The 18 `Lifecycle.Acceptance`
 markers are unchanged.
 
+## Spec lifecycle (standing rule, 2026-12-01)
+
+| Marker | Means | Used here for |
+|---|---|---|
+| `[BobcatSpec(Pending = true)]` | the spec itself isn't done | a generated spec whose board example cannot pass as drawn (the 18 below); body and assertions as generated, a comment naming what the example lacks and its upstream issue |
+| `[BobcatSpec(Lifecycle = Lifecycle.Acceptance)]` | work in progress | none at present |
+| `[Fact]` (Regression) | should always pass | every other specification |
+
+<!-- JEREMY: the three meanings are yours ("Pending (the spec itself isn't done) / Acceptance (work in progress) /
+     Regression (should always pass)"); any explanation of why belongs here in your words. -->
+
+The 18 were `Lifecycle.Acceptance` from batches 2 to 4 until this rule; converting them changed only the attribute and
+the comment's last sentence. Before: 335 specifications, 317 green, 18 acceptance, 0 pending. After: 335, 317 green,
+18 pending, 0 acceptance, 0 failed. Running them as Acceptance on rc.4 / Bobcat 1.2.6 first showed none ready to
+promote, so none became a normal spec. `describe-event-model --hotspots-only` (the application's half of the model)
+still reports 0 slices; Bobcat records each Pending spec as a `PendingSpecification` on the specifications' own half.
+The batch log below keeps its own words: where it says Acceptance for these specs, they are Pending now.
+
 ## Hand-over (2026-12-01, after batch 4)
 
 **Done:** 11 of 28 chapters, 76 slices. BookingAppointments, VolunteeringAndHomeChecks (before this log),
 FosteringADog, SurrenderingYourDog, TheShelterRescueOrgSigningUp, ShelterManagingListings, TheWouldBeAdopter,
 CheckingApplicationStatus, ShelterReviewsApplication, ResumingADraftApplication, SurrenderingYourDogFullIntake.
-Suite: 335 specifications, 317 green, 18 acceptance specs not yet passing (all generated, all unsatisfiable as the
-board writes their examples), 0 failed. `describe-event-model --hotspots-only`: 0 slices. Pins: WolverineFx
-7.0.0-rc.3, Marten 10.0.0-rc.4, Bobcat 1.2.5 (with `Bobcat.EventModel` 1.2.5 pinned in the app, since rc.3 floats
-1.2.2).
+Suite: 335 specifications, 317 green, 18 pending (all generated, all unsatisfiable as the board writes their
+examples; see "Spec lifecycle"), 0 failed. `describe-event-model --hotspots-only`: 0 slices. Pins (since the rc.4 move above): WolverineFx
+7.0.0-rc.4, Marten 10.0.0-rc.4, Bobcat 1.2.6.
 
 **Next:** batch 5 is VolunteerShiftRoster. Then, in the order this log was planned in: MakingADonation,
 ManagingARecurringDonation; AccountProfileSettings, ManagingNotificationPreferences, BootstrappingTheFirstAdmin;
@@ -70,8 +87,7 @@ stand-ins (on 1.2.5, a `type-declared-elsewhere` callout).
 batches above: the import run with `Bobcat.Console` 1.2.5 (the global tool on this machine was 1.2.2, so a copy
 was installed into a scratch `--tool-path`), a trial import into a scratch copy, the same `--starts-stream` /
 `--aggregate` answers to the import and `write-specs`, generator output in its own commits. From rc.3,
-`write-specs` writes an unpassable example as Pending; the earlier batches' Acceptance markers are a decision
-still open. Batches land straight on `main` once the full suite and `describe-event-model` are green, rebased
+`write-specs` writes an unpassable example as Pending, which is the standing rule ("Spec lifecycle"). Batches land straight on `main` once the full suite and `describe-event-model` are green, rebased
 onto `origin/main` first.
 
 **Environment note:** the shared Postgres on 5433 (`wolverine-postgresql-1`, another project's) went down during

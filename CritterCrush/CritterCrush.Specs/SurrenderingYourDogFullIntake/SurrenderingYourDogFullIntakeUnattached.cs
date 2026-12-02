@@ -7,8 +7,8 @@ namespace CritterCrush.Specs.SurrenderingYourDogFullIntake;
 public class surrendering_your_dog_full_intake(AppFixture app) : CritterCrushSpec(app)
 {
     // Hand edit to the generated spec, attribute only: no implementation can pass it as written, because
-    // an example the import attached to no slice (Update Listing Status is ShelterManagingListings'), acted as a message on an HTTP endpoint, with its given on the Surrender stream and no listing (JasperFx/wolverine#6077). Acceptance runs it every time and reports the failure in full without failing the build.
-    [BobcatSpec(Lifecycle = Lifecycle.Acceptance)]
+    // an example the import attached to no slice (Update Listing Status is ShelterManagingListings'), acted as a message on an HTTP endpoint, with its given on the Surrender stream and no listing (JasperFx/wolverine#6077). Pending: the spec itself is not done, as rc.4's write-specs writes such an example.
+    [BobcatSpec(Pending = true)]
     public async Task dog_listed_for_adoption_after_intake()
     {
         var theSurrender = new SurrenderId(Guid.CreateVersion7());

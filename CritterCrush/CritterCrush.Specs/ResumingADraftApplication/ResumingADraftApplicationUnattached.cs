@@ -7,8 +7,8 @@ namespace CritterCrush.Specs.ResumingADraftApplication;
 public class resuming_a_draft_application(AppFixture app) : CritterCrushSpec(app)
 {
     // Hand edit to the generated spec, attribute only: no implementation can pass it as written, because
-    // an example the import attached to no slice (Submit Application is TheWouldBeAdopter's), acted as a message on an HTTP endpoint, with its given on a DraftApplication stream (JasperFx/wolverine#6077). Acceptance runs it every time and reports the failure in full without failing the build.
-    [BobcatSpec(Lifecycle = Lifecycle.Acceptance)]
+    // an example the import attached to no slice (Submit Application is TheWouldBeAdopter's), acted as a message on an HTTP endpoint, with its given on a DraftApplication stream (JasperFx/wolverine#6077). Pending: the spec itself is not done, as rc.4's write-specs writes such an example.
+    [BobcatSpec(Pending = true)]
     public async Task application_submitted()
     {
         var theDraftApplication = new DraftApplicationId(Guid.CreateVersion7());

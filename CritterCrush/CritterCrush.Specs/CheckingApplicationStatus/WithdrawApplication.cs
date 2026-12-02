@@ -7,8 +7,8 @@ namespace CritterCrush.Specs.CheckingApplicationStatus;
 public class withdraw_application(AppFixture app) : CritterCrushHttpSpec(app)
 {
     // Hand edit to the generated spec, attribute only: no implementation can pass it as written, because
-    // the board's example arranges no application, so it expects Withdraw to start a stream (JasperFx/wolverine#6077). Acceptance runs it every time and reports the failure in full without failing the build.
-    [BobcatSpec(Lifecycle = Lifecycle.Acceptance)]
+    // the board's example arranges no application, so it expects Withdraw to start a stream (JasperFx/wolverine#6077). Pending: the spec itself is not done, as rc.4's write-specs writes such an example.
+    [BobcatSpec(Pending = true)]
     public async Task application_withdrawn()
     {
         // The board gives WithdrawApplication no apiEndpoint, so this is the route scaffold writes for it

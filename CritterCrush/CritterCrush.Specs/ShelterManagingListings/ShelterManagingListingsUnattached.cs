@@ -7,8 +7,8 @@ namespace CritterCrush.Specs.ShelterManagingListings;
 public class shelter_managing_listings(AppFixture app) : CritterCrushSpec(app)
 {
     // Hand edit to the generated spec, attribute only: no implementation can pass it as written, because
-    // an example the import attached to no slice (AddDogListing's lives in TheShelterRescueOrgSigningUp), acted as a message on an HTTP endpoint (JasperFx/wolverine#6077). Acceptance runs it every time and reports the failure in full without failing the build.
-    [BobcatSpec(Lifecycle = Lifecycle.Acceptance)]
+    // an example the import attached to no slice (AddDogListing's lives in TheShelterRescueOrgSigningUp), acted as a message on an HTTP endpoint (JasperFx/wolverine#6077). Pending: the spec itself is not done, as rc.4's write-specs writes such an example.
+    [BobcatSpec(Pending = true)]
     public async Task dog_listing_added()
     {
         await WhenReceived(Specify<AddDogListing>());
@@ -17,8 +17,8 @@ public class shelter_managing_listings(AppFixture app) : CritterCrushSpec(app)
     }
 
     // Hand edit to the generated spec, attribute only: no implementation can pass it as written, because
-    // a given/then example with no command, so there is no act to judge (JasperFx/wolverine#6077). Acceptance runs it every time and reports the failure in full without failing the build.
-    [BobcatSpec(Lifecycle = Lifecycle.Acceptance)]
+    // a given/then example with no command, so there is no act to judge (JasperFx/wolverine#6077). Pending: the spec itself is not done, as rc.4's write-specs writes such an example.
+    [BobcatSpec(Pending = true)]
     public async Task applications_cancelled_for_removed_listing()
     {
         var theDogListing = new DogListingId(Guid.CreateVersion7());
@@ -28,8 +28,8 @@ public class shelter_managing_listings(AppFixture app) : CritterCrushSpec(app)
     }
 
     // Hand edit to the generated spec, attribute only: no implementation can pass it as written, because
-    // a given/then example with no command, so there is no act to judge (JasperFx/wolverine#6077). Acceptance runs it every time and reports the failure in full without failing the build.
-    [BobcatSpec(Lifecycle = Lifecycle.Acceptance)]
+    // a given/then example with no command, so there is no act to judge (JasperFx/wolverine#6077). Pending: the spec itself is not done, as rc.4's write-specs writes such an example.
+    [BobcatSpec(Pending = true)]
     public async Task applicant_notified_of_listing_change()
     {
         var theDogListing = new DogListingId(Guid.CreateVersion7());

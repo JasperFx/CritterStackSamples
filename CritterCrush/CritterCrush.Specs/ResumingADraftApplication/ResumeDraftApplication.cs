@@ -9,8 +9,8 @@ namespace CritterCrush.Specs.ResumingADraftApplication;
 public class resume_draft_application(AppFixture app) : CritterCrushHttpSpec(app)
 {
     // Hand edit to the generated spec, attribute only: no implementation can pass it as written, because
-    // its given and act are draft_application_closed_dog_no_longer_available's, with no listing arranged for the draft's dog, so Resume closes it (JasperFx/wolverine#6077). Acceptance runs it every time and reports the failure in full without failing the build.
-    [BobcatSpec(Lifecycle = Lifecycle.Acceptance)]
+    // its given and act are draft_application_closed_dog_no_longer_available's, with no listing arranged for the draft's dog, so Resume closes it (JasperFx/wolverine#6077). Pending: the spec itself is not done, as rc.4's write-specs writes such an example.
+    [BobcatSpec(Pending = true)]
     public async Task draft_application_resumed()
     {
         var theDraftApplication = new DraftApplicationId(Guid.CreateVersion7());
