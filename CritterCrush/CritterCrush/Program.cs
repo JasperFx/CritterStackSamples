@@ -7,6 +7,7 @@ using CritterCrush.ShelterReviewsApplication;
 using CritterCrush.SurrenderingYourDog;
 using CritterCrush.TheShelterRescueOrgSigningUp;
 using CritterCrush.TheWouldBeAdopter;
+using CritterCrush.VolunteerShiftRoster;
 using CritterCrush.VolunteeringAndHomeChecks;
 using JasperFx;
 using JasperFx.Events.Daemon;
@@ -43,6 +44,7 @@ builder.Services.AddMarten((StoreOptions opts) =>
         opts.Projections.Snapshot<DogListing>(SnapshotLifecycle.Inline);
         opts.Projections.Snapshot<Application>(SnapshotLifecycle.Inline);
         opts.Projections.Snapshot<DraftApplication>(SnapshotLifecycle.Inline);
+        opts.Projections.Snapshot<Shift>(SnapshotLifecycle.Inline);
 
         // An approved adoption application, keyed by the listing it is for. Inline, because UpdateListingStatus
         // decides on it: ShelterReviewsApplication's approval does not cascade into the listing's own status.
@@ -71,6 +73,10 @@ builder.Services.AddMarten((StoreOptions opts) =>
 
         // The member's own draft applications: one row per draft, from the draft's own stream.
         opts.Projections.Snapshot<DraftApplications>(SnapshotLifecycle.Async);
+
+        // The volunteer's open shifts and the staff's roster: one row per shift, from the shift's own stream.
+        opts.Projections.Snapshot<OpenShifts>(SnapshotLifecycle.Async);
+        opts.Projections.Snapshot<ShiftRoster>(SnapshotLifecycle.Async);
     })
     .IntegrateWithWolverine(m => m.UseFastEventForwarding = true)
     .AddAsyncDaemon(DaemonMode.Solo)

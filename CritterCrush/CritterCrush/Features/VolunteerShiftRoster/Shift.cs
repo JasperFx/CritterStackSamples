@@ -16,9 +16,12 @@ public class Shift
 {
     public ShiftId Id { get; set; }
 
+    /// <summary>How many sign-ups the shift has recorded. The board's events name no volunteer yet.</summary>
+    public int SignUps { get; set; }
+
     public void Apply(ShiftCreated e)
     {
-        // TODO: fold ShiftCreated into the aggregate
+        // ShiftCreated carries no fields on the board: nothing to fold but the stream's existence.
     }
 
     public void Apply(ShiftCancelled e)
@@ -31,8 +34,5 @@ public class Shift
         // TODO: fold ShiftSignupCancelled into the aggregate
     }
 
-    public void Apply(VolunteerSignedUpForShift e)
-    {
-        // TODO: fold VolunteerSignedUpForShift into the aggregate
-    }
+    public void Apply(VolunteerSignedUpForShift e) => SignUps++;
 }

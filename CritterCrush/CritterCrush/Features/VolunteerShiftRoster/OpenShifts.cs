@@ -11,11 +11,12 @@ namespace CritterCrush.VolunteerShiftRoster;
 /// <summary>
 /// the read model of OpenShifts.
 /// </summary>
-public record OpenShifts(ShiftId Id)
+public record OpenShifts
 {
-    public static OpenShifts Create(ShiftCreated e)
-    {
-        // TODO: build the view from ShiftCreated, the first event it sees
-        throw new NotImplementedException("TODO: OpenShifts from ShiftCreated");
-    }
+    // A property, not a primary constructor: Marten reads a one-argument constructor on a projected type as
+    // "build me from this event", and then tries to map ShiftId as an event type.
+    public ShiftId Id { get; init; }
+
+    // One row per shift, from the shift's own stream, keyed by the stream's identity.
+    public static OpenShifts Create(JasperFx.Events.IEvent<ShiftCreated> e) => new() { Id = new ShiftId(e.StreamId) };
 }

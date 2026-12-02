@@ -11,11 +11,18 @@ namespace CritterCrush.VolunteerShiftRoster;
 /// <summary>
 /// the read model of ShiftRoster.
 /// </summary>
-public record ShiftRoster(ShiftId Id)
+public record ShiftRoster
 {
-    public static ShiftRoster Create(VolunteerSignedUpForShift e)
-    {
-        // TODO: build the view from VolunteerSignedUpForShift, the first event it sees
-        throw new NotImplementedException("TODO: ShiftRoster from VolunteerSignedUpForShift");
-    }
+    // A property, not a primary constructor: Marten reads a one-argument constructor on a projected type as
+    // "build me from this event", and then tries to map ShiftId as an event type.
+    public ShiftId Id { get; init; }
+
+    /// <summary>How many sign-ups the roster holds. The board's event names no volunteer yet.</summary>
+    public int SignUps { get; init; }
+
+    // One roster per shift, from the shift's own stream: the first sign-up creates it, each later one adds to it.
+    public static ShiftRoster Create(JasperFx.Events.IEvent<VolunteerSignedUpForShift> e)
+        => new() { Id = new ShiftId(e.StreamId), SignUps = 1 };
+
+    public ShiftRoster Apply(VolunteerSignedUpForShift e) => this with { SignUps = SignUps + 1 };
 }

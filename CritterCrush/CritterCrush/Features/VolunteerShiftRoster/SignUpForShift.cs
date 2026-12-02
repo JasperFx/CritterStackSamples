@@ -27,20 +27,11 @@ public record VolunteerSignedUpForShift;
 // It is yours now: the scaffold never writes to this class again.
 public static class SignUpForShiftEndpoint
 {
-    public static ProblemDetails Validate(SignUpForShift command, Shift shift)
-    {
-        // TODO: the guards your specifications describe. Return a ProblemDetails to refuse the request.
-        return WolverineContinue.NoProblems;
-    }
+    // The specs describe no refusal for a sign-up yet (the board has no capacity or cancelled-shift rule).
+    public static ProblemDetails Validate(SignUpForShift command, Shift shift) => WolverineContinue.NoProblems;
 
     [WolverinePost("/api/sign-up-for-shift")]
     [EmptyResponse]
-    public static VolunteerSignedUpForShift? Post(SignUpForShift command, [WriteModel] Shift shift)
-    {
-        // Fill this in and delete the throw -- the shape is:
-        //     return new VolunteerSignedUpForShift(...);   // or null when there is nothing to record
-        // If the stream may not exist yet, make the parameter Shift?
-        // -- [WriteModel] then does not require it
-        throw new NotImplementedException("TODO: SignUpForShift");
-    }
+    public static VolunteerSignedUpForShift Post(SignUpForShift command, [WriteModel] Shift shift)
+        => new VolunteerSignedUpForShift();
 }

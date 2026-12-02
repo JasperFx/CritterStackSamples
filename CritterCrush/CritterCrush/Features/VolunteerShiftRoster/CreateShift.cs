@@ -28,18 +28,15 @@ public record ShiftCreated;
 // It is yours now: the scaffold never writes to this class again.
 public static class CreateShiftEndpoint
 {
-    public static ProblemDetails Validate(CreateShift command)
-    {
-        // TODO: the guards your specifications describe. Return a ProblemDetails to refuse the request.
-        return WolverineContinue.NoProblems;
-    }
+    // The board gives CreateShift no fields and its specs no refusal, so there is nothing to refuse yet.
+    public static ProblemDetails Validate(CreateShift command) => WolverineContinue.NoProblems;
 
     [WolverinePost("/api/create-shift")]
     public static (CreationResponse<ShiftId>, StartStream) Post(CreateShift command)
     {
-        // Fill this in and delete the throw -- the shape is:
-        //     var id = new ShiftId(Guid.CreateVersion7());
-        //     return (new CreationResponse<ShiftId>($"/api/shift/{id.Value}", id), Storage.StartStream<Shift>(id.Value, new ShiftCreated(...)));
-        throw new NotImplementedException("TODO: CreateShift");
+        var id = new ShiftId(Guid.CreateVersion7());
+        return (
+            new CreationResponse<ShiftId>($"/api/shift/{id.Value}", id),
+            Storage.StartStream<Shift>(id.Value, new ShiftCreated()));
     }
 }
