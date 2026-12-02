@@ -20,7 +20,7 @@ import again against the new file.
 The chapters built here are `BookingAppointments` and `VolunteeringAndHomeChecks`. From the sample's root:
 
 ```bash
-bobcat import-event-model models/K9CRUSH.emlang.v3.2026-07-31.yaml \
+critterstack import-event-model models/K9CRUSH.emlang.v3.2026-07-31.yaml \
   --model CritterCrush --namespace CritterCrush --out ./CritterCrush \
   --chapter BookingAppointments VolunteeringAndHomeChecks \
   --strong-typed-ids --starts-stream RequestHomeCheck=HomeCheck
