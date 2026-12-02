@@ -15,13 +15,13 @@ public class VolunteerShiftRosterModel : EventModelDefinition
         model.InChapter("VolunteerShiftRoster");
         // ⚠ inferred: 3 of the 3 commands here decide against Shift, so it is the
         // default; .Against<T>() on a slice replaces it, and .NoAggregate() says it has none.
-        model.ForAggregate<Shift>().IdentifiedBy<ShiftId>().Inferred();
+        model.ForAggregate<Shift>().IdentifiedBy<ShiftId>();
 
         // From chapter 'VolunteerShiftRoster', actor 'Shelter Staff'.
         // ⚠ inferred: starts the Shift stream — no example gives it an earlier Shift event; 'Shift' is the subject 3 of its 4 events share.
         model.Command<CreateShift>()
             .TriggeredBy("Create Shift", TriggerKind.Human)
-            .StartsStream<Shift>().Inferred()
+            .StartsStream<Shift>()
             .Emits<ShiftCreated>()
             .OnStream<Shift>()
             .LinksToSpecification("CreateShift/shift created", new SpecificationBody
