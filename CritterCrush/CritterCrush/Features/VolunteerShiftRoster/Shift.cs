@@ -12,4 +12,27 @@ namespace CritterCrush.VolunteerShiftRoster;
 /// the stream started by CreateShift.
 /// the aggregate behind SignUpForShift, CancelShiftSignup, CancelShift.
 /// </summary>
-public class Shift { public ShiftId Id { get; set; } }
+public class Shift
+{
+    public ShiftId Id { get; set; }
+
+    public void Apply(ShiftCreated e)
+    {
+        // TODO: fold ShiftCreated into the aggregate
+    }
+
+    public void Apply(ShiftCancelled e)
+    {
+        // TODO: fold ShiftCancelled into the aggregate
+    }
+
+    public void Apply(ShiftSignupCancelled e)
+    {
+        // TODO: fold ShiftSignupCancelled into the aggregate
+    }
+
+    public void Apply(VolunteerSignedUpForShift e)
+    {
+        // TODO: fold VolunteerSignedUpForShift into the aggregate
+    }
+}

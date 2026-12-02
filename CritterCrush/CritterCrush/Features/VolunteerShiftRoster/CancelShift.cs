@@ -5,6 +5,10 @@
 // behaviour takes shape. Nothing regenerates this file, so your edits are safe.
 
 using System;
+using Microsoft.AspNetCore.Mvc;
+using Wolverine;
+using Wolverine.Http;
+using Wolverine.Persistence.EventSourcing;
 
 namespace CritterCrush.VolunteerShiftRoster;
 
@@ -17,3 +21,25 @@ public record CancelShift(ShiftId Id);
 /// emitted by CancelShift.
 /// </summary>
 public record ShiftCancelled;
+
+// Scaffolded by `wolverine scaffold` from the declared Event Model slice 'CancelShift'.
+// It is yours now: the scaffold never writes to this class again.
+public static class CancelShiftEndpoint
+{
+    public static ProblemDetails Validate(CancelShift command, Shift shift)
+    {
+        // TODO: the guards your specifications describe. Return a ProblemDetails to refuse the request.
+        return WolverineContinue.NoProblems;
+    }
+
+    [WolverinePost("/api/cancel-shift")]
+    [EmptyResponse]
+    public static ShiftCancelled? Post(CancelShift command, [WriteModel] Shift shift)
+    {
+        // Fill this in and delete the throw -- the shape is:
+        //     return new ShiftCancelled(...);   // or null when there is nothing to record
+        // If the stream may not exist yet, make the parameter Shift?
+        // -- [WriteModel] then does not require it
+        throw new NotImplementedException("TODO: CancelShift");
+    }
+}

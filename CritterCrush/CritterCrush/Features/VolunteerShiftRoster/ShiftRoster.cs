@@ -11,4 +11,11 @@ namespace CritterCrush.VolunteerShiftRoster;
 /// <summary>
 /// the read model of ShiftRoster.
 /// </summary>
-public record ShiftRoster(ShiftId Id);
+public record ShiftRoster(ShiftId Id)
+{
+    public static ShiftRoster Create(VolunteerSignedUpForShift e)
+    {
+        // TODO: build the view from VolunteerSignedUpForShift, the first event it sees
+        throw new NotImplementedException("TODO: ShiftRoster from VolunteerSignedUpForShift");
+    }
+}

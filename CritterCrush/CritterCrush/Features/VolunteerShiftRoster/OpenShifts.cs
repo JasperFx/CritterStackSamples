@@ -11,4 +11,11 @@ namespace CritterCrush.VolunteerShiftRoster;
 /// <summary>
 /// the read model of OpenShifts.
 /// </summary>
-public record OpenShifts(ShiftId Id);
+public record OpenShifts(ShiftId Id)
+{
+    public static OpenShifts Create(ShiftCreated e)
+    {
+        // TODO: build the view from ShiftCreated, the first event it sees
+        throw new NotImplementedException("TODO: OpenShifts from ShiftCreated");
+    }
+}
