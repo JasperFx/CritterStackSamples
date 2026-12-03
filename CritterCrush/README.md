@@ -163,7 +163,7 @@ profile loads pre-generated code, so a production build runs `dotnet run -- code
 | | |
 |---|---|
 | Bobcat | 1.2.6 (`Bobcat`, `Bobcat.Xunit`, `Bobcat.Generators`; `Bobcat.EventModel` 1.2.6 through `WolverineFx.Bobcat.EventModel`, which `write-specs` runs on); the first two chapters were imported with the `bobcat` tool `Bobcat.Console` 1.2.0, batches 1 to 3 with 1.2.2, batch 4 with 1.2.5 |
-| Wolverine | 7.0.0-rc.4 (`WolverineFx.Http.Marten`, `WolverineFx.RuntimeCompilation`, `WolverineFx.Bobcat`, `WolverineFx.Bobcat.Http`, `WolverineFx.Bobcat.EventModel`) |
+| Wolverine | 7.0.0-rc.5 (`WolverineFx.Http.Marten`, `WolverineFx.RuntimeCompilation`, `WolverineFx.Bobcat`, `WolverineFx.Bobcat.Http`, `WolverineFx.Bobcat.EventModel`) |
 | JasperFx.Events | 3.20.1, through Wolverine and Marten |
 | Marten | 10.0.0-rc.4, through `WolverineFx.Http.Marten` |
 
