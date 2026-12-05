@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The message types both services share. Plain records: no Wolverine reference needed -->
+
+</Project>

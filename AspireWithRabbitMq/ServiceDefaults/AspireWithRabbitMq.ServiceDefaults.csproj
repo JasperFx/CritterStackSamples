@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- A hand-written "service defaults" project, the way the Aspire template makes one: OpenTelemetry for
+       Wolverine's own ActivitySource and Meter, exported to the Aspire dashboard over OTLP, plus the /health
+       and /alive endpoints the AppHost's health checks poll. The other Aspire samples in this repository use
+       the WolverineFx.ServiceDefaults package instead, which does all of this for the whole Critter Stack. -->
+  <PropertyGroup>
+    <IsAspireSharedProject>true</IsAspireSharedProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="1.20.1" />
+    <PackageReference Include="OpenTelemetry.Extensions.Hosting" Version="1.20.1" />
+    <PackageReference Include="OpenTelemetry.Instrumentation.AspNetCore" Version="1.20.2" />
+    <PackageReference Include="OpenTelemetry.Instrumentation.Http" Version="1.20.2" />
+  </ItemGroup>
+
+</Project>

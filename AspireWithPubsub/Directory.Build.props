@@ -1,0 +1,14 @@
+<Project>
+  <PropertyGroup>
+    <!-- One target framework: the AppHost starts every service with `dotnet run`, which refuses a project
+         that targets more than one -->
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+
+    <WolverineVersion>7.0.0-rc.5</WolverineVersion>
+    <AlbaVersion>9.0.0</AlbaVersion>
+    <!-- The Aspire SDK version in AppHost/*.AppHost.csproj has to match this one -->
+    <AspireVersion>13.6.5</AspireVersion>
+  </PropertyGroup>
+</Project>

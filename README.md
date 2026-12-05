@@ -84,6 +84,11 @@ Wolverine's own sample applications, moved here from
 | [RacerWithGrpc](RacerWithGrpc/) | Bidirectional gRPC streaming, one Wolverine stream per incoming message | bidi bridge over `IMessageBus.StreamAsync<T>`, streaming handler |
 | [ProgressTrackerWithGrpc](ProgressTrackerWithGrpc/) | A job-progress server stream with the client cancelling mid-stream, on a generated implementation | `IncludeCodeFirstContract<T>()`, cancellation reaching the handler |
 | [OrderChainWithGrpc](OrderChainWithGrpc/) | Two Wolverine services chained over gRPC with a typed client injected into a handler | `AddWolverineGrpcClient<T>()`, correlation and tenant id propagation, typed-exception round trip |
+| [AspireWithRabbitMq](AspireWithRabbitMq/) | Pinger and ponger services over RabbitMQ under an Aspire AppHost, with a hand-written service defaults project (absorbs Wolverine's `AspireServiceDefaults`) | `AddRabbitMQ`, `UseRabbitMqUsingNamedConnection`, `AutoProvision`, custom OpenTelemetry/health service defaults, `AlsoTrack` tests |
+| [AspireWithKafka](AspireWithKafka/) | Publisher and consumer services over a Kafka topic under an Aspire AppHost | `AddKafka`/`WithKafkaUI`, `UseKafkaUsingNamedConnection`, `UseWolverineFromAspire`, `BeginAtEarliest`, `AlsoTrack` tests |
+| [AspireWithLocalStack](AspireWithLocalStack/) | SQS and SNS through LocalStack, started by Wolverine's own Aspire resource | `AddLocalStack`, `UseAmazonSqs/SnsTransportUsingNamedConnection`, `UseWolverineFromAspire`, Wolverine.Http |
+| [AspireWithPubsub](AspireWithPubsub/) | GCP Pub/Sub through the emulator, started by Wolverine's own Aspire resource | `AddPubsubEmulator`, `UsePubsubUsingNamedConnection`, `UseWolverineFromAspire`, Wolverine.Http cascading messages |
+| [AspireWithPulsar](AspireWithPulsar/) | A standalone Pulsar broker, started by Wolverine's own Aspire resource | `AddPulsar`, `UsePulsarUsingNamedConnection`, `BeginAtEarliest`, `UseWolverineFromAspire` |
 
 ## Common Patterns Across Samples
 

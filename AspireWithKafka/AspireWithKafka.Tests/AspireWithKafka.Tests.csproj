@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" Version="4.0.4" />
+    <PackageReference Include="Alba" Version="$(AlbaVersion)" />
+    <PackageReference Include="Shouldly" Version="4.3.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+    <Using Include="Shouldly" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Both services have a top-level Program class, so each gets an alias to tell them apart -->
+    <ProjectReference Include="../Publisher/AspireWithKafka.Publisher.csproj" Aliases="PublisherApp" />
+    <ProjectReference Include="../Consumer/AspireWithKafka.Consumer.csproj" Aliases="ConsumerApp" />
+  </ItemGroup>
+
+</Project>

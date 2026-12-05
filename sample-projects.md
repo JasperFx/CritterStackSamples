@@ -473,3 +473,9 @@ rewritten to [the sample standard](SAMPLE-STANDARD.md)
 | `src/Samples/RacerWithGrpc` | [RacerWithGrpc](RacerWithGrpc/) | #40 |
 | `src/Samples/ProgressTrackerWithGrpc` | [ProgressTrackerWithGrpc](ProgressTrackerWithGrpc/) | #40 |
 | `src/Samples/OrderChainWithGrpc` | [OrderChainWithGrpc](OrderChainWithGrpc/) | #40 |
+| `src/Samples/AspireServiceDefaults` | [AspireWithRabbitMq](AspireWithRabbitMq/) (merged) | #41 |
+| `src/Samples/AspireWithKafka` | [AspireWithKafka](AspireWithKafka/) | #41 |
+| `src/Samples/AspireWithLocalStack` | [AspireWithLocalStack](AspireWithLocalStack/) | #41 |
+| `src/Samples/AspireWithPubsub` | [AspireWithPubsub](AspireWithPubsub/) | #41 |
+| `src/Samples/AspireWithPulsar` | [AspireWithPulsar](AspireWithPulsar/) | #41 |
+| `src/Samples/AspireWithRabbitMq` | [AspireWithRabbitMq](AspireWithRabbitMq/) | #41 |

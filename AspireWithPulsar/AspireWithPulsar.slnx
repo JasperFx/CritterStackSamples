@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="AppHost/AspireWithPulsar.AppHost.csproj" />
+  <Project Path="Pinger/AspireWithPulsar.Pinger.csproj" />
+  <Project Path="AspireWithPulsar.Tests/AspireWithPulsar.Tests.csproj" />
+</Solution>

@@ -1,0 +1,7 @@
+<Solution>
+  <Project Path="AppHost/AspireWithKafka.AppHost.csproj" />
+  <Project Path="Messages/AspireWithKafka.Messages.csproj" />
+  <Project Path="Publisher/AspireWithKafka.Publisher.csproj" />
+  <Project Path="Consumer/AspireWithKafka.Consumer.csproj" />
+  <Project Path="AspireWithKafka.Tests/AspireWithKafka.Tests.csproj" />
+</Solution>

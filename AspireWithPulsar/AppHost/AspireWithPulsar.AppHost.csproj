@@ -1,0 +1,22 @@
+<Project Sdk="Aspire.AppHost.Sdk/13.6.5">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+
+    <!-- ASPIRE010 warns that some Aspire features need the Aspire CLI bundle. Deliberately not taking it:
+         with AspireUseCliBundle=true, running this AppHost routes through the `aspire` CLI, which tries to
+         trust dev certificates, writes an aspire.config.json into the repo, and then stops WITHOUT starting
+         the application. This sample should run for anyone with just the .NET SDK. -->
+    <NoWarn>$(NoWarn);ASPIRE010</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Wolverine's own Aspire resource for a standalone Pulsar broker -->
+    <PackageReference Include="WolverineFx.Aspire.Hosting.Pulsar" Version="$(WolverineVersion)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../Pinger/AspireWithPulsar.Pinger.csproj" />
+  </ItemGroup>
+
+</Project>

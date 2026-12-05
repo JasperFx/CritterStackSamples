@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <ItemGroup>
+    <!-- Brings WolverineFx.AmazonSqs in too -->
+    <PackageReference Include="WolverineFx.AmazonSns" Version="$(WolverineVersion)" />
+    <PackageReference Include="WolverineFx.Http" Version="$(WolverineVersion)" />
+    <!-- OpenTelemetry for the whole Critter Stack and the /health and /alive endpoints an AppHost polls -->
+    <PackageReference Include="WolverineFx.ServiceDefaults" Version="$(WolverineVersion)" />
+    <!-- Wolverine 7 moved the runtime (Roslyn) compiler out of the core package. A production
+         image would reference this in Debug only and ship pre-generated code instead -->
+    <PackageReference Include="WolverineFx.RuntimeCompilation" Version="$(WolverineVersion)" />
+  </ItemGroup>
+
+</Project>

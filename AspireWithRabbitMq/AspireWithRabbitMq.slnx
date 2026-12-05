@@ -1,0 +1,8 @@
+<Solution>
+  <Project Path="AppHost/AspireWithRabbitMq.AppHost.csproj" />
+  <Project Path="Messages/AspireWithRabbitMq.Messages.csproj" />
+  <Project Path="ServiceDefaults/AspireWithRabbitMq.ServiceDefaults.csproj" />
+  <Project Path="Pinger/AspireWithRabbitMq.Pinger.csproj" />
+  <Project Path="Ponger/AspireWithRabbitMq.Ponger.csproj" />
+  <Project Path="AspireWithRabbitMq.Tests/AspireWithRabbitMq.Tests.csproj" />
+</Solution>
