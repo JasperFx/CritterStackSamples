@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>WolverineChat</title>
+    <style>
+        body { font-family: system-ui, sans-serif; max-width: 40rem; margin: 2rem auto; padding: 0 1rem; }
+        label { display: block; margin-top: .75rem; }
+        input[type=text] { width: 100%; padding: .3rem; }
+        #sendButton { margin-top: .75rem; }
+        #pings { color: #888; font-size: .85rem; }
+    </style>
+</head>
+<body>
+    <h1>WolverineChat</h1>
+
+    <label>User <input type="text" id="userInput" /></label>
+    <label>Message <input type="text" id="messageInput" /></label>
+    <button id="sendButton">Send Message</button>
+
+    <p id="pings">Waiting for the server's first ping...</p>
+    <hr />
+    <ul id="messagesList"></ul>
+
+    <!-- Microsoft's SignalR JavaScript client -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/9.0.6/signalr.min.js"></script>
+    <script src="chat.js"></script>
+</body>
+</html>

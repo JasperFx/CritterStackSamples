@@ -70,6 +70,12 @@ Wolverine's own sample applications, moved here from
 | [EFCoreSample](EFCoreSample/) | Wolverine with EF Core and SQL Server | EF Core transactional middleware, DbContext outbox (handlers, Wolverine.Http, MVC `IDbContextOutbox`), EF Core saga, `IStorageAction`/`[Entity]`, initial data for tests |
 | [ConjoinedMultiTenantedEfCore](ConjoinedMultiTenantedEfCore/) | Conjoined EF Core multi-tenancy: many tenants in one PostgreSQL database | `ITenanted` stamping and query filters, HTTP tenant detection, tenant-scoped cascaded handlers, cross-tenant write rejection, the `wolverine_tenants` registry |
 | [IncidentService](IncidentService/) | The CQRS and event sourcing help desk service from Wolverine's tutorial | Aggregate handler workflow over HTTP (`[Aggregate]`, `[WriteAggregate]`, `[ReadAggregate]`), `Validate()` railway programming, scheduled messages, Alba and Bobcat specs |
+| [PingPong](PingPong/) | Two processes exchange Ping/Pong over Wolverine's TCP transport (the ping-pong tutorial) | `ListenAtPort`/`ToPort`, `Respond.ToSender`, two hosts in one tracked session |
+| [PingPongWithRabbitMq](PingPongWithRabbitMq/) | The same pair through RabbitMQ, with no shared messages assembly | `UseRabbitMqUsingNamedConnection`, `AutoProvision`, exchange binding, `[MessageIdentity]` |
+| [WolverineChat](WolverineChat/) | Browser chat on the SignalR transport | `UseSignalR`/`UseAzureSignalR`, `WebSocketMessage`, `MapWolverineSignalRHub`, SignalR client transport tests on Kestrel |
+| [InMemoryMediator](InMemoryMediator/) | Wolverine as a mediator (`InvokeAsync`) and as a command bus (`PublishAsync`) over EF Core and SQL Server, next to a hand-written controller. Absorbs Wolverine's `CommandBus` sample | EF Core storage actions, `AutoApplyTransactions`, `IDbContextOutbox`, durable local queues, `[StickyHandler]`, `[RetryNow]` |
+| [Middleware](Middleware/) | Custom middleware that loads an account by message type (the middleware tutorial) | `Policies.ForMessagesOfType<T>().AddMiddleware`, `HandlerContinuation`, FluentValidation, `TestMessageContext`, `[DeliverWithin]`, Marten |
+| [FaultEventsAndEncryption](FaultEventsAndEncryption/) | `Fault<T>` events and AES-256-GCM message encryption over TCP. Merges Wolverine's `FaultEventsDemo` and `EncryptionDemo` | `PublishFaultEvents`, `DoNotPublishFault`, `Encrypt()`, `RequireEncryption()` |
 
 ## Common Patterns Across Samples
 

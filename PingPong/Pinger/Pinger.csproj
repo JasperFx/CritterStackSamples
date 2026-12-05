@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk.Worker">
+
+  <ItemGroup>
+    <PackageReference Include="WolverineFx" Version="$(WolverineVersion)" />
+    <!-- Wolverine 7 moved the runtime (Roslyn) compiler out of the core package. A production
+         image would reference this in Debug only and ship pre-generated code instead -->
+    <PackageReference Include="WolverineFx.RuntimeCompilation" Version="$(WolverineVersion)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Messages\Messages.csproj" />
+  </ItemGroup>
+
+</Project>

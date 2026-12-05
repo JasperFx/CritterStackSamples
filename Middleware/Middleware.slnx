@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="AppWithMiddleware/AppWithMiddleware.csproj" />
+  <Project Path="AppWithMiddleware.Tests/AppWithMiddleware.Tests.csproj" />
+</Solution>

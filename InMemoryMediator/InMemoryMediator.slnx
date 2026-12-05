@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="InMemoryMediator/InMemoryMediator.csproj" />
+  <Project Path="InMemoryMediator.Tests/InMemoryMediator.Tests.csproj" />
+</Solution>

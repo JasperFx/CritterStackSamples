@@ -457,3 +457,11 @@ rewritten to [the sample standard](SAMPLE-STANDARD.md)
 | `src/Samples/EFCoreSample` | [EFCoreSample](EFCoreSample/) | #43 |
 | `src/Samples/ConjoinedMultiTenantedEfCore` | [ConjoinedMultiTenantedEfCore](ConjoinedMultiTenantedEfCore/) | #43 |
 | `src/Samples/IncidentService` | [IncidentService](IncidentService/) | #43 |
+| `src/Samples/PingPong` | [PingPong](PingPong/) | #44 |
+| `src/Samples/PingPongWithRabbitMq` | [PingPongWithRabbitMq](PingPongWithRabbitMq/) | #44 |
+| `src/Samples/WolverineChat` | [WolverineChat](WolverineChat/) | #44 |
+| `src/Samples/EncryptionDemo` | [FaultEventsAndEncryption](FaultEventsAndEncryption/) (merged) | #44 |
+| `src/Samples/FaultEventsDemo` | [FaultEventsAndEncryption](FaultEventsAndEncryption/) (merged) | #44 |
+| `src/Samples/InMemoryMediator` | [InMemoryMediator](InMemoryMediator/) | #44 |
+| `src/Samples/CommandBus` | [InMemoryMediator](InMemoryMediator/) (merged) | #44 |
+| `src/Samples/Middleware` | [Middleware](Middleware/) | #44 |

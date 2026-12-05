@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="FaultEventsAndEncryption/FaultEventsAndEncryption.csproj" />
+  <Project Path="FaultEventsAndEncryption.Tests/FaultEventsAndEncryption.Tests.csproj" />
+</Solution>

@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="Pinger/Pinger.csproj" />
+  <Project Path="Ponger/Ponger.csproj" />
+  <Project Path="PingPongWithRabbitMq.Tests/PingPongWithRabbitMq.Tests.csproj" />
+</Solution>

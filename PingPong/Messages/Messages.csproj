@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Just the two message types. No Wolverine reference needed -->
+
+</Project>
