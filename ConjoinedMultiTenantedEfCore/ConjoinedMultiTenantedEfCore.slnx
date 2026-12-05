@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="ConjoinedMultiTenantedEfCore/ConjoinedMultiTenantedEfCore.csproj" />
+  <Project Path="ConjoinedMultiTenantedEfCore.Tests/ConjoinedMultiTenantedEfCore.Tests.csproj" />
+</Solution>

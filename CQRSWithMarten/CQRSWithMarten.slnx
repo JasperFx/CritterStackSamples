@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="TeleHealth/TeleHealth.csproj" />
+  <Project Path="TeleHealth.Tests/TeleHealth.Tests.csproj" />
+</Solution>

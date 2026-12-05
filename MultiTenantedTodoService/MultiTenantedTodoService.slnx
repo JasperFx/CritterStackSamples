@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="MultiTenantedTodoService/MultiTenantedTodoService.csproj" />
+  <Project Path="MultiTenantedTodoService.Tests/MultiTenantedTodoService.Tests.csproj" />
+</Solution>

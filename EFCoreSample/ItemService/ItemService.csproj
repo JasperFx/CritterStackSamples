@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <ItemGroup>
+    <PackageReference Include="WolverineFx.Http" Version="$(WolverineVersion)" />
+    <!-- EF Core transactional middleware, the DbContext outbox and EF Core saga storage -->
+    <PackageReference Include="WolverineFx.EntityFrameworkCore" Version="$(WolverineVersion)" />
+    <!-- SQL Server message storage: the inbox, the outbox and scheduled messages -->
+    <PackageReference Include="WolverineFx.SqlServer" Version="$(WolverineVersion)" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="$(EfCoreVersion)" />
+    <!-- Wolverine 7 moved the runtime (Roslyn) compiler out of the core package. A production
+         image would reference this in Debug only and ship pre-generated code instead -->
+    <PackageReference Include="WolverineFx.RuntimeCompilation" Version="$(WolverineVersion)" />
+  </ItemGroup>
+
+</Project>

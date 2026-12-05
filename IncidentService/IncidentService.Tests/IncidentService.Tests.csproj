@@ -1,0 +1,43 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <UseMicrosoftTestingPlatformRunner>true</UseMicrosoftTestingPlatformRunner>
+    <TestingPlatformDotnetTestSupport>true</TestingPlatformDotnetTestSupport>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" Version="$(XunitVersion)" />
+    <PackageReference Include="Alba" Version="$(AlbaVersion)" />
+    <PackageReference Include="Shouldly" Version="4.3.0" />
+
+    <!-- The Given/When/Then vocabulary over Wolverine and Wolverine.HTTP, and Bobcat's recording -->
+    <PackageReference Include="WolverineFx.Bobcat.Http" Version="$(WolverineVersion)" />
+    <PackageReference Include="Bobcat" Version="$(BobcatVersion)" />
+    <PackageReference Include="Bobcat.Xunit" Version="$(BobcatVersion)" />
+    <!-- Without the generator the specs still pass, but render nothing -->
+    <PackageReference Include="Bobcat.Generators" Version="$(BobcatVersion)">
+      <IncludeAssets>analyzers; build; buildtransitive</IncludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+
+    <!-- IDE discovery (Rider, Visual Studio). `dotnet test` runs the test host directly -->
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="4.0.1">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+    <Using Include="Shouldly" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\IncidentService\IncidentService.csproj" />
+  </ItemGroup>
+
+</Project>

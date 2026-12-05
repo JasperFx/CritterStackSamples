@@ -449,3 +449,11 @@ rewritten to [the sample standard](SAMPLE-STANDARD.md)
 | `src/Samples/EventSourcedSagas` | [EventSourcedSagas](EventSourcedSagas/) | #42 |
 | `src/Samples/OrderManagement` | [OrderManagement](OrderManagement/) | #42 |
 | `src/Samples/OptimizedArtifactWorkflowSample` | [OptimizedArtifactWorkflowSample](OptimizedArtifactWorkflowSample/) | #42 |
+| `src/Samples/Quickstart` | [Quickstart](Quickstart/) | #43 |
+| `src/Samples/TodoWebService` | [TodoWebService](TodoWebService/) | #43 |
+| `src/Samples/MultiTenantedTodoService` | [MultiTenantedTodoService](MultiTenantedTodoService/) | #43 |
+| `src/Samples/WebApiWithMarten` | [WebApiWithMarten](WebApiWithMarten/) | #43 |
+| `src/Samples/CQRSWithMarten` | [CQRSWithMarten](CQRSWithMarten/) | #43 |
+| `src/Samples/EFCoreSample` | [EFCoreSample](EFCoreSample/) | #43 |
+| `src/Samples/ConjoinedMultiTenantedEfCore` | [ConjoinedMultiTenantedEfCore](ConjoinedMultiTenantedEfCore/) | #43 |
+| `src/Samples/IncidentService` | [IncidentService](IncidentService/) | #43 |

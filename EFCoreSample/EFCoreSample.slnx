@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="ItemService/ItemService.csproj" />
+  <Project Path="ItemService.Tests/ItemService.Tests.csproj" />
+</Solution>

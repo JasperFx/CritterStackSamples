@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <ItemGroup>
+    <PackageReference Include="WolverineFx.Http" Version="$(WolverineVersion)" />
+    <!-- Conjoined tenancy, the EF Core transactional middleware and the DbContext outbox -->
+    <PackageReference Include="WolverineFx.EntityFrameworkCore" Version="$(WolverineVersion)" />
+    <!-- PostgreSQL message storage, which also holds the wolverine_tenants registry -->
+    <PackageReference Include="WolverineFx.Postgresql" Version="$(WolverineVersion)" />
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="$(EfCoreVersion)" />
+    <!-- Conjoined tenancy builds each tenant's DbContext through Wolverine's runtime code generation.
+         Wolverine 7 moved the runtime (Roslyn) compiler out of the core package; without this
+         package the host fails at startup -->
+    <PackageReference Include="WolverineFx.RuntimeCompilation" Version="$(WolverineVersion)" />
+  </ItemGroup>
+
+</Project>

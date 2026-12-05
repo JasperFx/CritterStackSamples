@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="WebApiWithMarten/WebApiWithMarten.csproj" />
+  <Project Path="WebApiWithMarten.Tests/WebApiWithMarten.Tests.csproj" />
+</Solution>

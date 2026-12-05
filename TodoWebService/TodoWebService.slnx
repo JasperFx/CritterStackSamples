@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="TodoWebService/TodoWebService.csproj" />
+  <Project Path="TodoWebService.Tests/TodoWebService.Tests.csproj" />
+</Solution>
