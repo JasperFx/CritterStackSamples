@@ -1,5 +1,9 @@
 # Critter Stack Migration — Sample Project Candidates
 
+> Samples built in this repository follow [the Critter Stack sample standard](SAMPLE-STANDARD.md).
+> The samples that moved here from Wolverine's `src/Samples` are listed in
+> [section 7](#7-samples-moved-from-wolverine).
+
 A curated inventory of open-source sample applications that are candidates for:
 
 - **Porting to Marten and/or Wolverine** (event sourcing, modular monolith, DDD)
@@ -15,6 +19,7 @@ A curated inventory of open-source sample applications that are candidates for:
 4. [MediatR / Clean Architecture Migration Targets](#4-mediatr--clean-architecture-migration-targets)
 5. [ASP.NET Core Minimal API Samples](#5-aspnet-core-minimal-api-samples)
 6. [License Summary](#6-license-summary)
+7. [Samples moved from Wolverine](#7-samples-moved-from-wolverine)
 
 ---
 
@@ -425,3 +430,15 @@ For building out a Critter Stack migration showcase, the following progression m
 ---
 
 *Generated: April 2026*
+
+---
+
+## 7. Samples moved from Wolverine
+
+On the .NET 11 release train, the sample applications in
+[JasperFx/wolverine `src/Samples`](https://github.com/JasperFx/wolverine/tree/main/src/Samples) move here,
+rewritten to [the sample standard](SAMPLE-STANDARD.md)
+([wolverine#6188](https://github.com/JasperFx/wolverine/issues/6188)). Wolverine's docs link to the new paths.
+
+| Wolverine sample | Here | Batch |
+|------------------|------|-------|

@@ -2,15 +2,25 @@
 
 Sample projects using the "Critter Stack" tools ([Marten](https://martendb.io) and [Wolverine](https://wolverinefx.net)) and related [JasperFx](https://github.com/jasperfx) projects.
 
+Every sample is held to [the Critter Stack sample standard](SAMPLE-STANDARD.md): Wolverine 7 idioms, tests that
+pass, `dotnet run` working out of the box, and a README that walks through it.
+
 ## Prerequisites
 
-All samples require PostgreSQL. Start it with Docker Compose:
+Most samples require PostgreSQL. Start it with Docker Compose:
 
 ```bash
 docker compose up -d
 ```
 
 This starts PostgreSQL on **port 5433** (mapped from container port 5432). Each sample creates its own database automatically via Marten's schema management.
+
+Samples that use a message broker or SQL Server start it by name, on the same ports as Wolverine's own
+test infrastructure; each sample's README says which:
+
+```bash
+docker compose up -d rabbitmq     # or sqlserver, kafka, pulsar, localstack, gcp-pubsub
+```
 
 To stop:
 ```bash

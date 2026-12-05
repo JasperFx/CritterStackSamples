@@ -1,4 +1,12 @@
-version: '3'
+# Infrastructure for every sample in this repository.
+#
+#   docker compose up -d                 PostgreSQL only (what most samples need)
+#   docker compose up -d rabbitmq        one more service by name (naming it switches its profile on)
+#   docker compose --profile all up -d   everything
+#
+# The ports match JasperFx/wolverine's own docker-compose.yml, so a machine that already runs
+# Wolverine's test infrastructure can run these samples without starting anything new.
+# Each sample's README says which services it needs.
 
 services:
   postgresql:
@@ -10,6 +18,56 @@ services:
       - POSTGRES_PASSWORD=postgres
     volumes:
       - pgdata:/var/lib/postgresql/data
+
+  rabbitmq:
+    image: "rabbitmq:4-management"
+    profiles: ["rabbitmq", "all"]
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+
+  sqlserver:
+    image: "mcr.microsoft.com/mssql/server:2025-latest"
+    profiles: ["sqlserver", "all"]
+    ports:
+      - "1434:1433"
+    environment:
+      - "ACCEPT_EULA=Y"
+      - "MSSQL_SA_PASSWORD=P@55w0rd"
+      - "MSSQL_PID=Developer"
+
+  kafka:
+    # Kafka 4.0 (Confluent Platform 8.0.x)
+    image: confluentinc/confluent-local:8.0.6
+    profiles: ["kafka", "all"]
+    ports:
+      - "8082:8082"
+      - "9092:9092"
+      - "9101:9101"
+
+  pulsar:
+    image: "apachepulsar/pulsar:4.2.4"
+    profiles: ["pulsar", "all"]
+    ports:
+      - "6650:6650"
+      - "8080:8080"
+    command: bin/pulsar standalone
+    # Fresh standalone state on every start: a restarted standalone broker cannot find its own bookie
+    tmpfs:
+      - /pulsar/data
+
+  localstack:
+    image: localstack/localstack:4
+    profiles: ["localstack", "all"]
+    ports:
+      - "127.0.0.1:4566:4566"
+
+  gcp-pubsub:
+    image: gcr.io/google.com/cloudsdktool/google-cloud-cli:emulators
+    profiles: ["gcp-pubsub", "all"]
+    ports:
+      - "8085:8085"
+    command: ["gcloud", "--quiet", "beta", "emulators", "pubsub", "start", "--host-port", "0.0.0.0:8085", "--project", "wolverine"]
 
 volumes:
   pgdata:
