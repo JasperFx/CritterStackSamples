@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <RootNamespace>PingPongWithGrpcStreaming.Ponger</RootNamespace>
+    <AssemblyName>PingPongWithGrpcStreaming.Ponger</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Messages\Messages.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Brings in Wolverine, Grpc.AspNetCore and protobuf-net.Grpc.AspNetCore -->
+    <PackageReference Include="WolverineFx.Grpc" Version="$(WolverineVersion)" />
+    <!-- Wolverine 7 moved the runtime (Roslyn) compiler out of the core package. The handler code
+         Wolverine generates needs it at development time; a production image would ship pre-generated code instead -->
+    <PackageReference Include="WolverineFx.RuntimeCompilation" Version="$(WolverineVersion)" />
+  </ItemGroup>
+
+</Project>

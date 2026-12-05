@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>ProgressTrackerWithGrpc.Messages</RootNamespace>
+    <AssemblyName>ProgressTrackerWithGrpc.Messages</AssemblyName>
+  </PropertyGroup>
+
+  <!-- No WolverineFx.Grpc here: the Server registers the contract with IncludeCodeFirstContract<T>(),
+       so a client that binds this interface doesn't pull in Wolverine or the ASP.NET Core gRPC host -->
+  <ItemGroup>
+    <PackageReference Include="protobuf-net.Grpc" Version="$(ProtobufNetGrpcVersion)" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,7 @@
+<Solution>
+  <Project Path="Contracts/Contracts.csproj" />
+  <Project Path="InventoryServer/InventoryServer.csproj" />
+  <Project Path="OrderServer/OrderServer.csproj" />
+  <Project Path="OrderClient/OrderClient.csproj" />
+  <Project Path="OrderChainWithGrpc.Tests/OrderChainWithGrpc.Tests.csproj" />
+</Solution>

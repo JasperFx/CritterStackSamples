@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>GreeterWithGrpcErrors.Messages</RootNamespace>
+    <AssemblyName>GreeterWithGrpcErrors.Messages</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="protobuf-net.Grpc" Version="$(ProtobufNetGrpcVersion)" />
+  </ItemGroup>
+
+</Project>

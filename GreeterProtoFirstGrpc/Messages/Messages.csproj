@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>GreeterProtoFirstGrpc.Messages</RootNamespace>
+    <AssemblyName>GreeterProtoFirstGrpc.Messages</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Google.Protobuf" Version="$(GoogleProtobufVersion)" />
+    <PackageReference Include="Grpc.Core.Api" Version="$(GrpcVersion)" />
+    <PackageReference Include="Grpc.Tools" Version="$(GrpcVersion)">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+  </ItemGroup>
+
+  <!-- greeter.proto is the source of truth. "Both" generates the server base class (Greeter.GreeterBase)
+       and the client (Greeter.GreeterClient) into this one shared project -->
+  <ItemGroup>
+    <Protobuf Include="Protos\greeter.proto" GrpcServices="Both" />
+  </ItemGroup>
+
+</Project>

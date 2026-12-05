@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="RacerContracts/RacerContracts.csproj" />
+  <Project Path="RacerServer/RacerServer.csproj" />
+  <Project Path="RacerClient/RacerClient.csproj" />
+  <Project Path="RacerWithGrpc.Tests/RacerWithGrpc.Tests.csproj" />
+</Solution>

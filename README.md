@@ -76,6 +76,14 @@ Wolverine's own sample applications, moved here from
 | [InMemoryMediator](InMemoryMediator/) | Wolverine as a mediator (`InvokeAsync`) and as a command bus (`PublishAsync`) over EF Core and SQL Server, next to a hand-written controller. Absorbs Wolverine's `CommandBus` sample | EF Core storage actions, `AutoApplyTransactions`, `IDbContextOutbox`, durable local queues, `[StickyHandler]`, `[RetryNow]` |
 | [Middleware](Middleware/) | Custom middleware that loads an account by message type (the middleware tutorial) | `Policies.ForMessagesOfType<T>().AddMiddleware`, `HandlerContinuation`, FluentValidation, `TestMessageContext`, `[DeliverWithin]`, Marten |
 | [FaultEventsAndEncryption](FaultEventsAndEncryption/) | `Fault<T>` events and AES-256-GCM message encryption over TCP. Merges Wolverine's `FaultEventsDemo` and `EncryptionDemo` | `PublishFaultEvents`, `DoNotPublishFault`, `Encrypt()`, `RequireEncryption()` |
+| [GreeterCodeFirstGrpc](GreeterCodeFirstGrpc/) | Code-first gRPC service whose implementation Wolverine generates from a `[ServiceContract]` interface: unary, server and client streaming | `IncludeCodeFirstContract<T>()`, plain handlers, no Wolverine reference in the contracts project |
+| [GreeterProtoFirstGrpc](GreeterProtoFirstGrpc/) | Proto-first gRPC with Wolverine generating the service from an abstract stub, plus exception to status-code mapping | `[WolverineGrpcService]` over `Greeter.GreeterBase`, AIP-193 mapping |
+| [GreeterWithGrpcErrors](GreeterWithGrpcErrors/) | Rich gRPC error details, the gRPC counterpart to ProblemDetails | FluentValidation to `google.rpc.BadRequest`, `MapException` to `PreconditionFailure`, `WolverineFx.FluentValidation.Grpc` |
+| [PingPongWithGrpc](PingPongWithGrpc/) | The smallest Wolverine gRPC service: one code-first unary RPC forwarded to a plain handler | `WolverineGrpcServiceBase`, `Bus.InvokeAsync<T>` |
+| [PingPongWithGrpcStreaming](PingPongWithGrpcStreaming/) | Server-streaming gRPC from a handler that returns `IAsyncEnumerable<T>` | `Bus.StreamAsync<T>`, `[EnumeratorCancellation]` |
+| [RacerWithGrpc](RacerWithGrpc/) | Bidirectional gRPC streaming, one Wolverine stream per incoming message | bidi bridge over `IMessageBus.StreamAsync<T>`, streaming handler |
+| [ProgressTrackerWithGrpc](ProgressTrackerWithGrpc/) | A job-progress server stream with the client cancelling mid-stream, on a generated implementation | `IncludeCodeFirstContract<T>()`, cancellation reaching the handler |
+| [OrderChainWithGrpc](OrderChainWithGrpc/) | Two Wolverine services chained over gRPC with a typed client injected into a handler | `AddWolverineGrpcClient<T>()`, correlation and tenant id propagation, typed-exception round trip |
 
 ## Common Patterns Across Samples
 

@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="Messages/Messages.csproj" />
+  <Project Path="Ponger/Ponger.csproj" />
+  <Project Path="Pinger/Pinger.csproj" />
+  <Project Path="PingPongWithGrpcStreaming.Tests/PingPongWithGrpcStreaming.Tests.csproj" />
+</Solution>

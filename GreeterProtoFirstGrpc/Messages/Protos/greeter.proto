@@ -1,0 +1,53 @@
+syntax = "proto3";
+
+option csharp_namespace = "GreeterProtoFirstGrpc.Messages";
+
+package greet;
+
+// A proto-first service covering the unary, server-streaming and client-streaming shapes, plus an RPC
+// whose handler throws, to show how .NET exceptions become gRPC status codes
+service Greeter {
+    rpc SayHello (HelloRequest) returns (HelloReply);
+    rpc SayGoodbye (GoodbyeRequest) returns (GoodbyeReply);
+    rpc StreamGreetings (StreamGreetingsRequest) returns (stream HelloReply);
+    rpc CollectGreetings (stream HelloRequest) returns (GreetingSummary);
+    rpc Fault (FaultRequest) returns (FaultReply);
+}
+
+message HelloRequest {
+    string name = 1;
+}
+
+message HelloReply {
+    string message = 1;
+}
+
+message GoodbyeRequest {
+    string name = 1;
+}
+
+message GoodbyeReply {
+    string message = 1;
+}
+
+message StreamGreetingsRequest {
+    string name = 1;
+    int32 count = 2;
+}
+
+// One reply folding a client-streamed batch of HelloRequests. The handler receives the whole inbound
+// stream as IAsyncEnumerable<HelloRequest>
+message GreetingSummary {
+    int32 count = 1;
+    string message = 2;
+}
+
+// Asks the handler to throw a particular kind of exception, so the client can see the status code
+// Wolverine maps it to (Google AIP-193)
+message FaultRequest {
+    string kind = 1;
+}
+
+message FaultReply {
+    string message = 1;
+}

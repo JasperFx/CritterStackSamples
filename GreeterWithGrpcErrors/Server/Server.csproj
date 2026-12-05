@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <RootNamespace>GreeterWithGrpcErrors.Server</RootNamespace>
+    <AssemblyName>GreeterWithGrpcErrors.Server</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Messages\Messages.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Brings in WolverineFx.Grpc and WolverineFx.FluentValidation, and bridges the two -->
+    <PackageReference Include="WolverineFx.FluentValidation.Grpc" Version="$(WolverineVersion)" />
+    <!-- Wolverine 7 moved the runtime (Roslyn) compiler out of the core package. The handler pipeline
+         needs it at development time; a production image would ship pre-generated code instead -->
+    <PackageReference Include="WolverineFx.RuntimeCompilation" Version="$(WolverineVersion)" />
+  </ItemGroup>
+
+</Project>

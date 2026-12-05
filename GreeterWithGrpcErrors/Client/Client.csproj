@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>GreeterWithGrpcErrors.Client</RootNamespace>
+    <AssemblyName>GreeterWithGrpcErrors.Client</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Messages\Messages.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Grpc.Net.Client" Version="$(GrpcVersion)" />
+    <PackageReference Include="protobuf-net.Grpc" Version="$(ProtobufNetGrpcVersion)" />
+    <!-- GetRpcStatus() and the google.rpc detail messages (BadRequest, PreconditionFailure) -->
+    <PackageReference Include="Grpc.StatusProto" Version="$(GrpcVersion)" />
+    <PackageReference Include="Google.Api.CommonProtos" Version="2.16.0" />
+  </ItemGroup>
+
+</Project>

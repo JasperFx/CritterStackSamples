@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>PingPongWithGrpcStreaming.Messages</RootNamespace>
+    <AssemblyName>PingPongWithGrpcStreaming.Messages</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="protobuf-net.Grpc" Version="$(ProtobufNetGrpcVersion)" />
+  </ItemGroup>
+
+</Project>

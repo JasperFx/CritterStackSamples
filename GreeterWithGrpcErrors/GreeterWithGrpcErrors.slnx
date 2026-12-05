@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="Messages/Messages.csproj" />
+  <Project Path="Server/Server.csproj" />
+  <Project Path="Client/Client.csproj" />
+  <Project Path="GreeterWithGrpcErrors.Tests/GreeterWithGrpcErrors.Tests.csproj" />
+</Solution>

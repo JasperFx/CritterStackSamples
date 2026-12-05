@@ -465,3 +465,11 @@ rewritten to [the sample standard](SAMPLE-STANDARD.md)
 | `src/Samples/InMemoryMediator` | [InMemoryMediator](InMemoryMediator/) | #44 |
 | `src/Samples/CommandBus` | [InMemoryMediator](InMemoryMediator/) (merged) | #44 |
 | `src/Samples/Middleware` | [Middleware](Middleware/) | #44 |
+| `src/Samples/GreeterCodeFirstGrpc` | [GreeterCodeFirstGrpc](GreeterCodeFirstGrpc/) | #40 |
+| `src/Samples/GreeterProtoFirstGrpc` | [GreeterProtoFirstGrpc](GreeterProtoFirstGrpc/) | #40 |
+| `src/Samples/GreeterWithGrpcErrors` | [GreeterWithGrpcErrors](GreeterWithGrpcErrors/) | #40 |
+| `src/Samples/PingPongWithGrpc` | [PingPongWithGrpc](PingPongWithGrpc/) | #40 |
+| `src/Samples/PingPongWithGrpcStreaming` | [PingPongWithGrpcStreaming](PingPongWithGrpcStreaming/) | #40 |
+| `src/Samples/RacerWithGrpc` | [RacerWithGrpc](RacerWithGrpc/) | #40 |
+| `src/Samples/ProgressTrackerWithGrpc` | [ProgressTrackerWithGrpc](ProgressTrackerWithGrpc/) | #40 |
+| `src/Samples/OrderChainWithGrpc` | [OrderChainWithGrpc](OrderChainWithGrpc/) | #40 |
