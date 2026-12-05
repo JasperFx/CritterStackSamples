@@ -407,6 +407,13 @@ critterwatch/nuget.config
 
 # Wolverine pre-generated code (regenerate with `dotnet run -- codegen write`)
 Internal/Generated/
+# ...except the sample whose point is committing it
+!OptimizedArtifactWorkflowSample/OptimizedArtifactWorkflowSample/Internal/Generated/
+
+# SQLite files written by Fisher samples on `dotnet run`
+*.db
+*.db-shm
+*.db-wal
 
 # Aspire CLI bundle settings file (only generated when AspireUseCliBundle=true)
 aspire.config.json

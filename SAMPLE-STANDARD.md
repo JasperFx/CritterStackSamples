@@ -48,7 +48,7 @@ the repository root. Somebody can copy one folder out and it still builds.
 | Marten | 10.0.0-rc.4 | `$(MartenVersion)` |
 | Polecat | 6.0.0-rc.4 | `$(PolecatVersion)` |
 | Fisher | 2.0.0-rc.4 | `$(FisherVersion)` |
-| Bobcat, Bobcat.Xunit, Bobcat.Generators | 1.3.2 | `$(BobcatVersion)` |
+| Bobcat, Bobcat.Xunit, Bobcat.Generators | 1.3.2 (over WolverineFx.Bobcat's 1.2.6 floor) | `$(BobcatVersion)` |
 | Alba | 9.0.0 | `$(AlbaVersion)` |
 | xunit.v3 | 4.0.4 | |
 | Aspire.Hosting.* | 13.6.5 | |
@@ -134,8 +134,10 @@ Every sample has tests, and they pass. They are how a reader knows the sample st
 README says.
 
 - **xUnit v3 4.x on Microsoft.Testing.Platform**, which the sample's `global.json` selects
-  (`{ "test": { "runner": "Microsoft.Testing.Platform" } }`). Run with
-  `dotnet test --solution OrderSagaSample.slnx` or `dotnet test --project OrderSagaSample.Tests`.
+  (`{ "test": { "runner": "Microsoft.Testing.Platform" } }`). The SDK reads `global.json` from the
+  current directory, so run the tests **from the sample's folder**:
+  `dotnet test --solution OrderSagaSample.slnx` or `dotnet test --project OrderSagaSample.Tests`. From the
+  repository root, `--solution` fails with `MSB1001: Unknown switch`.
 - **Alba scenarios for HTTP.** One `AlbaHost` per test collection, shared through a fixture, with
   `JasperFxEnvironment.AutoStartHost = true`.
 - **Tracked sessions for messaging**: `InvokeMessageAndWaitAsync`, `SendMessageAndWaitAsync`, or
@@ -177,8 +179,9 @@ There is no CI in this repository, by choice. A sample's gate is, on a machine w
 services it needs:
 
 ```bash
-dotnet build OrderSagaSample/OrderSagaSample.slnx
-dotnet test --solution OrderSagaSample/OrderSagaSample.slnx
+cd OrderSagaSample
+dotnet build OrderSagaSample.slnx
+dotnet test --solution OrderSagaSample.slnx
 ```
 
 Both green, with the sample's README instructions followed from a cold start (no database left over from
