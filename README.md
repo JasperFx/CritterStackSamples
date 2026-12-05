@@ -45,7 +45,23 @@ docker compose down
 | [LibraryQuickstart](LibraryQuickstart/) | [Cratis Chronicle quickstart](https://blog.cratis.io/blog/event-sourcing-in-dotnet-with-chronicle/) | Library books — Chronicle's "zero to first projection" quickstart rebuilt on Marten, then Wolverine | `Evolve()` read models, inline snapshots, `ISubscription`, `[Aggregate]` + `Validate`, fast event forwarding, Testcontainers |
 | [LoanUnderwriting](LoanUnderwriting/) | Original | Loan underwriting rules as a pure function, tested with a decision table | Bobcat `TableRunner` decision table with `out` parameter output columns, `[BobcatTheory]` + `[BobcatExamples]` for one specification per row, no database or host needed |
 | [MoreSpeakers](MoreSpeakers/) | [cwoodruff/morespeakers-com](https://github.com/cwoodruff/morespeakers-com) | Speaker mentorship platform — Marten as document DB | Nested collections, multiple `[Entity]` batch queries, mentorship lifecycle |
-| [SagasVsDurableWorkflows](SagasVsDurableWorkflows/) | Temporal, Restate, Durable Functions and Dapr Workflow samples (each credited in its folder) | Eight durable workflow samples rebuilt as Wolverine sagas, with an [evaluation](SagasVsDurableWorkflows/EVALUATION.md) of where sagas hold up | `CompensatingSaga`, `Compensate`, `RemoteFailure<T>`, `[TerminalFailure]`, `Fault<T>`, `TimeoutMessage`, partitioned fan-in, `[RetainWhenCompleted]` |
+| [SagasVsDurableWorkflows](SagasVsDurableWorkflows/) | Temporal, Restate, Durable Functions and Dapr Workflow samples (each credited in its folder) | Eight durable workflow samples rebuilt as Wolverine sagas, with an [evaluation](SagasVsDurableWorkflows/EVALUATION.md) of where sagas hold up | `CompensatingSaga`, undo stack (`PushUndo`, `UndoSequentially`), `Compensate`, `RemoteFailure<T>`, `[TerminalFailure]`, `[DiscardIfSagaMissing]`, `[ReplacesEarlierTimeouts]`, event-sourced sagas, partitioned fan-in, Bobcat specs. Absorbs Wolverine's `SagaWorkflows` sample |
+
+## Samples moved from Wolverine
+
+Wolverine's own sample applications, moved here from
+[JasperFx/wolverine `src/Samples`](https://github.com/JasperFx/wolverine/tree/main/src/Samples) and rewritten to
+[the sample standard](SAMPLE-STANDARD.md) on the .NET 11 release train. Wolverine's docs link to them.
+[sample-projects.md](sample-projects.md#7-samples-moved-from-wolverine) maps every old path to its new one.
+
+| Sample | Description | Patterns |
+|--------|-------------|----------|
+| [OrderSagaSample](OrderSagaSample/) | The minimal Marten-backed saga from Wolverine's saga docs: start, complete, a one-minute timeout, `NotFound`, with HTTP endpoints to drive it | Saga, `TimeoutMessage`, `MarkCompleted`, `NotFound`, `[Entity]`/`[All]`, `PlayScheduledMessagesAsync` |
+| [SagaFaults](SagaFaults/) | An order saga across two services that hears about failed steps through `Fault<T>`, then compensates them | `Fault<T>` back to the sender, `FaultTo` / `ReturnFaultToSender`, `Compensate`, `RemoteFailure<T>`, `RecordSagaHistory`, TCP transport, Bobcat specs |
+| [EventSourcedSagas](EventSourcedSagas/) | An order-fulfillment process manager as an event-sourced saga, the same classes on Marten, Polecat and Fisher | `EventSourcedSaga`, events from `Start`/`Handle`/`Compensate`, `MarkCompleted`, `[ArchiveWhenCompleted]`, `Evolve()`, ancillary store, Bobcat specs |
+| [ProcessManagerViaHandlers](ProcessManagerViaHandlers/) | An order-fulfillment process manager built from plain handlers over a Marten stream, no Saga class: three gates in any order, a payment timeout, cancellation | `[AggregateHandler]`, `MartenOps.StartStream`, `OutgoingMessages.Delay`, idempotency guards, Bobcat specs |
+| [OrderManagement](OrderManagement/) | Two services over RabbitMQ: a retail client places orders by request/reply; an orders service records them event-sourced, and a saga approves or rejects each against the customer's credit | RabbitMQ request/reply, fanout exchanges, Saga, `[WriteAggregate]`, `(Events, OutgoingMessages)`, `[Entity]`, `IStorageAction` |
+| [OptimizedArtifactWorkflowSample](OptimizedArtifactWorkflowSample/) | `CritterStackDefaults()` for generated code and schema: runtime codegen in Development, committed pre-generated code with no Roslyn and no auto-migration in Production, with tests proving each | `TypeLoadMode.Static`, `codegen write`, `AssertAllPreGeneratedTypesExist`, `AutoCreate.None`, Debug-only RuntimeCompilation |
 
 ## Common Patterns Across Samples
 

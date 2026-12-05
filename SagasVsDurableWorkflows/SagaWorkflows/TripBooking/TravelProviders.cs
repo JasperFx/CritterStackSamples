@@ -7,6 +7,18 @@ namespace SagaWorkflows.TripBooking;
 [TerminalFailure]
 public class BookingRefusedException(string message) : Exception(message);
 
+// The hotel has no rooms, but the flight is still worth keeping
+[TerminalFailure]
+public class NoRoomsException(string message) : BookingRefusedException(message);
+
+// No car anywhere for the trip's dates: the trip can't happen at all
+[TerminalFailure]
+public class NoCarsException(string message) : BookingRefusedException(message);
+
+// A provider refused to cancel a booking
+[TerminalFailure]
+public class CancellationRefusedException(string message) : Exception(message);
+
 // A provider is down. Worth retrying
 public class ProviderUnavailableException(string provider) : Exception($"{provider} is unavailable");
 
@@ -17,10 +29,25 @@ public class TravelProviders
 
     public ConcurrentBag<(Booking, string customer)> Refusals { get; } = [];
     public ConcurrentBag<(Booking, string customer)> Outages { get; } = [];
+    public ConcurrentBag<string> FullHotels { get; } = [];
+    public ConcurrentBag<string> NoCars { get; } = [];
+    public ConcurrentBag<(Booking, string customer)> CancellationRefusals { get; } = [];
+
+    public void Reset()
+    {
+        Reservations.Clear();
+        Refusals.Clear();
+        Outages.Clear();
+        FullHotels.Clear();
+        NoCars.Clear();
+        CancellationRefusals.Clear();
+    }
 
     public void Book(Booking booking, string customer)
     {
         if (Outages.Contains((booking, customer))) throw new ProviderUnavailableException(booking.ToString());
+        if (booking == Booking.Hotel && FullHotels.Contains(customer)) throw new NoRoomsException($"No rooms for {customer}");
+        if (booking == Booking.Car && NoCars.Contains(customer)) throw new NoCarsException($"No cars for {customer}");
         if (Refusals.Contains((booking, customer)))
             throw new BookingRefusedException($"No {booking.ToString().ToLowerInvariant()} available for {customer}");
 
@@ -28,7 +55,13 @@ public class TravelProviders
     }
 
     // Cancelling something that was never booked is fine: cancellations have to be idempotent, in Restate too
-    public void Cancel(Booking booking, string customer) => Reservations.TryRemove((booking, customer), out _);
+    public void Cancel(Booking booking, string customer)
+    {
+        if (CancellationRefusals.Contains((booking, customer)))
+            throw new CancellationRefusedException($"The {booking.ToString().ToLowerInvariant()} for {customer} cannot be cancelled");
+
+        Reservations.TryRemove((booking, customer), out _);
+    }
 
     public bool HasReservation(Booking booking, string customer) => Reservations.ContainsKey((booking, customer));
 }
@@ -73,4 +106,5 @@ public static class TravelProviderHandler
 
     public static void Handle(TripBooked _) { }
     public static void Handle(TripCancelled _) { }
+    public static void Handle(NotifyTraveller _) { }
 }

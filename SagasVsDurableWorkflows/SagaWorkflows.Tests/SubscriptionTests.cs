@@ -96,7 +96,7 @@ public class SubscriptionTests(AppFixture fixture) : WorkflowContext(fixture)
         first.OfType<ChargeCustomer>().Single().Period.ShouldBe(1);
         first.OfType<BillingPeriodEnded>().Single().ShouldBe(new BillingPeriodEnded(saga.Id, 2, 30.Days()));
 
-        // A stale timeout for a period already billed does nothing
-        saga.Handle(new BillingPeriodEnded(saga.Id, 1, 30.Days())).ShouldBeEmpty();
+        // There is no guard against a stale timeout here: BillingPeriodEnded is [ReplacesEarlierTimeouts], so Wolverine
+        // drops a superseded one before Handle runs. SagaWorkflows.Specs covers that
     }
 }

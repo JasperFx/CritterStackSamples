@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using SagaWorkflows.MoneyTransfer.Fraud;
 using Wolverine.ErrorHandling;
 
 namespace SagaWorkflows.MoneyTransfer;
@@ -23,6 +24,17 @@ public class Bank
     // Transfers the ledger refuses to record, to make the last step fail
     public ConcurrentBag<Guid> LedgerRefuses { get; } = [];
 
+    // Accounts whose large transfers look fraudulent
+    public ConcurrentBag<string> FraudSuspects { get; } = [];
+
+    public void Reset()
+    {
+        _balances.Clear();
+        ClosedAccounts.Clear();
+        LedgerRefuses.Clear();
+        FraudSuspects.Clear();
+    }
+
     public void Open(string account, decimal balance) => _balances[account] = balance;
 
     public decimal BalanceOf(string account) => _balances.GetValueOrDefault(account);
@@ -42,6 +54,11 @@ public class Bank
     public void Record(Guid transferId)
     {
         if (LedgerRefuses.Contains(transferId)) throw new LedgerUnavailableException();
+    }
+
+    public void Screen(string account)
+    {
+        if (FraudSuspects.Contains(account)) throw new SuspectedFraudException(account);
     }
 }
 
@@ -64,6 +81,12 @@ public static class BankHandler
     {
         bank.Record(command.TransferId);
         return new TransferRecorded(command.TransferId);
+    }
+
+    public static TransferScreened Handle(ScreenTransfer command, Bank bank)
+    {
+        bank.Screen(command.Account);
+        return new TransferScreened(command.TransferId);
     }
 
     // Undo steps. In a real bank these would need to be idempotent; so would Temporal's

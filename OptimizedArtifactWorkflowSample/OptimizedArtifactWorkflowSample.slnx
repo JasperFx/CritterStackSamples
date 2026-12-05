@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="OptimizedArtifactWorkflowSample/OptimizedArtifactWorkflowSample.csproj" />
+  <Project Path="OptimizedArtifactWorkflowSample.Tests/OptimizedArtifactWorkflowSample.Tests.csproj" />
+</Solution>

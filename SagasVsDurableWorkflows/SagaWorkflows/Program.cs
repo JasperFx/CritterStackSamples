@@ -1,6 +1,7 @@
 using JasperFx;
 using JasperFx.Core;
 using Marten;
+using Npgsql;
 using SagaWorkflows;
 using Wolverine;
 using Wolverine.ErrorHandling;
@@ -9,18 +10,25 @@ using Wolverine.Marten;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Every saga in this sample is a Marten document. See README.md for the database
-var connectionString = builder.Configuration.GetConnectionString("Marten")
-                       ?? throw new InvalidOperationException("No ConnectionStrings:Marten configured");
+// Every saga in this sample is a Marten document, or a Marten event stream
+var connectionString = builder.Configuration.GetConnectionString("postgres")
+                       ?? throw new InvalidOperationException("No ConnectionStrings:postgres configured");
 
 builder.Services.AddMarten(opts =>
     {
         opts.Connection(connectionString);
         opts.DatabaseSchemaName = "saga_workflows";
         opts.DisableNpgsqlLogging = true;
+
+        // Create the sagas_vs_durable_workflows database itself if it isn't there yet
+        opts.CreateDatabasesForTenants(c =>
+            c.MaintenanceDatabase(new NpgsqlConnectionStringBuilder(connectionString) { Database = "postgres" }.ConnectionString)
+                .ForTenant()
+                .CheckAgainstPgDatabase());
     })
     // Marten stores the sagas, and is the transactional inbox and outbox
-    .IntegrateWithWolverine();
+    .IntegrateWithWolverine()
+    .ApplyAllDatabaseChangesOnStartup();
 
 builder.Host.UseWolverine(opts =>
 {
@@ -55,6 +63,16 @@ builder.Host.UseWolverine(opts =>
     // Anything else: try three times in all, then dead letter. A dead lettered step sends its
     // Fault<T> back to a saga that declared a Compensate or Handle(Fault<T>) for it
     opts.OnException<Exception>().RetryTimes(2);
+
+    // The money transfer, the trip and the subscription are here twice: as document sagas, and as event-sourced sagas
+    // on the same messages. Workflows:Sagas picks the set this process runs, Document (the default) or EventSourced
+    var eventSourced = builder.Configuration["Workflows:Sagas"] == "EventSourced";
+    Type[] notRunning = eventSourced
+        ? [typeof(SagaWorkflows.MoneyTransfer.Transfer), typeof(SagaWorkflows.TripBooking.Trip), typeof(SagaWorkflows.Subscriptions.Subscription)]
+        : [typeof(SagaWorkflows.MoneyTransfer.EventSourcedTransfer), typeof(SagaWorkflows.TripBooking.EventSourcedTrip), typeof(SagaWorkflows.Subscriptions.EventSourcedSubscription)];
+
+    opts.Discovery.CustomizeHandlerDiscovery(q =>
+        q.Excludes.WithCondition("The other set of sagas", t => notRunning.Contains(t)));
 });
 
 builder.Services.AddWolverineHttp();

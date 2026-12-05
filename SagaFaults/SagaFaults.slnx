@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="SagaFaults.Messages/SagaFaults.Messages.csproj" />
+  <Project Path="Orders/Orders.csproj" />
+  <Project Path="Inventory/Inventory.csproj" />
+  <Project Path="SagaFaults.Specs/SagaFaults.Specs.csproj" />
+</Solution>

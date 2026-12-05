@@ -1,6 +1,7 @@
 using JasperFx;
 using JasperFx.Core;
 using Wolverine;
+using Wolverine.Persistence.Sagas;
 
 namespace SagaWorkflows.OrderApproval;
 
@@ -16,8 +17,19 @@ public record InventoryChecked(Guid OrderId, bool Success);
 
 public record RequestApproval(Guid OrderId, decimal TotalCost);
 
-// The "external event" / signal: a person answered. Comes in over HTTP (OrderEndpoints.cs)
+// The "external event" / signal: a person answered. Comes in over HTTP (OrderEndpoints.cs). Answers are signals a person
+// sends, so they can arrive after the order is closed: cancelled by the customer, timed out, or already answered. A
+// TimeoutMessage for a closed saga is dropped quietly; [DiscardIfSagaMissing] gives a signal the same treatment, where it
+// says so. Each signal below shows one placement of the policy.
+// [DiscardIfSagaMissing] for ManagerDecision is on the saga's Handle method for it
 public record ManagerDecision(Guid OrderId, bool Approved, string Manager);
+
+// A manager's note on the order, marked on the message type itself: late notes are dropped wherever they go
+[DiscardIfSagaMissing]
+public record ManagerComment(Guid OrderId, string Text);
+
+// The customer cancels. The saga has a NotFound for it, which wins over [DiscardIfSagaMissing]
+public record CancelOrder(Guid OrderId);
 
 // Nobody answered in time. The delay is part of the message type
 public record ApprovalTimedOut(Guid OrderId) : TimeoutMessage(2.Days());
@@ -31,6 +43,7 @@ public record InventoryUpdated(Guid OrderId);
 public record NotifyCustomer(Guid OrderId, string Text);
 
 // Kept after it finishes so GET /orders/{id} can still answer, as a workflow tool can for a closed workflow
+#region sample_discard_if_saga_missing
 [RetainWhenCompleted(Days = 7)]
 public class Order : CompensatingSaga, IRevisioned
 {
@@ -45,6 +58,7 @@ public class Order : CompensatingSaga, IRevisioned
     // Dapr's SetCustomStatus(). Here it is just saga state, readable from GET /orders/{id}
     public string Stage { get; set; } = "Received";
     public bool? Processed { get; set; }
+    public List<string> Comments { get; set; } = [];
 
     public static (Order, NotifyCustomer, ReserveInventory) Start(PlaceOrder command)
         => (new Order
@@ -68,16 +82,24 @@ public class Order : CompensatingSaga, IRevisioned
         return [new RequestApproval(Id, TotalCost), new ApprovalTimedOut(Id)];
     }
 
+    // An answer for an order that is already closed is logged and dropped, not an UnknownSagaException
+    [DiscardIfSagaMissing]
     public OutgoingMessages Handle(ManagerDecision decision)
     {
-        // An answer that comes after the timeout, or a second answer, changes nothing
+        // A second answer, while the payment is under way, changes nothing
         if (Stage != "Waiting for approval") return [];
 
         return decision.Approved ? takePayment() : finish(false, "Order was rejected by approver");
     }
 
-    // A manager answering after the order already finished. A TimeoutMessage needs no such method
-    public static void NotFound(ManagerDecision decision) { }
+    public void Handle(ManagerComment comment) => Comments.Add(comment.Text);
+
+    [DiscardIfSagaMissing]
+    public OutgoingMessages Handle(CancelOrder cancel) => finish(false, $"Order {Id} was cancelled");
+
+    // NotFound always wins: the customer is told the order had already closed
+    public static NotifyCustomer NotFound(CancelOrder cancel)
+        => new(cancel.OrderId, $"Order {cancel.OrderId} had already closed");
 
     public OutgoingMessages Handle(ApprovalTimedOut _)
         => Stage == "Waiting for approval"
@@ -110,3 +132,4 @@ public class Order : CompensatingSaga, IRevisioned
         return [new NotifyCustomer(Id, text)];
     }
 }
+#endregion

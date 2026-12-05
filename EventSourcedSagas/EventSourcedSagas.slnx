@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="EventSourcedSagas/EventSourcedSagas.csproj" />
+  <Project Path="EventSourcedSagas.Specs/EventSourcedSagas.Specs.csproj" />
+</Solution>

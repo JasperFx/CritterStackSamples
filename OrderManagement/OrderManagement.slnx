@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="Messages/Messages.csproj" />
+  <Project Path="Orders/Orders.csproj" />
+  <Project Path="RetailClient/RetailClient.csproj" />
+  <Project Path="OrderManagement.Tests/OrderManagement.Tests.csproj" />
+</Solution>

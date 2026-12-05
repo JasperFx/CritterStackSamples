@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The messages and exceptions the orders and inventory services share. Orders' Compensate methods name inventory's
+       exceptions, so both services need the types -->
+  <ItemGroup>
+    <PackageReference Include="WolverineFx" Version="$(WolverineVersion)" />
+  </ItemGroup>
+
+</Project>

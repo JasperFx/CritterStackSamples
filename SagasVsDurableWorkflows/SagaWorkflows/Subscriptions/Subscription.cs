@@ -3,39 +3,11 @@ using Wolverine;
 
 namespace SagaWorkflows.Subscriptions;
 
-// Rebuilt from Temporal's subscription workflow tutorial (temporalio/subscription-workflow-project-template-typescript):
-// a free trial, then a charge every billing period up to a maximum number of periods. The customer can cancel at any
-// time, the charge can change while it runs (signals), and anyone can ask how far along it is (queries).
-
-public record StartSubscription(
-    Guid SubscriptionId,
-    string CustomerId,
-    TimeSpan TrialPeriod,
-    TimeSpan BillingPeriod,
-    int MaxBillingPeriods,
-    decimal InitialCharge);
-
-// Signals
-public record CancelSubscription(Guid SubscriptionId);
-public record UpdateBillingCharge(Guid SubscriptionId, decimal Amount);
-
-// Temporal's sleep() and condition(..., timeout). Each carries its own delay, because it comes from the subscription
-public record TrialEnded(Guid SubscriptionId, TimeSpan Delay) : TimeoutMessage(Delay);
-public record BillingPeriodEnded(Guid SubscriptionId, int Period, TimeSpan Delay) : TimeoutMessage(Delay);
-
-// Activities
-public record ChargeCustomer(Guid SubscriptionId, string CustomerId, int Period, decimal Amount);
-public record SendEmail(Guid SubscriptionId, string CustomerId, EmailKind Kind);
-
-public enum EmailKind
-{
-    Welcome,
-    CancelledDuringTrial,
-    SubscriptionFinished,
-    SubscriptionOver
-}
-
-// Kept after it finishes, so the queries still answer for a closed subscription
+// The subscription as a document saga. A signal that arrives after the subscription ended -- cancelled, or out of
+// billing periods -- is dropped: [SagaMissing(Discard)] on the saga type covers every message it handles.
+// Kept after it finishes, so the queries still answer for a closed subscription.
+#region sample_subscription_saga
+[SagaMissing(SagaMissingBehavior.Discard)]
 [RetainWhenCompleted(Days = 30)]
 public class Subscription : Saga, IRevisioned
 {
@@ -69,9 +41,8 @@ public class Subscription : Saga, IRevisioned
         return chargeOrFinish();
     }
 
-    public OutgoingMessages Handle(BillingPeriodEnded ended)
-        // Only the timeout for the current period counts
-        => ended.Period == BillingPeriodNumber ? chargeOrFinish() : [];
+    // No "is this the timeout for the current period?" guard: a timeout a later one replaced never gets here
+    public OutgoingMessages Handle(BillingPeriodEnded ended) => chargeOrFinish();
 
     public SendEmail Handle(CancelSubscription _)
     {
@@ -82,9 +53,13 @@ public class Subscription : Saga, IRevisioned
 
     public void Handle(UpdateBillingCharge update) => BillingPeriodCharge = update.Amount;
 
-    // Signals for a subscription that already ended
-    public static void NotFound(CancelSubscription _) { }
-    public static void NotFound(UpdateBillingCharge _) { }
+    // The new plan's billing period starts now. The BillingPeriodEnded this returns replaces the pending one
+    public BillingPeriodEnded Handle(ChangePlan change)
+    {
+        BillingPeriodCharge = change.Charge;
+        BillingPeriod = change.BillingPeriod;
+        return new BillingPeriodEnded(Id, BillingPeriodNumber, BillingPeriod);
+    }
 
     // The body of Temporal's while (true) loop: one billing period per timeout
     private OutgoingMessages chargeOrFinish()
@@ -102,3 +77,4 @@ public class Subscription : Saga, IRevisioned
         return [charge, new BillingPeriodEnded(Id, BillingPeriodNumber, BillingPeriod)];
     }
 }
+#endregion

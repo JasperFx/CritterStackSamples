@@ -1,0 +1,42 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Bobcat specifications for the two services: test methods that render as Given / When / Then. Both services run
+       in this one test process, talking over TCP as they do with dotnet run -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <TestingPlatformDotnetTestSupport>true</TestingPlatformDotnetTestSupport>
+    <UseMicrosoftTestingPlatformRunner>true</UseMicrosoftTestingPlatformRunner>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Bobcat" Version="$(BobcatVersion)" />
+    <PackageReference Include="Bobcat.Xunit" Version="$(BobcatVersion)" />
+    <!-- The source generator that records every step: without it the specs pass with no specification at all -->
+    <PackageReference Include="Bobcat.Generators" Version="$(BobcatVersion)" />
+    <!-- The Critter Stack vocabulary: WolverineSpec, GivenEvents, ThenTheSagaIsCompleted and the rest -->
+    <PackageReference Include="WolverineFx.Bobcat" Version="$(WolverineVersion)" />
+    <PackageReference Include="Alba" Version="$(AlbaVersion)" />
+    <PackageReference Include="xunit.v3" Version="$(XunitVersion)" />
+    <PackageReference Include="Shouldly" Version="4.3.0" />
+    <!-- IDE discovery (Rider, Visual Studio): Bobcat warns BOBCAT033 without these -->
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="4.0.1">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+    <Using Include="Shouldly" />
+    <Using Include="Bobcat.Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Orders\Orders.csproj" />
+    <ProjectReference Include="..\Inventory\Inventory.csproj" />
+  </ItemGroup>
+
+</Project>

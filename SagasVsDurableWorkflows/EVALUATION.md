@@ -9,6 +9,17 @@ The code is in this folder; how to run it is in [README.md](README.md).
 Built against Wolverine `7.0.0-local.1`, packed from commit `5e696ddc5` (the #5659 branch). 32 tests, all green, three
 runs in a row.
 
+> **Since this evaluation.** Wolverine 7.0 shipped fixes for several of the rough edges below: a `Compensate` method
+> for an interface covers every step that implements it ([wolverine#5672](https://github.com/JasperFx/wolverine/issues/5672)),
+> `CompensatingSaga` has an undo stack with sequential, confirmed unwinds ([#5673](https://github.com/JasperFx/wolverine/issues/5673)),
+> and `[DiscardIfSagaMissing]` and `[ReplacesEarlierTimeouts]` take care of late signals and stale timeouts
+> ([#5674](https://github.com/JasperFx/wolverine/issues/5674)). The money transfer, trip, order approval and
+> subscription in this folder now use them, so the "Saga" and "Clumsier" notes below for scenarios 1 to 4 describe the
+> code as it was when this was written: the `Withdrawn` / `Deposited` flags, the trip's `Attempted` list and
+> `undoNext()`, `NotFound(ManagerDecision)` and the `ended.Period == BillingPeriodNumber` guard are gone. The 32 tests
+> still pass; three of their assertions changed, because they read the `Attempted` list, the stale-timeout guard and the
+> `HotelCancelled` reply that the undo stack now consumes. [README.md](README.md) says what else changed.
+
 ## How the scenarios were picked
 
 I looked at the published samples for Temporal (samples-dotnet, samples-go/java/typescript, the money transfer and

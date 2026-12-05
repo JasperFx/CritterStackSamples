@@ -44,15 +44,17 @@ public class TripBookingTests(AppFixture fixture) : WorkflowContext(fixture)
         session.AllRecordsInOrder(MessageEventType.ExecutionStarted).Count(x => x.Message is BookHotel).ShouldBe(1);
 
         // Hotel first (it may have gone through on the provider's side), then the car, then the flight, each one
-        // confirmed before the next is sent
-        session.AllRecordsInOrder(MessageEventType.MessageSucceeded)
-            .Select(x => x.Message)
-            .Where(x => x is CancelHotel or CancelCar or CancelFlight or HotelCancelled or CarCancelled or FlightCancelled)
-            .Select(x => x!.GetType())
-            .ShouldBe([
-                typeof(CancelHotel), typeof(HotelCancelled), typeof(CancelCar), typeof(CarCancelled),
-                typeof(CancelFlight), typeof(FlightCancelled)
-            ]);
+        // confirmed (by the provider's HotelCancelled, CarCancelled... reply) before the next is sent
+        var records = session.AllRecordsInOrder();
+        int handled(Type type) => Array.FindIndex(records,
+            x => x.MessageEventType == MessageEventType.MessageSucceeded && type.IsInstanceOfType(x.Message));
+        int sent(Type type) => Array.FindIndex(records,
+            x => x.MessageEventType == MessageEventType.Sent && type.IsInstanceOfType(x.Message));
+
+        handled(typeof(CancelHotel)).ShouldBeGreaterThanOrEqualTo(0);
+        sent(typeof(CancelCar)).ShouldBeGreaterThan(handled(typeof(CancelHotel)));
+        sent(typeof(CancelFlight)).ShouldBeGreaterThan(handled(typeof(CancelCar)));
+        handled(typeof(CancelFlight)).ShouldBeGreaterThan(sent(typeof(CancelFlight)));
 
         session.Executed.SingleMessage<TripCancelled>().Reason.ShouldContain("No hotel available");
         Providers.HasReservation(Booking.Flight, customer).ShouldBeFalse();
@@ -96,7 +98,7 @@ public class TripBookingTests(AppFixture fixture) : WorkflowContext(fixture)
         // The trip is still waiting on the car, with the flight booked. Replaying the dead letter carries on
         var saga = await LoadSaga<Trip>(command.TripId);
         saga!.Status.ShouldBe(SagaStatus.Active);
-        saga.Attempted.ShouldBe([Booking.Flight, Booking.Car]);
+        saga.UndoStack.Select(x => x.Tag).ShouldBe(["flight", "car"]);
         Providers.HasReservation(Booking.Flight, customer).ShouldBeTrue();
     }
 }

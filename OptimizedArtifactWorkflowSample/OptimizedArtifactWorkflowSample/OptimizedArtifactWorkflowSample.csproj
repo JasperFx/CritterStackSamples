@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <ItemGroup>
+    <!-- Brings WolverineFx.Http, WolverineFx.Marten, WolverineFx and Marten along -->
+    <PackageReference Include="WolverineFx.Http.Marten" Version="$(WolverineVersion)" />
+  </ItemGroup>
+
+  <!-- The runtime (Roslyn) compiler is only needed to generate code at runtime, which this application does
+       in Development. A Release build leaves it out, ~100 MB lighter, and runs the pre-generated code under
+       Internal/Generated instead. It registers itself when it is referenced, so no code mentions it -->
+  <ItemGroup Condition="'$(Configuration)' == 'Debug'">
+    <PackageReference Include="WolverineFx.RuntimeCompilation" Version="$(WolverineVersion)" />
+  </ItemGroup>
+
+  <!-- The codegen write command rewrites this folder. Don't let `dotnet watch` restart on it -->
+  <ItemGroup>
+    <Compile Update="Internal\Generated\**\*.cs" Watch="false" />
+  </ItemGroup>
+
+</Project>

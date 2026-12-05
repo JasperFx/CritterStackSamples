@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="ProcessManagerViaHandlers/ProcessManagerViaHandlers.csproj" />
+  <Project Path="ProcessManagerViaHandlers.Tests/ProcessManagerViaHandlers.Tests.csproj" />
+</Solution>

@@ -1,42 +1,25 @@
 using JasperFx;
+using SagaWorkflows.MoneyTransfer.Fraud;
 using Wolverine;
 
 namespace SagaWorkflows.MoneyTransfer;
 
-// Rebuilt from Temporal's .NET "Saga" sample (samples-dotnet/src/Saga): withdraw from one account, deposit to
-// another, then a third step that can fail. When a step fails for good, undo what already happened, newest first.
-
-public record TransferMoney(Guid TransferId, string FromAccount, string ToAccount, decimal Amount);
-
-// The steps. Temporal calls these activities; here they are messages to ordinary handlers (Bank.cs), which could just
-// as well live in another service
-public record Withdraw(Guid TransferId, string Account, decimal Amount);
-public record Deposit(Guid TransferId, string Account, decimal Amount);
-public record RecordTransfer(Guid TransferId, string FromAccount, string ToAccount, decimal Amount);
-
-public record MoneyWithdrawn(Guid TransferId);
-public record MoneyDeposited(Guid TransferId);
-public record TransferRecorded(Guid TransferId);
-
-// The undo steps
-public record RefundWithdrawal(Guid TransferId, string Account, decimal Amount);
-public record ReverseDeposit(Guid TransferId, string Account, decimal Amount);
-
-// How it ended
-public record TransferCompleted(Guid TransferId);
-public record TransferFailed(Guid TransferId, string Reason);
-
+// The money transfer as a document saga. Each step's reply moves the transfer on, and one Compensate method answers the
+// failure of any step, because every step implements ITransferStep. Fault<T> is not covariant, so Wolverine files that
+// method under the fault of every concrete ITransferStep it knows the saga sends -- Withdraw, Deposit, RecordTransfer --
+// and asks for those faults when the saga sends them.
+// What to undo is the saga's undo stack. Each step pushes its undo once its reply says it happened, and a failure unwinds
+// the stack newest first: no Withdrawn / Deposited flags, no hand-written undo() method.
+#region sample_compensate_a_family_of_steps
 public class Transfer : CompensatingSaga, IRevisioned
 {
-    public Guid Id { get; set; }
+    // A transfer this large is screened for fraud before the money is deposited
+    public const decimal ScreeningThreshold = 10_000m;
 
+    public Guid Id { get; set; }
     public string FromAccount { get; set; } = "";
     public string ToAccount { get; set; } = "";
     public decimal Amount { get; set; }
-
-    // The saga's state is the compensation stack: what has actually happened so far
-    public bool Withdrawn { get; set; }
-    public bool Deposited { get; set; }
 
     public static (Transfer, Withdraw) Start(TransferMoney command)
         => (new Transfer
@@ -48,40 +31,38 @@ public class Transfer : CompensatingSaga, IRevisioned
             },
             new Withdraw(command.TransferId, command.FromAccount, command.Amount));
 
-    public Deposit Handle(MoneyWithdrawn _)
+    // A Deposit, or a ScreenTransfer first for a large transfer. The signature says object, so it doesn't tell Wolverine
+    // that this saga sends a ScreenTransfer
+    public object Handle(MoneyWithdrawn withdrawn)
     {
-        Withdrawn = true;
-        return new Deposit(Id, ToAccount, Amount);
+        PushUndo(new RefundWithdrawal(Id, FromAccount, Amount), "withdrawal");
+        return Amount < ScreeningThreshold ? deposit() : new ScreenTransfer(Id, FromAccount, Amount);
     }
 
-    public RecordTransfer Handle(MoneyDeposited _)
+    public Deposit Handle(TransferScreened screened) => deposit();
+
+    public RecordTransfer Handle(MoneyDeposited deposited)
     {
-        Deposited = true;
+        PushUndo(new ReverseDeposit(Id, ToAccount, Amount), "deposit");
         return new RecordTransfer(Id, FromAccount, ToAccount, Amount);
     }
 
-    public TransferCompleted Handle(TransferRecorded _)
+    public TransferCompleted Handle(TransferRecorded recorded)
     {
         MarkCompleted();
         return new TransferCompleted(Id);
     }
 
-    // A step failed for good (after its retries, or at once for a [TerminalFailure]). Wolverine brings the step's
-    // Fault<T> back to this saga because these methods exist. One method per step: a Compensate for a step this saga
-    // *sends* has to name the concrete message type
-    public OutgoingMessages Compensate(Withdraw failed, ExceptionInfo ex) => undo(ex);
-    public OutgoingMessages Compensate(Deposit failed, ExceptionInfo ex) => undo(ex);
-    public OutgoingMessages Compensate(RecordTransfer failed, ExceptionInfo ex) => undo(ex);
+    // Any step that failed for good (after its retries, or at once for a [TerminalFailure]): undo what already
+    // happened, newest first. [Compensates] adds the step no signature shows this saga sending
+    [Compensates(typeof(ScreenTransfer))]
+    public OutgoingMessages Compensate(ITransferStep failed, ExceptionInfo ex)
+        => [..UndoMessages(), new TransferFailed(Id, ex.Message)];
 
-    private OutgoingMessages undo(ExceptionInfo ex)
-    {
-        // Newest first, like Temporal's reversed list of compensations. These go out together in one outbox
-        // transaction; they don't wait on each other (see TripBooking for undo steps that do)
-        var messages = new OutgoingMessages();
-        if (Deposited) messages.Add(new ReverseDeposit(Id, ToAccount, Amount));
-        if (Withdrawn) messages.Add(new RefundWithdrawal(Id, FromAccount, Amount));
-        messages.Add(new TransferFailed(Id, ex.Message));
+    // An exact type beats an interface: a refused deposit gets its own explanation
+    public OutgoingMessages Compensate(Deposit failed, ExceptionInfo ex)
+        => [..UndoMessages(), new TransferFailed(Id, $"The deposit to {failed.Account} was refused: {ex.Message}")];
 
-        return messages;
-    }
+    private Deposit deposit() => new(Id, ToAccount, Amount);
 }
+#endregion

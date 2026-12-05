@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="OrderSagaSample/OrderSagaSample.csproj" />
+  <Project Path="OrderSagaSample.Tests/OrderSagaSample.Tests.csproj" />
+</Solution>

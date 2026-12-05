@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" Version="$(XunitVersion)" />
+    <!-- IDE discovery (Rider, Visual Studio): Bobcat warns BOBCAT033 without these. `dotnet test` runs the
+         Microsoft.Testing.Platform host directly -->
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.0.1" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="4.0.1">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <PackageReference Include="Alba" Version="$(AlbaVersion)" />
+    <PackageReference Include="Shouldly" Version="4.3.0" />
+
+    <!-- Bobcat specifications: WolverineSpec, and the xUnit integration -->
+    <PackageReference Include="WolverineFx.Bobcat" Version="$(WolverineVersion)" />
+    <PackageReference Include="Bobcat.Xunit" Version="$(BobcatVersion)" />
+    <!-- The source generator: marker comments, and the spec manifest the bobcat tool lists from -->
+    <PackageReference Include="Bobcat.Generators" Version="$(BobcatVersion)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+    <Using Include="Shouldly" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\ProcessManagerViaHandlers\ProcessManagerViaHandlers.csproj" />
+  </ItemGroup>
+
+</Project>

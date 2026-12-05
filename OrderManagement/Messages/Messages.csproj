@@ -1,0 +1,3 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The contracts the two services share: plain records, no dependencies -->
+</Project>

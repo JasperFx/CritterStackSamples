@@ -442,3 +442,10 @@ rewritten to [the sample standard](SAMPLE-STANDARD.md)
 
 | Wolverine sample | Here | Batch |
 |------------------|------|-------|
+| `src/Samples/OrderSagaSample` | [OrderSagaSample](OrderSagaSample/) | #42 |
+| `src/Samples/SagaWorkflows` | [SagasVsDurableWorkflows](SagasVsDurableWorkflows/) (merged) | #42 |
+| `src/Samples/SagaFaults` | [SagaFaults](SagaFaults/) | #42 |
+| `src/Samples/ProcessManagerViaHandlers` | [ProcessManagerViaHandlers](ProcessManagerViaHandlers/) | #42 |
+| `src/Samples/EventSourcedSagas` | [EventSourcedSagas](EventSourcedSagas/) | #42 |
+| `src/Samples/OrderManagement` | [OrderManagement](OrderManagement/) | #42 |
+| `src/Samples/OptimizedArtifactWorkflowSample` | [OptimizedArtifactWorkflowSample](OptimizedArtifactWorkflowSample/) | #42 |
