@@ -11,8 +11,8 @@ No Docker needed.
 
 | Package | Version |
 |---------|---------|
-| WolverineFx.SignalR | 7.0.0-rc.5 |
-| WolverineFx.RuntimeCompilation | 7.0.0-rc.5 |
+| WolverineFx.SignalR | 7.0.0-rc.6 |
+| WolverineFx.RuntimeCompilation | 7.0.0-rc.6 |
 | Microsoft.AspNetCore.Mvc.Testing (tests) | 10.0.0 |
 | xunit.v3 (tests) | 4.0.4 |
 

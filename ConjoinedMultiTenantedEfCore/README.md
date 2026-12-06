@@ -19,8 +19,8 @@ remember, and raw partition DDL smuggled into EF migrations. Wolverine automates
 
 | Package | Version |
 |---------|---------|
-| WolverineFx.Http, WolverineFx.EntityFrameworkCore, WolverineFx.Postgresql | 7.0.0-rc.5 |
-| WolverineFx.RuntimeCompilation | 7.0.0-rc.5 |
+| WolverineFx.Http, WolverineFx.EntityFrameworkCore, WolverineFx.Postgresql | 7.0.0-rc.6 |
+| WolverineFx.RuntimeCompilation | 7.0.0-rc.6 |
 | Npgsql.EntityFrameworkCore.PostgreSQL | 10.0.4 |
 | Alba (tests) | 9.0.0 |
 | xunit.v3 (tests) | 4.0.4 |

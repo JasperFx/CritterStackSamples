@@ -16,9 +16,9 @@ Wolverine's [Custom Middleware](https://wolverinefx.net/tutorials/middleware.htm
 
 | Package | Version |
 |---------|---------|
-| WolverineFx.Http.Marten (brings WolverineFx, WolverineFx.Http, WolverineFx.Marten and Marten) | 7.0.0-rc.5 |
-| WolverineFx.FluentValidation | 7.0.0-rc.5 |
-| WolverineFx.RuntimeCompilation | 7.0.0-rc.5 |
+| WolverineFx.Http.Marten (brings WolverineFx, WolverineFx.Http, WolverineFx.Marten and Marten) | 7.0.0-rc.6 |
+| WolverineFx.FluentValidation | 7.0.0-rc.6 |
+| WolverineFx.RuntimeCompilation | 7.0.0-rc.6 |
 | Alba (tests) | 9.0.0 |
 | NSubstitute (tests) | 5.3.0 |
 | xunit.v3 (tests) | 4.0.4 |
@@ -102,10 +102,6 @@ unit tests `DebitAccountHandler` with Wolverine's `TestMessageContext` and an NS
   plain scheduled message now; it was a saga `TimeoutMessage`, with no saga.
 - Wolverine.Http endpoints replace the empty `AddControllers()` and the Minimal API route. The RabbitMQ reference,
   which nothing used, is gone. Its own database (`app_with_middleware`), created at startup.
-- [AppFixture.cs](AppWithMiddleware.Tests/AppFixture.cs) sets `JasperFxOptions.RememberedApplicationAssembly` as a
-  workaround for [wolverine#6193](https://github.com/JasperFx/wolverine/issues/6193): under `WebApplicationFactory`,
-  `UseFluentValidation()` makes Wolverine adopt the test project as the application assembly. `dotnet run` is not
-  affected.
 
 ## Where it came from
 

@@ -10,8 +10,8 @@ charting is done. It goes with the Wolverine docs page
 
 | Package | Version |
 |---------|---------|
-| WolverineFx.Http.Marten (brings WolverineFx, WolverineFx.Marten, Marten) | 7.0.0-rc.5 |
-| WolverineFx.RuntimeCompilation | 7.0.0-rc.5 |
+| WolverineFx.Http.Marten (brings WolverineFx, WolverineFx.Marten, Marten) | 7.0.0-rc.6 |
+| WolverineFx.RuntimeCompilation | 7.0.0-rc.6 |
 | Alba (tests) | 9.0.0 |
 | xunit.v3 (tests) | 4.0.4 |
 
@@ -64,9 +64,8 @@ Wolverine tracked session, so it waits for the forwarded event's handler too, th
 2. [Shifts/ProviderShift.cs](TeleHealth/Shifts/ProviderShift.cs): the events and the `ProviderShift` aggregate.
 3. [Shifts/Charting.cs](TeleHealth/Shifts/Charting.cs): the charting endpoints on the aggregate handler workflow
    (`[Aggregate]`, `Validate()`, events returned from the endpoint), and `ChartingFinishedHandler`, the handler the
-   forwarded event reaches. It is on the aggregate handler workflow too (`[WriteAggregate]`), and returns the
-   `ProviderReady` event to append. (A plain `MartenOps.Append()` would do, except that on Marten 10.0.0-rc.4 it
-   leaves the `Inline` snapshot's `Version` at 0: [marten#6230](https://github.com/JasperFx/marten/issues/6230).)
+   forwarded event reaches. It has nothing to decide, so it returns a plain `MartenOps.Append()` of `ProviderReady`
+   to the shift's stream, and the `Inline` snapshot's `Version` moves with it.
 4. [Shifts/StartProviderShift.cs](TeleHealth/Shifts/StartProviderShift.cs): `[Entity]` loads the board and the
    provider named in the request body, then the endpoint starts the shift's stream.
 5. [Boards/Board.cs](TeleHealth/Boards/Board.cs) and [Providers/Provider.cs](TeleHealth/Providers/Provider.cs): the

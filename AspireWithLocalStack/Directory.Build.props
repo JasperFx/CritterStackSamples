@@ -6,7 +6,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
 
-    <WolverineVersion>7.0.0-rc.5</WolverineVersion>
+    <WolverineVersion>7.0.0-rc.6</WolverineVersion>
     <AlbaVersion>9.0.0</AlbaVersion>
     <!-- The Aspire SDK version in AppHost/*.AppHost.csproj has to match this one -->
     <AspireVersion>13.6.5</AspireVersion>

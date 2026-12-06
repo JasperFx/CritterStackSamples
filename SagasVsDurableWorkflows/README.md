@@ -32,10 +32,10 @@ change.
 
 | Package | Version |
 |---------|---------|
-| WolverineFx.Http.Marten (brings WolverineFx, WolverineFx.Http, WolverineFx.Marten and Marten 10) | 7.0.0-rc.5 |
-| WolverineFx.RuntimeCompilation | 7.0.0-rc.5 |
-| Bobcat, Bobcat.Xunit, Bobcat.Generators (specs) | 1.3.2 |
-| WolverineFx.Bobcat (specs) | 7.0.0-rc.5 |
+| WolverineFx.Http.Marten (brings WolverineFx, WolverineFx.Http, WolverineFx.Marten and Marten 10) | 7.0.0-rc.6 |
+| WolverineFx.RuntimeCompilation | 7.0.0-rc.6 |
+| Bobcat, Bobcat.Xunit, Bobcat.Generators (specs) | 1.3.3 |
+| WolverineFx.Bobcat (specs) | 7.0.0-rc.6 |
 | Alba (tests and specs) | 9.0.0 |
 | xunit.v3 (tests and specs) | 4.0.4 |
 

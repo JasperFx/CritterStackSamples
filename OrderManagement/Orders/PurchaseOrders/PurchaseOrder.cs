@@ -76,7 +76,7 @@ public static class RejectOrderHandler
 public static class PurchaseOrderEndpoints
 {
     // The route value is {id} (or {purchaseOrderId}) so [ReadAggregate] finds the stream id by convention.
-    // Any other name needs [ReadAggregate("thatName")]; the error for a wrong one is JasperFx/wolverine#6194
+    // Any other name needs [ReadAggregate("thatName")]; get it wrong and the startup error lists the names it tried
     [WolverineGet("/orders/{id}")]
     public static PurchaseOrder Get([ReadAggregate] PurchaseOrder order) => order;
 }

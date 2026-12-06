@@ -13,18 +13,18 @@
          on Polecat, so this is the matching one — but note the console keeps its OWN
          store; it does not share the monitored service's database. -->
     <PackageReference Include="CritterWatch.SqlServer" Version="2.0.0-alpha.1" />
-    <PackageReference Include="WolverineFx.RabbitMQ" Version="7.0.0-rc.5" />
-    <PackageReference Include="WolverineFx.RuntimeCompilation" Version="7.0.0-rc.5" />
+    <PackageReference Include="WolverineFx.RabbitMQ" Version="7.0.0-rc.6" />
+    <PackageReference Include="WolverineFx.RuntimeCompilation" Version="7.0.0-rc.6" />
     <!-- CritterWatch 2.0.0-alpha.1 only asks for WolverineFx >= 7.0.0-rc.1, so without these pins the Wolverine
-         packages it brings in resolve at rc.1 while WolverineFx itself is rc.5. Keep the whole family on one version. -->
-    <PackageReference Include="WolverineFx" Version="7.0.0-rc.5" />
-    <PackageReference Include="WolverineFx.AI" Version="7.0.0-rc.5" />
-    <PackageReference Include="WolverineFx.Http" Version="7.0.0-rc.5" />
-    <PackageReference Include="WolverineFx.Http.Polecat" Version="7.0.0-rc.5" />
-    <PackageReference Include="WolverineFx.Polecat" Version="7.0.0-rc.5" />
-    <PackageReference Include="WolverineFx.RDBMS" Version="7.0.0-rc.5" />
-    <PackageReference Include="WolverineFx.SignalR" Version="7.0.0-rc.5" />
-    <PackageReference Include="WolverineFx.SqlServer" Version="7.0.0-rc.5" />
+         packages it brings in resolve at rc.1 while WolverineFx itself is rc.6. Keep the whole family on one version. -->
+    <PackageReference Include="WolverineFx" Version="7.0.0-rc.6" />
+    <PackageReference Include="WolverineFx.AI" Version="7.0.0-rc.6" />
+    <PackageReference Include="WolverineFx.Http" Version="7.0.0-rc.6" />
+    <PackageReference Include="WolverineFx.Http.Polecat" Version="7.0.0-rc.6" />
+    <PackageReference Include="WolverineFx.Polecat" Version="7.0.0-rc.6" />
+    <PackageReference Include="WolverineFx.RDBMS" Version="7.0.0-rc.6" />
+    <PackageReference Include="WolverineFx.SignalR" Version="7.0.0-rc.6" />
+    <PackageReference Include="WolverineFx.SqlServer" Version="7.0.0-rc.6" />
   </ItemGroup>
 
 </Project>

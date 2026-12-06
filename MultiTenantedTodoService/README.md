@@ -12,9 +12,9 @@ published for a tenant with `IMessageBus`. It's the sample behind
 
 | Package | Version |
 |---------|---------|
-| WolverineFx.Http.Marten (brings WolverineFx.Http, WolverineFx.Marten and Marten) | 7.0.0-rc.5 |
-| WolverineFx.RuntimeCompilation | 7.0.0-rc.5 |
-| Marten (through Wolverine) | 10.0.0-rc.4 |
+| WolverineFx.Http.Marten (brings WolverineFx.Http, WolverineFx.Marten and Marten) | 7.0.0-rc.6 |
+| WolverineFx.RuntimeCompilation | 7.0.0-rc.6 |
+| Marten (through Wolverine) | 10.0.0-rc.5 |
 | Alba (tests) | 9.0.0 |
 | xunit.v3 (tests) | 4.0.4 |
 
@@ -69,17 +69,14 @@ the cascaded `TodoCreated` carried the tenant id along. Each test starts by dele
    endpoint, which is what we'd recommend.
 3. [Todos/Todo.cs](MultiTenantedTodoService/Todos/Todo.cs): the `Todo` document and the message handlers for
    `CreateTodo`, `DeleteTodo` and `TodoCreated`.
-4. [CreateDatabases.cs](MultiTenantedTodoService/CreateDatabases.cs): creates the databases on startup (see below).
+4. [CreateDatabases.cs](MultiTenantedTodoService/CreateDatabases.cs): creates Wolverine's main database on startup
+   (see below).
 
 ## Creating the databases
 
-`CreateDatabasesForTenants()` in Program.cs is how Marten should create the tenant databases, and it's what you'd
-write. It isn't enough here, for two reasons, so [CreateDatabases.cs](MultiTenantedTodoService/CreateDatabases.cs)
-creates them first:
-
-- Wolverine's main database isn't a Marten tenant, so nothing in Marten creates it.
-- `AddResourceSetupOnStartup()` runs before Marten creates any database, and fails on a cold start with
-  `3D000: database "..." does not exist`. That's [JasperFx/marten#6229](https://github.com/JasperFx/marten/issues/6229).
+`CreateDatabasesForTenants()` in Program.cs creates the tenant databases, ahead of the stateful resource setup that
+`AddResourceSetupOnStartup()` runs. Wolverine's main database isn't a Marten tenant, though, so nothing in Marten
+creates it: [CreateDatabases.cs](MultiTenantedTodoService/CreateDatabases.cs) does, first thing at startup.
 
 ## What changed from the Wolverine sample
 

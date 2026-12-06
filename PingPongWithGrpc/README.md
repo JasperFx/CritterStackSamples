@@ -12,8 +12,8 @@ Wolverine docs.
 
 | Package | Version | Used by |
 |---------|---------|---------|
-| WolverineFx.Grpc | 7.0.0-rc.5 | Ponger |
-| WolverineFx.RuntimeCompilation | 7.0.0-rc.5 | Ponger |
+| WolverineFx.Grpc | 7.0.0-rc.6 | Ponger |
+| WolverineFx.RuntimeCompilation | 7.0.0-rc.6 | Ponger |
 | protobuf-net.Grpc | 1.2.2 | Messages, Pinger |
 | Grpc.Net.Client | 2.76.0 | Pinger, tests |
 | Alba | 9.0.0 | tests |

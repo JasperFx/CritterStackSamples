@@ -17,11 +17,6 @@ public class AppFixture : IAsyncLifetime
     {
         JasperFxEnvironment.AutoStartHost = true;
 
-        // Workaround for https://github.com/JasperFx/wolverine/issues/6193: under WebApplicationFactory,
-        // UseFluentValidation() makes Wolverine adopt this test project as the application assembly.
-        // Naming the application up front keeps handler and endpoint discovery on the application
-        JasperFxOptions.RememberedApplicationAssembly = typeof(Program).Assembly;
-
         #region sample_disabling_the_transports_from_web_application_factory
         // This is using Alba to bootstrap a Wolverine application
         // for integration tests, but it's using WebApplicationFactory

@@ -19,8 +19,8 @@ Production column for its own code by default; the sample spells all of it out s
 
 | Package | Version |
 |---------|---------|
-| WolverineFx.Http.Marten (brings WolverineFx, WolverineFx.Http, WolverineFx.Marten and Marten) | 7.0.0-rc.5 |
-| WolverineFx.RuntimeCompilation (Debug builds only) | 7.0.0-rc.5 |
+| WolverineFx.Http.Marten (brings WolverineFx, WolverineFx.Http, WolverineFx.Marten and Marten) | 7.0.0-rc.6 |
+| WolverineFx.RuntimeCompilation (Debug builds only) | 7.0.0-rc.6 |
 | Alba (tests) | 9.0.0 |
 | xunit.v3 (tests) | 4.0.4 |
 
@@ -59,12 +59,9 @@ apply the schema the way a deployment would:
 dotnet run --launch-profile Production -- resources setup
 ```
 
-That builds Marten's and Wolverine's tables, which is why `Program.cs` registers every document type with
-`opts.Schema.For<T>()`: Production never creates a table on first use. It doesn't create the database itself, though
-`CreateDatabasesForTenants()` is configured: only the running application does that today
-([JasperFx/marten#6229](https://github.com/JasperFx/marten/issues/6229)), so create the database first
-(`docker compose exec postgresql createdb -U postgres optimized_artifact_workflow_sample`) or run the Development
-profile once.
+That creates the database (the `CreateDatabasesForTenants()` rule in `Program.cs`) and builds Marten's and
+Wolverine's tables, which is why `Program.cs` registers every document type with `opts.Schema.For<T>()`: Production
+never creates a table on first use.
 
 ### Changing a handler or an endpoint
 

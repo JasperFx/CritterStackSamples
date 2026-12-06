@@ -3,7 +3,7 @@
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <WolverineVersion>7.0.0-rc.5</WolverineVersion>
+    <WolverineVersion>7.0.0-rc.6</WolverineVersion>
     <XunitVersion>4.0.4</XunitVersion>
   </PropertyGroup>
 </Project>

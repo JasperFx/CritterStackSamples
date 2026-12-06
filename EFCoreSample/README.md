@@ -11,7 +11,7 @@ inbox, and sagas, and with [SQL Server](https://wolverinefx.net/guide/durability
 
 | Package | Version |
 |---------|---------|
-| WolverineFx.Http, WolverineFx.EntityFrameworkCore, WolverineFx.SqlServer, WolverineFx.RuntimeCompilation | 7.0.0-rc.5 |
+| WolverineFx.Http, WolverineFx.EntityFrameworkCore, WolverineFx.SqlServer, WolverineFx.RuntimeCompilation | 7.0.0-rc.6 |
 | Microsoft.EntityFrameworkCore.SqlServer | 10.0.4 |
 | Alba (tests) | 9.0.0 |
 | xunit.v3 (tests) | 4.0.4 |

@@ -62,14 +62,10 @@ public static class CompleteChartingEndpoint
 // for Marten's metadata, but that is a different message type with routing of its own
 public static class ChartingFinishedHandler
 {
-    // The aggregate handler workflow again, this time in a message handler: [WriteAggregate]
-    // fetches the shift named by ChartingFinished.ProviderShiftId, and the returned event is
-    // appended to its stream.
-    //
-    // A plain MartenOps.Append(id, new ProviderReady()) would do the same append, but on Marten
-    // 10.0.0-rc.4 that leaves the Inline snapshot's Version at 0:
-    // https://github.com/JasperFx/marten/issues/6230
-    public static ProviderReady Handle(ChartingFinished e, [WriteAggregate] ProviderShift shift)
+    // Nothing about the shift needs deciding here, so there's no aggregate to load: the handler
+    // returns a plain append of ProviderReady to the stream named by
+    // ChartingFinished.ProviderShiftId, and Wolverine's transaction commits it
+    public static IMartenOp Handle(ChartingFinished e)
         // Once the paperwork is done, the provider is ready for the next patient
-        => new();
+        => MartenOps.Append(e.ProviderShiftId, new ProviderReady());
 }

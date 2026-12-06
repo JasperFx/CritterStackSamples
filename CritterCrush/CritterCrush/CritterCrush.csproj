@@ -7,11 +7,11 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="WolverineFx.Http.Marten" Version="7.0.0-rc.5" />
-    <PackageReference Include="WolverineFx.RuntimeCompilation" Version="7.0.0-rc.5" />
+    <PackageReference Include="WolverineFx.Http.Marten" Version="7.0.0-rc.6" />
+    <PackageReference Include="WolverineFx.RuntimeCompilation" Version="7.0.0-rc.6" />
     <!-- Carries `write-specs`, the command that writes the Bobcat specs from the board (and `scaffold` runs
          through the same RunJasperFxCommands). -->
-    <PackageReference Include="WolverineFx.Bobcat.EventModel" Version="7.0.0-rc.5" />
+    <PackageReference Include="WolverineFx.Bobcat.EventModel" Version="7.0.0-rc.6" />
   </ItemGroup>
 
 </Project>

@@ -27,10 +27,10 @@ OrderOutcomeHandler ◀──────────────── └ orde
 
 | Package | Version | Used by |
 |---------|---------|---------|
-| WolverineFx.Http.Marten (brings WolverineFx, WolverineFx.Http, WolverineFx.Marten and Marten) | 7.0.0-rc.5 | Orders |
-| WolverineFx.Http | 7.0.0-rc.5 | RetailClient |
-| WolverineFx.RabbitMQ | 7.0.0-rc.5 | both |
-| WolverineFx.RuntimeCompilation | 7.0.0-rc.5 | both |
+| WolverineFx.Http.Marten (brings WolverineFx, WolverineFx.Http, WolverineFx.Marten and Marten) | 7.0.0-rc.6 | Orders |
+| WolverineFx.Http | 7.0.0-rc.6 | RetailClient |
+| WolverineFx.RabbitMQ | 7.0.0-rc.6 | both |
+| WolverineFx.RuntimeCompilation | 7.0.0-rc.6 | both |
 | Alba (tests) | 9.0.0 | |
 | xunit.v3 (tests) | 4.0.4 | |
 

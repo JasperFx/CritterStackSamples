@@ -57,11 +57,10 @@ builder.Services.AddResourceSetupOnStartup();
 
 #endregion
 
-// Creates the main database and the tenant databases when they aren't there yet, ahead of
-// everything else at startup. See CreateDatabases.cs for why CreateDatabasesForTenants()
-// up above isn't enough on its own here
-builder.Services.Insert(0, ServiceDescriptor.Singleton<IHostedService>(_ =>
-    new CreateDatabases([connectionString, ..tenantIds.Select(id => builder.Configuration.GetConnectionString(id)!)])));
+// Creates Wolverine's main database when it isn't there yet, ahead of everything else at
+// startup. CreateDatabasesForTenants() up above creates the tenant databases, but the main
+// database isn't a Marten tenant
+builder.Services.Insert(0, ServiceDescriptor.Singleton<IHostedService>(_ => new CreateDatabases(connectionString)));
 
 #region sample_wolverine_setup_for_marten_multitenancy
 // Wolverine usage is required for WolverineFx.Http

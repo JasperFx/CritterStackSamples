@@ -16,8 +16,8 @@ It goes with the [gRPC samples](https://wolverine.netlify.app/guide/grpc/samples
 
 | Package | Version | Used by |
 |---------|---------|---------|
-| WolverineFx.FluentValidation.Grpc | 7.0.0-rc.5 | Server (brings WolverineFx.Grpc and WolverineFx.FluentValidation) |
-| WolverineFx.RuntimeCompilation | 7.0.0-rc.5 | Server |
+| WolverineFx.FluentValidation.Grpc | 7.0.0-rc.6 | Server (brings WolverineFx.Grpc and WolverineFx.FluentValidation) |
+| WolverineFx.RuntimeCompilation | 7.0.0-rc.6 | Server |
 | protobuf-net.Grpc | 1.2.2 | Messages, Client |
 | Grpc.Net.Client, Grpc.StatusProto | 2.76.0 | Client |
 | Google.Api.CommonProtos | 2.16.0 | Client |

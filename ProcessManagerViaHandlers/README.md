@@ -19,9 +19,9 @@ The pattern is composed from:
 
 | Package | Version |
 |---------|---------|
-| WolverineFx.Http.Marten (brings WolverineFx, WolverineFx.Http, WolverineFx.Marten and Marten) | 7.0.0-rc.5 |
-| WolverineFx.RuntimeCompilation | 7.0.0-rc.5 |
-| WolverineFx.Bobcat, Bobcat.Xunit, Bobcat.Generators (tests) | 7.0.0-rc.5, 1.3.2 |
+| WolverineFx.Http.Marten (brings WolverineFx, WolverineFx.Http, WolverineFx.Marten and Marten) | 7.0.0-rc.6 |
+| WolverineFx.RuntimeCompilation | 7.0.0-rc.6 |
+| WolverineFx.Bobcat, Bobcat.Xunit, Bobcat.Generators (tests) | 7.0.0-rc.6, 1.3.3 |
 | Alba (tests) | 9.0.0 |
 | xunit.v3 (tests) | 4.0.4 |
 

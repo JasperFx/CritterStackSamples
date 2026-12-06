@@ -11,9 +11,9 @@ and handles it from the same topic. It goes with the
 
 | Package | Version | Used by |
 |---------|---------|---------|
-| WolverineFx.Pubsub, WolverineFx.Http | 7.0.0-rc.5 | Pinger |
-| WolverineFx.ServiceDefaults | 7.0.0-rc.5 | Pinger |
-| WolverineFx.Aspire.Hosting.Pubsub | 7.0.0-rc.5 | AppHost |
+| WolverineFx.Pubsub, WolverineFx.Http | 7.0.0-rc.6 | Pinger |
+| WolverineFx.ServiceDefaults | 7.0.0-rc.6 | Pinger |
+| WolverineFx.Aspire.Hosting.Pubsub | 7.0.0-rc.6 | AppHost |
 | Aspire.AppHost.Sdk | 13.6.5 | AppHost |
 | Alba | 9.0.0 | tests |
 | xunit.v3 | 4.0.4 | tests |

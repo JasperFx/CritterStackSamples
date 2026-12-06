@@ -11,8 +11,8 @@ with [Aspire Integration](https://wolverinefx.io/guide/aspire.html) and the
 
 | Package | Version | Used by |
 |---------|---------|---------|
-| WolverineFx.Kafka | 7.0.0-rc.5 | Publisher, Consumer |
-| WolverineFx.ServiceDefaults | 7.0.0-rc.5 | Publisher, Consumer |
+| WolverineFx.Kafka | 7.0.0-rc.6 | Publisher, Consumer |
+| WolverineFx.ServiceDefaults | 7.0.0-rc.6 | Publisher, Consumer |
 | Aspire.AppHost.Sdk, Aspire.Hosting.Kafka | 13.6.5 | AppHost |
 | Alba | 9.0.0 | tests |
 | xunit.v3 | 4.0.4 | tests |
