@@ -1,4 +1,6 @@
 using JasperFx;
+using HotelManagement.Bookings;
+using HotelManagement.Stays;
 
 namespace HotelManagement.Folios;
 
@@ -25,4 +27,34 @@ public class Folio
     public decimal CapturedAmount { get; set; }
     public decimal ChargedAmount { get; set; }
     public string Status { get; set; } = Booked;
+
+    public void Apply(RoomBooked e)
+    {
+        // TODO: fold RoomBooked into the view
+    }
+
+    public void Apply(CheckedIn e)
+    {
+        // TODO: fold CheckedIn into the view
+    }
+
+    public void Apply(CheckedOut e)
+    {
+        // TODO: fold CheckedOut into the view
+    }
+
+    public void Apply(FolioSettled e)
+    {
+        // TODO: fold FolioSettled into the view
+    }
+
+    public void Apply(FolioSettlementFailed e)
+    {
+        // TODO: fold FolioSettlementFailed into the view
+    }
+
+    public void Apply(FolioSent e)
+    {
+        // TODO: fold FolioSent into the view
+    }
 }

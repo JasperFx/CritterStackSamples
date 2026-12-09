@@ -8,4 +8,9 @@ public class BookingWindow
     public string Id { get; set; } = TheWindow;
     public DateOnly WeekOf { get; set; }
     public DateOnly RequiredThrough { get; set; }
+
+    public void Apply(BookingWindowExtended e)
+    {
+        // TODO: fold BookingWindowExtended into the view
+    }
 }

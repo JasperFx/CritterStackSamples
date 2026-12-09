@@ -12,4 +12,24 @@ public class GuestRoster
     public DateTimeOffset CheckedInAt { get; set; }
     public DateTimeOffset CheckOutBy { get; set; }
     public bool IsPresent { get; set; }
+
+    public void Apply(CheckedIn e)
+    {
+        // TODO: fold CheckedIn into the view
+    }
+
+    public void Apply(GuestLeftHotel e)
+    {
+        // TODO: fold GuestLeftHotel into the view
+    }
+
+    public void Apply(GuestArrivedAtHotel e)
+    {
+        // TODO: fold GuestArrivedAtHotel into the view
+    }
+
+    public void Apply(CheckedOut e)
+    {
+        // TODO: fold CheckedOut into the view
+    }
 }

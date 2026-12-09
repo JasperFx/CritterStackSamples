@@ -10,4 +10,9 @@ public class RoomInventory
     public string RoomType { get; set; } = "";
     public int Capacity { get; set; }
     public decimal NightlyRate { get; set; }
+
+    public void Apply(RoomAdded e)
+    {
+        // TODO: fold RoomAdded into the view
+    }
 }

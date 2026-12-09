@@ -9,4 +9,9 @@ public class SalesReport
     public decimal TotalRevenue { get; set; }
     public int TransactionCount { get; set; }
     public decimal AverageBookingValue { get; set; }
+
+    public void Apply(FolioSettled e)
+    {
+        // TODO: fold FolioSettled into the view
+    }
 }

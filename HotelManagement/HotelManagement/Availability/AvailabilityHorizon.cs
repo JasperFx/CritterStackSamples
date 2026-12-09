@@ -1,4 +1,5 @@
 using JasperFx;
+using HotelManagement.Rooms;
 
 namespace HotelManagement.Availability;
 
@@ -10,4 +11,14 @@ public class AvailabilityHorizon
     public int Capacity { get; set; }
     public decimal NightlyRate { get; set; }
     public DateOnly? SeededThrough { get; set; }
+
+    public void Apply(RoomAdded e)
+    {
+        // TODO: fold RoomAdded into the view
+    }
+
+    public void Apply(AvailabilityRolled e)
+    {
+        // TODO: fold AvailabilityRolled into the view
+    }
 }
