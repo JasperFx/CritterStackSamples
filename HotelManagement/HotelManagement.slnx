@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="HotelManagement/HotelManagement.csproj" />
+  <Project Path="HotelManagement.Specs/HotelManagement.Specs.csproj" />
+</Solution>
