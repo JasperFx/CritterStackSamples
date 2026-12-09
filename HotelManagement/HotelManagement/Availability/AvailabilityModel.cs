@@ -52,7 +52,7 @@ public class AvailabilityModel : EventModelDefinition
             .From<CheckedOut>()
             .Describe("One row per room per night. The night is the one key no event carries: each event names a range of nights.");
 
-        model.Query<RoomAvailability>("GET /api/availability")
+        model.Query<AvailableRooms>("GET /api/availability")
             .TriggeredBy("A guest searches for a room", TriggerKind.Http)
             .Actor("Guest")
             .FromScreen("Booking Screen")

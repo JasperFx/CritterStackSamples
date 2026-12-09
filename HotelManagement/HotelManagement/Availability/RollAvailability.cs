@@ -1,3 +1,4 @@
+using JasperFx.Events.EventModeling;
 using HotelManagement.Infrastructure;
 using HotelManagement.Rooms;
 using JasperFx.Events.Tags;
@@ -29,6 +30,8 @@ public partial class RollAvailabilityDecision
     }
 }
 
+// A command the automation issues, so the Event Model's slice is a Command, not the Automation Wolverine would guess
+[SlicePattern(SlicePattern.Command)]
 public static class RollAvailabilityHandler
 {
     public static EventTagQuery Load(RollAvailability command)

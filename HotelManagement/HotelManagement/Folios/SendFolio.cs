@@ -1,3 +1,4 @@
+using JasperFx.Events.EventModeling;
 using HotelManagement.Infrastructure;
 using JasperFx.Events.Tags;
 using Wolverine.Attributes;
@@ -69,6 +70,8 @@ public partial class FolioSentDecision
     public void Apply(FolioSent e) => Sent = true;
 }
 
+// A command the automation issues, so the Event Model's slice is a Command, not the Automation Wolverine would guess
+[SlicePattern(SlicePattern.Command)]
 public static class RecordFolioSentHandler
 {
     public static EventTagQuery Load(RecordFolioSent command)

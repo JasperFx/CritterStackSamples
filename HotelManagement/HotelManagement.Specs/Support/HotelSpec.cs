@@ -166,6 +166,15 @@ public abstract class HotelSpec(AppFixture fixture) : WolverineHttpSpec(fixture.
         Fixture.Clock.Follow(clock);
     }
 
+    // ---- Messages the act caused --------------------------------------------------------------------------------
+
+    [Then("Roll Availability was issued for rooms {rooms} and no others")]
+    public void ThenRollsWereIssuedFor(params int[] rooms)
+    {
+        var issued = TheMessagesSent.OfType<RollAvailability>().Select(x => x.RoomNumber).Order().ToArray();
+        SpecAssert.Check("rooms rolled", string.Join(", ", issued), string.Join(", ", rooms.Order()));
+    }
+
     // ---- What the act caused, cascades included -------------------------------------------------------------
 
     /// <summary>

@@ -24,7 +24,7 @@ public class RoomsModel : EventModelDefinition
             .From<RoomAdded>()
             .Describe("Every room in the inventory, in room number order. Bookings do not change it.");
 
-        model.Query<RoomInventory>("GET /api/rooms")
+        model.Query<RoomInventoryList>("GET /api/rooms")
             .TriggeredBy("The Manager opens Room Management", TriggerKind.Http)
             .Actor("Manager")
             .FromScreen("Room Management");
@@ -35,7 +35,7 @@ public class RoomsModel : EventModelDefinition
             .From<RoomReadied>()
             .Describe("One cleaning job per booking: Scheduled when booked, Needs cleaning once checked out, Clean once readied.");
 
-        model.Query<CleaningSchedule>("GET /api/cleaning-schedule")
+        model.Query<CleaningJobs>("GET /api/cleaning-schedule")
             .TriggeredBy("The Manager opens the Maintenance UI", TriggerKind.Http)
             .Actor("Manager")
             .FromScreen("Maintenance UI");

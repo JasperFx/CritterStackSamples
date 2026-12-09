@@ -19,10 +19,13 @@ public class FoliosModel : EventModelDefinition
             .From<FolioSent>()
             .Describe("A booking's account, and the todo list of the Folio Settler and the Folio Mailer.");
 
+        // The automation hears Checked Out through event forwarding and looks at that folio on its todo list; the
+        // look (ReviewFolioForSettlement) issues Settle Folio for a folio at Checked out
         model.Automation("Folio Settler")
             .On<CheckedOut>()
             .Reads<Folio>()
-            .Publishes<SettleFolio>();
+            .Publishes<ReviewFolioForSettlement>()
+            .Describe("After a checkout, looks at the booking's folio and settles it if it is at Checked out.");
 
         model.Command<SettleFolio>()
             .TriggeredBy("The Folio Settler", TriggerKind.MessageHandler)
@@ -32,11 +35,14 @@ public class FoliosModel : EventModelDefinition
             .ExternalSystem("Payment Gateway", ExternalSystemDirection.Outbound)
             .Refuses("This booking has not been checked out");
 
+        // Likewise: Folio Settled is forwarded, and the look (ReviewFolioForMailing) emails a folio at Settled and
+        // issues Record Folio Sent once the email gateway accepts it
         model.Automation("Folio Mailer")
             .On<FolioSettled>()
             .Reads<Folio>()
             .ExternalSystem("Email Gateway", ExternalSystemDirection.Outbound)
-            .Publishes<RecordFolioSent>();
+            .Publishes<ReviewFolioForMailing>()
+            .Describe("Emails each settled folio to the guest, then records that it was sent.");
 
         model.Command<RecordFolioSent>()
             .TriggeredBy("The Folio Mailer", TriggerKind.MessageHandler)

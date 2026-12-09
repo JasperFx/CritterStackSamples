@@ -166,11 +166,4 @@ public class availability_maintainer(AppFixture fixture) : HotelSpec(fixture)
             Specify<AvailabilityRolled>().With(x => x.RoomNumber, 101).With(x => x.FromNight, new DateOnly(2026, 10, 19)),
             Specify<AvailabilityRolled>().With(x => x.RoomNumber, 102).With(x => x.FromNight, new DateOnly(2026, 10, 19)));
     }
-
-    [Then("Roll Availability was issued for rooms {rooms} and no others")]
-    public void ThenRollsWereIssuedFor(params int[] rooms)
-    {
-        var issued = TheMessagesSent.OfType<RollAvailability>().Select(x => x.RoomNumber).Order().ToArray();
-        SpecAssert.Check("rooms rolled", string.Join(", ", issued), string.Join(", ", rooms.Order()));
-    }
 }

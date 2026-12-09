@@ -3,7 +3,7 @@ namespace HotelManagement.Specs.Guests;
 // slice: register. A prospective guest signs up. An email identifies exactly one guest
 [BobcatFeature("Register")]
 [BobcatSlice(SliceType = typeof(Register))]
-public class register(AppFixture fixture) : HotelSpec(fixture)
+public class guest_registration(AppFixture fixture) : HotelSpec(fixture)
 {
     [Fact]
     public async Task registers_a_new_guest_and_records_their_name_and_email()

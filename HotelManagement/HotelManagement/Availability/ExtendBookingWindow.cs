@@ -1,3 +1,4 @@
+using JasperFx.Events.EventModeling;
 using HotelManagement.Infrastructure;
 using JasperFx.Events.Tags;
 using Wolverine.Persistence.EventSourcing;
@@ -28,6 +29,8 @@ public static class WeekElapsedHandler
     public static ExtendBookingWindow Handle(WeekElapsed tick) => new(HotelPolicy.MondayOf(tick.OccurredAt));
 }
 
+// A command a translated tick sends, so the Event Model's slice is a Command, not the Automation Wolverine would guess
+[SlicePattern(SlicePattern.Command)]
 public static class ExtendBookingWindowHandler
 {
     public static EventTagQuery Load(ExtendBookingWindow command)

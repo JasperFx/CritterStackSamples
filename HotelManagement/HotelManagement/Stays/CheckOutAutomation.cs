@@ -1,3 +1,4 @@
+using JasperFx.Events.EventModeling;
 using HotelManagement.Infrastructure;
 using JasperFx.Events.Tags;
 using Marten;
@@ -81,6 +82,8 @@ public partial class DepartedGuestDecision
     public void Apply(GuestArrivedAtHotel e) => AtTheHotel = true;
 }
 
+// A command the automation issues, so the Event Model's slice is a Command, not the Automation Wolverine would guess
+[SlicePattern(SlicePattern.Command)]
 public static class CheckOutDepartedGuestHandler
 {
     public static EventTagQuery Load(CheckOutDepartedGuest command)
