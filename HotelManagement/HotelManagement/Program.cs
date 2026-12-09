@@ -8,6 +8,7 @@ using HotelManagement.Rooms;
 using HotelManagement.Stays;
 using JasperFx;
 using JasperFx.Events;
+using JasperFx.Events.Projections;
 using Marten;
 using Npgsql;
 using Wolverine;
@@ -73,6 +74,28 @@ builder.Services.AddMarten(opts =>
         opts.Events.TagWith<FolioSent, BookingId>(e => new BookingId(e.BookingId));
 
         #endregion
+
+        #region sample_hotel_projections
+
+        // Every read model is Inline: updated in the same transaction as the events, so an automation that hears about
+        // an event through event forwarding reads a todo list that already includes it
+        opts.Projections.Add<RoomInventoryProjection>(ProjectionLifecycle.Inline);
+        opts.Projections.Add<BookingWindowProjection>(ProjectionLifecycle.Inline);
+        opts.Projections.Add<AvailabilityHorizonProjection>(ProjectionLifecycle.Inline);
+        opts.Projections.Add<BookingLookupProjection>(ProjectionLifecycle.Inline);
+        opts.Projections.Add<FolioProjection>(ProjectionLifecycle.Inline);
+        opts.Projections.Add<SalesReportProjection>(ProjectionLifecycle.Inline);
+
+        // The three read models whose events name a range or a group rather than one row (nights, a room's jobs, a
+        // guest's bookings) are projections that work a batch of events at a time
+        opts.Projections.Add(new RoomAvailabilityProjection(), ProjectionLifecycle.Inline, "RoomAvailability");
+        opts.Projections.Add(new CleaningScheduleProjection(), ProjectionLifecycle.Inline, "CleaningSchedule");
+        opts.Projections.Add(new GuestRosterProjection(), ProjectionLifecycle.Inline, "GuestRoster");
+        opts.Schema.For<RoomAvailability>();
+        opts.Schema.For<CleaningSchedule>();
+        opts.Schema.For<GuestRoster>();
+
+        #endregion
     })
     .UseLightweightSessions()
 
@@ -99,11 +122,9 @@ builder.Host.UseWolverine(opts =>
     #region sample_hotel_error_policies
 
     // A decision whose consistency boundary moved between its read and its write: read it again and decide again.
-    // An HTTP endpoint answers 409 Conflict instead
+    // An HTTP endpoint answers 409 Conflict instead. A RefusalException gets no policy: Wolverine doesn't retry
+    // unless told to, and the refused message lands in the dead letter queue where somebody can read why
     opts.OnException<DcbConcurrencyException>().RetryTimes(3);
-
-    // A refusal is the answer, not a failure. Retrying it can't change it
-    opts.OnException<RefusalException>().Discard();
 
     #endregion
 });

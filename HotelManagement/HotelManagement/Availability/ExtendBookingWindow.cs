@@ -1,6 +1,5 @@
+using HotelManagement.Infrastructure;
 using JasperFx.Events.Tags;
-using System;
-using Wolverine;
 using Wolverine.Persistence.EventSourcing;
 
 namespace HotelManagement.Availability;
@@ -14,38 +13,32 @@ public record ExtendBookingWindow(DateOnly WeekOf);
 /// <summary>The booking window now runs from <see cref="WeekOf"/> through <see cref="RequiredThrough"/>. Tagged with the week.</summary>
 public record BookingWindowExtended(DateOnly WeekOf, DateOnly RequiredThrough);
 
-/// <summary>The state Extend Booking Window decides on, folded from its consistency boundary.</summary>
+/// <summary>The state Extend Booking Window decides on: has this week been extended already?</summary>
 [JasperFx.Events.Aggregation.BoundaryAggregate]
 public partial class BookingWindowDecision
 {
-    // TODO: fold the boundary's events
-    public void Evolve(JasperFx.Events.IEvent e)
-    {
-    }
+    public bool Extended { get; private set; }
 
-    public void Apply(BookingWindowExtended e)
-    {
-        // TODO: fold BookingWindowExtended into the aggregate
-    }
+    public void Apply(BookingWindowExtended e) => Extended = true;
 }
 
-// Scaffolded by `wolverine scaffold` from the declared Event Model slice 'ExtendBookingWindow'.
-// It is yours now: the scaffold never writes to this class again.
+/// <summary>Translates the weekly clock's tick into the command for the week it falls in: every tick in one ISO week names its Monday.</summary>
+public static class WeekElapsedHandler
+{
+    public static ExtendBookingWindow Handle(WeekElapsed tick) => new(HotelPolicy.MondayOf(tick.OccurredAt));
+}
+
 public static class ExtendBookingWindowHandler
 {
     public static EventTagQuery Load(ExtendBookingWindow command)
-    {
-        // The tags this decision reads -- a DCB tag is a strong-typed identifier:
-        //     return EventTagQuery.For(command.SomeId).Or(command.OtherId);
-        throw new NotImplementedException("TODO: the tags ExtendBookingWindow reads");
-    }
+        => EventTagQuery.For(BookingWeek.Of(command.WeekOf)).AndEventsOfType<BookingWindowExtended>();
 
-    public static BookingWindowExtended Handle(
-        ExtendBookingWindow command,
-        [DcbModel] BookingWindowDecision bookingWindowDecision)
+    // A clock that delivers twice is normal for an external feed: the repeat is ignored, not refused. A DCB handler
+    // returns no event as an empty sequence: a null single event would be appended as null
+    public static IEnumerable<object> Handle(ExtendBookingWindow command, [DcbModel] BookingWindowDecision? decision)
     {
-        // Fill this in and delete the throw -- the shape is:
-        //     return new BookingWindowExtended(...);   // appended through the BookingWindowDecision boundary
-        throw new NotImplementedException("TODO: ExtendBookingWindow");
+        if (decision is { Extended: true }) yield break;
+
+        yield return new BookingWindowExtended(command.WeekOf, command.WeekOf.AddDays(HotelPolicy.BookingHorizonDays));
     }
 }

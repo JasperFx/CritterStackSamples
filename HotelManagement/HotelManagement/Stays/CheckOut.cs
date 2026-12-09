@@ -1,11 +1,9 @@
+using HotelManagement.Bookings;
+using HotelManagement.Infrastructure;
 using JasperFx.Events.Tags;
 using Microsoft.AspNetCore.Mvc;
-using System;
-using Wolverine;
 using Wolverine.Http;
 using Wolverine.Persistence.EventSourcing;
-using HotelManagement.Folios;
-using Wolverine.Persistence;
 
 namespace HotelManagement.Stays;
 
@@ -18,63 +16,36 @@ public record CheckOut(Guid BookingId, string Email);
 /// </summary>
 public record CheckedOut(Guid BookingId, int RoomNumber, string Email, DateOnly CheckOut, DateTimeOffset CheckedOutAt);
 
-/// <summary>The state Check Out decides on, folded from its consistency boundary.</summary>
+/// <summary>The state Check Out decides on: the booking, and whether it has been checked in and out.</summary>
 [JasperFx.Events.Aggregation.BoundaryAggregate]
 public partial class CheckOutDecision
 {
-    // TODO: fold the boundary's events
-    public void Evolve(JasperFx.Events.IEvent e)
-    {
-    }
+    public RoomBooked? Booking { get; private set; }
+    public bool CheckedIn { get; private set; }
+    public bool CheckedOut { get; private set; }
 
-    public void Apply(CheckedOut e)
-    {
-        // TODO: fold CheckedOut into the aggregate
-    }
+    public void Apply(RoomBooked e) => Booking = e;
+    public void Apply(CheckedIn e) => CheckedIn = true;
+    public void Apply(CheckedOut e) => CheckedOut = true;
 }
 
-// Scaffolded by `wolverine scaffold` from the declared Event Model slice 'CheckOut'.
-// It is yours now: the scaffold never writes to this class again.
 public static class CheckOutEndpoint
 {
-    public static ProblemDetails Validate(CheckOut command)
+    public static EventTagQuery Load(CheckOut command)
+        => EventTagQuery.For(new BookingId(command.BookingId)).AndEventsOfType<RoomBooked, CheckedIn, CheckedOut>();
+
+    public static ProblemDetails Validate(CheckOut command, CheckOutDecision? decision)
     {
-        // One guard per refusal the Event Model declares with Refuses("..."). Replace each `false`
-        // with the rule; the message is the one the specifications bind to.
-        var noBookingMatchesThatIdAndEmail = false;   // TODO: when is "No booking matches that id and email" true?
-        if (noBookingMatchesThatIdAndEmail) return new ProblemDetails { Detail = "No booking matches that id and email", Status = 400 };
-        var thisBookingHasNotBeenCheckedIn = false;   // TODO: when is "This booking has not been checked in" true?
-        if (thisBookingHasNotBeenCheckedIn) return new ProblemDetails { Detail = "This booking has not been checked in", Status = 400 };
-        var thisBookingHasAlreadyBeenCheckedOut = false;   // TODO: when is "This booking has already been checked out" true?
-        if (thisBookingHasAlreadyBeenCheckedOut) return new ProblemDetails { Detail = "This booking has already been checked out", Status = 400 };
+        if (decision?.Booking is not { } booking || booking.Email != command.Email) return Refusals.BookingNotFound.ToProblem();
+        if (!decision.CheckedIn) return Refusals.NotCheckedIn.ToProblem();
+        if (decision.CheckedOut) return Refusals.AlreadyCheckedOut.ToProblem();
+
         return WolverineContinue.NoProblems;
     }
 
-    [WolverinePost("/api/check-out")]
+    // Any time during the stay, early included
+    [WolverinePost("/api/check-outs")]
     [EmptyResponse]
-    public static EventTagQuery Load(CheckOut command)
-    {
-        // The tags this decision reads -- a DCB tag is a strong-typed identifier:
-        //     return EventTagQuery.For(command.SomeId).Or(command.OtherId);
-        throw new NotImplementedException("TODO: the tags CheckOut reads");
-    }
-
-    public static CheckedOut Post(CheckOut command, [DcbModel] CheckOutDecision checkOutDecision)
-    {
-        // Fill this in and delete the throw -- the shape is:
-        //     return new CheckedOut(...);   // appended through the CheckOutDecision boundary
-        throw new NotImplementedException("TODO: CheckOut");
-    }
-}
-
-// Scaffolded by `wolverine scaffold` from the declared Event Model slice 'Folio Settler'.
-// It is yours now: the scaffold never writes to this class again.
-public static class FolioSettlerHandler
-{
-    public static OutgoingMessages Handle(CheckedOut checkedOut, [Entity] Folio folio)
-    {
-        // Fill this in and delete the throw -- the shape is:
-        //     return new OutgoingMessages { new SettleFolio(...) };
-        throw new NotImplementedException("TODO: Folio Settler");
-    }
+    public static CheckedOut Post(CheckOut command, [DcbModel] CheckOutDecision decision, TimeProvider time)
+        => new(command.BookingId, decision.Booking!.RoomNumber, command.Email, decision.Booking.CheckOut, time.GetUtcNow());
 }

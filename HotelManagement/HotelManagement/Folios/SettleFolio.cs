@@ -1,7 +1,10 @@
-using System;
-using Wolverine;
-using Wolverine.Persistence;
+using HotelManagement.Bookings;
+using HotelManagement.Infrastructure;
+using HotelManagement.Stays;
+using JasperFx.Events;
 using JasperFx.Events.Tags;
+using Wolverine.Attributes;
+using Wolverine.Persistence;
 using Wolverine.Persistence.EventSourcing;
 
 namespace HotelManagement.Folios;
@@ -18,58 +21,90 @@ public record FolioSettled(Guid BookingId, int NightsCharged, decimal TotalCharg
 /// <summary>The gateway declined the capture or the charge. Staff follow up. Tagged with the booking.</summary>
 public record FolioSettlementFailed(Guid BookingId, decimal CapturedAmount, string Reason, DateTimeOffset FailedAt);
 
-/// <summary>The state Settle Folio decides on, folded from its consistency boundary.</summary>
+/// <summary>The Folio Settler: after a checkout, settles each folio at Checked out.</summary>
+[WolverineHandler]
+public static class FolioSettler
+{
+    public static ReviewFolioForSettlement Handle(CheckedOut e) => new(e.BookingId);
+
+    public static SettleFolio? Handle(ReviewFolioForSettlement review,
+        [Entity(nameof(ReviewFolioForSettlement.BookingId), Required = false)] Folio? folio)
+        => folio?.Status == Folio.CheckedOut ? new SettleFolio(review.BookingId) : null;
+}
+
+/// <summary>
+/// The state Settle Folio decides on, from the events rather than the folio: the booking's price and hold, when the
+/// guest checked out, and whether settlement has been tried.
+/// </summary>
 [JasperFx.Events.Aggregation.BoundaryAggregate]
 public partial class SettlementDecision
 {
-    // TODO: fold the boundary's events
-    public void Evolve(JasperFx.Events.IEvent e)
-    {
-    }
+    public RoomBooked? Booking { get; private set; }
+    public DateTimeOffset? CheckedOutAt { get; private set; }
+    public bool Attempted { get; private set; }
 
-    public void Apply(FolioSettled e)
-    {
-        // TODO: fold FolioSettled into the aggregate
-    }
+    public void Apply(RoomBooked e) => Booking = e;
+    public void Apply(CheckedOut e) => CheckedOutAt = e.CheckedOutAt;
+    public void Apply(FolioSettled e) => Attempted = true;
+    public void Apply(FolioSettlementFailed e) => Attempted = true;
 
-    public void Apply(FolioSettlementFailed e)
+    /// <summary>The nights stayed: checkIn to the day of checkout, at least one and at most the nights booked.</summary>
+    public int NightsStayed()
     {
-        // TODO: fold FolioSettlementFailed into the aggregate
-    }
-}
-
-// Scaffolded by `wolverine scaffold` from the declared Event Model slice 'Folio Mailer'.
-// It is yours now: the scaffold never writes to this class again.
-public static class FolioMailerHandler
-{
-    public static OutgoingMessages Handle(FolioSettled folioSettled, [Entity] Folio folio)
-    {
-        // Fill this in and delete the throw -- the shape is:
-        //     return new OutgoingMessages { new RecordFolioSent(...) };
-        throw new NotImplementedException("TODO: Folio Mailer");
+        var booked = HotelPolicy.NightsBetween(Booking!.CheckIn, Booking.CheckOut);
+        var stayed = HotelPolicy.NightsBetween(Booking.CheckIn, HotelPolicy.DateOf(CheckedOutAt!.Value));
+        return Math.Clamp(stayed, 1, booked);
     }
 }
 
-// Scaffolded by `wolverine scaffold` from the declared Event Model slice 'SettleFolio'.
-// It is yours now: the scaffold never writes to this class again.
+#region sample_hotel_settle_folio_handler
+
 public static class SettleFolioHandler
 {
     public static EventTagQuery Load(SettleFolio command)
-    {
-        // The tags this decision reads -- a DCB tag is a strong-typed identifier:
-        //     return EventTagQuery.For(command.SomeId).Or(command.OtherId);
-        throw new NotImplementedException("TODO: the tags SettleFolio reads");
-    }
+        => EventTagQuery.For(new BookingId(command.BookingId))
+            .AndEventsOfType<RoomBooked, CheckedOut, FolioSettled, FolioSettlementFailed>();
 
-    public static EventsToAppend Handle(SettleFolio command, [DcbModel] SettlementDecision settlementDecision)
+    /// <summary>
+    /// Captures the hold for the smaller of the hold and the charges, then charges any remainder. Two request/reply
+    /// calls whose answers decide which event is appended, so this handler appends through the boundary itself.
+    /// A decline is recorded, not retried: retrying could repeat a charge against a card that keeps declining.
+    /// </summary>
+    public static async Task Handle(SettleFolio command, [DcbModel] IEventBoundary<SettlementDecision> boundary,
+        IPaymentGateway gateway, TimeProvider time, CancellationToken cancellation)
     {
-        // One guard per refusal the Event Model declares with Refuses("..."). Replace each `false`
-        // with the rule; the message is the one the specifications bind to.
-        var thisBookingHasNotBeenCheckedOut = false;   // TODO: when is "This booking has not been checked out" true?
-        if (thisBookingHasNotBeenCheckedOut) throw new InvalidOperationException("This booking has not been checked out");
+        var decision = boundary.Aggregate;
+        if (decision is not { Booking: not null, CheckedOutAt: not null }) throw Refusals.NotCheckedOut.ToException();
 
-        // Fill this in and delete the throw -- the shape is:
-        //     return new EventsToAppend { new FolioSettled(...), new FolioSettlementFailed(...) };
-        throw new NotImplementedException("TODO: SettleFolio");
+        // Settled, or failed already: left alone
+        if (decision.Attempted) return;
+
+        var booking = decision.Booking;
+        var nights = decision.NightsStayed();
+        var totalCharges = nights * booking.NightlyRate;
+        var captured = Math.Min(booking.HoldAmount, totalCharges);
+        var remainder = totalCharges - captured;
+
+        var capture = await gateway.CaptureHoldAsync(booking.AuthorizationId, captured, cancellation);
+        if (!capture.Approved)
+        {
+            boundary.AppendOne(new FolioSettlementFailed(command.BookingId, 0m, capture.DeclineReason ?? "Declined", time.GetUtcNow()));
+            return;
+        }
+
+        if (remainder > 0)
+        {
+            var charge = await gateway.ChargeCardAsync(booking.CardToken, remainder, cancellation);
+            if (!charge.Approved)
+            {
+                boundary.AppendOne(new FolioSettlementFailed(command.BookingId, captured, charge.DeclineReason ?? "Declined", time.GetUtcNow()));
+                return;
+            }
+        }
+
+        boundary.AppendOne(new FolioSettled(command.BookingId, nights, totalCharges, captured, remainder,
+            booking.HoldAmount - captured, time.GetUtcNow()));
     }
 }
+
+#endregion

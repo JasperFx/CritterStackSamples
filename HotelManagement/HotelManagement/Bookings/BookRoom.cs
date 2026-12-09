@@ -1,7 +1,11 @@
+using HotelManagement.Guests;
+using HotelManagement.Infrastructure;
+using HotelManagement.Rooms;
+using HotelManagement.Stays;
+using JasperFx.Events;
 using JasperFx.Events.Tags;
+using Marten;
 using Microsoft.AspNetCore.Mvc;
-using System;
-using Wolverine;
 using Wolverine.Http;
 using Wolverine.Persistence.EventSourcing;
 
@@ -27,59 +31,111 @@ public record RoomBooked(
     string AuthorizationId,
     DateTimeOffset BookedAt);
 
-/// <summary>The state Book Room decides on, folded from its consistency boundary.</summary>
+/// <summary>What the Booking Screen gets back: the booking's id, which the guest checks in with.</summary>
+public record BookingConfirmation(Guid BookingId, decimal TotalCost, decimal HoldAmount);
+
+#region sample_hotel_booking_decision
+
+/// <summary>
+/// The state Book Room decides on, from two branches of one boundary: the room's history (added, booked, checked out)
+/// and the guest's registration.
+/// </summary>
 [JasperFx.Events.Aggregation.BoundaryAggregate]
 public partial class BookingDecision
 {
-    // TODO: fold the boundary's events
-    public void Evolve(JasperFx.Events.IEvent e)
+    private readonly Dictionary<Guid, (DateOnly CheckIn, DateOnly CheckOut)> _bookings = new();
+
+    public bool RoomExists { get; private set; }
+    public decimal NightlyRate { get; private set; }
+    public bool GuestRegistered { get; private set; }
+
+    public void Apply(RoomAdded e)
     {
+        RoomExists = true;
+        NightlyRate = e.NightlyRate;
     }
 
-    public void Apply(RoomBooked e)
-    {
-        // TODO: fold RoomBooked into the aggregate
-    }
+    public void Apply(Registered e) => GuestRegistered = true;
+
+    public void Apply(RoomBooked e) => _bookings[e.BookingId] = (e.CheckIn, e.CheckOut);
+
+    // A booking that has been checked out no longer holds its room
+    public void Apply(CheckedOut e) => _bookings.Remove(e.BookingId);
+
+    /// <summary>Half-open ranges: a stay may arrive on the day another leaves.</summary>
+    public bool IsTaken(DateOnly checkIn, DateOnly checkOut)
+        => _bookings.Values.Any(b => b.CheckIn < checkOut && checkIn < b.CheckOut);
 }
 
-// Scaffolded by `wolverine scaffold` from the declared Event Model slice 'BookRoom'.
-// It is yours now: the scaffold never writes to this class again.
+#endregion
+
+#region sample_hotel_book_room_endpoint
+
 public static class BookRoomEndpoint
 {
-    public static ProblemDetails Validate(BookRoom command)
+    public static EventTagQuery Load(BookRoom command) => Boundary(command.RoomNumber, command.Email);
+
+    public static EventTagQuery Boundary(int roomNumber, string email)
+        => EventTagQuery.For(new RoomNumber(roomNumber)).AndEventsOfType<RoomAdded, RoomBooked, CheckedOut>()
+            .Or(new GuestEmail(email)).AndEventsOfType<Registered>();
+
+    // Six of the seven refusals, in the model's order. The seventh, a declined card, needs the gateway, so it is the
+    // endpoint's: the gateway is asked only about a booking that is otherwise valid
+    public static ProblemDetails Validate(BookRoom command, IEventBoundary<BookingDecision> boundary, TimeProvider time)
     {
-        // One guard per refusal the Event Model declares with Refuses("..."). Replace each `false`
-        // with the rule; the message is the one the specifications bind to.
-        var noRoomWithThatNumberExists = false;   // TODO: when is "No room with that number exists" true?
-        if (noRoomWithThatNumberExists) return new ProblemDetails { Detail = "No room with that number exists", Status = 400 };
-        var noGuestIsRegisteredWithThatEmail = false;   // TODO: when is "No guest is registered with that email" true?
-        if (noGuestIsRegisteredWithThatEmail) return new ProblemDetails { Detail = "No guest is registered with that email", Status = 400 };
-        var checkOutMustBeAfterCheckIn = false;   // TODO: when is "Check-out must be after check-in" true?
-        if (checkOutMustBeAfterCheckIn) return new ProblemDetails { Detail = "Check-out must be after check-in", Status = 400 };
-        var pastNightsCanTBeBooked = false;   // TODO: when is "Past nights can't be booked" true?
-        if (pastNightsCanTBeBooked) return new ProblemDetails { Detail = "Past nights can't be booked", Status = 400 };
-        var bookingsCanBeMadeUpTo180DaysAhead = false;   // TODO: when is "Bookings can be made up to 180 days ahead" true?
-        if (bookingsCanBeMadeUpTo180DaysAhead) return new ProblemDetails { Detail = "Bookings can be made up to 180 days ahead", Status = 400 };
-        var roomIsNotAvailableForTheRequestedDates = false;   // TODO: when is "Room is not available for the requested dates" true?
-        if (roomIsNotAvailableForTheRequestedDates) return new ProblemDetails { Detail = "Room is not available for the requested dates", Status = 400 };
-        var theCardWasDeclined = false;   // TODO: when is "The card was declined" true?
-        if (theCardWasDeclined) return new ProblemDetails { Detail = "The card was declined", Status = 400 };
+        var decision = boundary.Aggregate;
+        var today = time.Today();
+
+        if (decision is not { RoomExists: true }) return Refusals.RoomNotFound.ToProblem();
+        if (!decision.GuestRegistered) return Refusals.GuestNotRegistered.ToProblem();
+        if (command.CheckOut <= command.CheckIn) return Refusals.InvalidStayDates.ToProblem();
+        if (command.CheckIn < today) return Refusals.StayInPast.ToProblem();
+        if (command.CheckOut > today.AddDays(HotelPolicy.BookingHorizonDays)) return Refusals.BookingWindowExceeded.ToProblem();
+        if (decision.IsTaken(command.CheckIn, command.CheckOut)) return Refusals.RoomUnavailable.ToProblem();
+
         return WolverineContinue.NoProblems;
     }
 
-    [WolverinePost("/api/book-room")]
-    [EmptyResponse]
-    public static EventTagQuery Load(BookRoom command)
+    /// <summary>
+    /// Prices the stay, holds 75% of it on the card, and books it. The answer depends on the gateway's reply, so this
+    /// endpoint returns an IResult, and it saves the boundary itself: if the room was taken between the hold and the
+    /// save, the booking fails as room-unavailable and the hold must be voided, which only this method knows to do.
+    /// </summary>
+    [WolverinePost("/api/bookings")]
+    public static async Task<IResult> Post(
+        BookRoom command,
+        [DcbModel] IEventBoundary<BookingDecision> boundary,
+        IPaymentGateway gateway,
+        IDocumentSession session,
+        TimeProvider time,
+        CancellationToken cancellation)
     {
-        // The tags this decision reads -- a DCB tag is a strong-typed identifier:
-        //     return EventTagQuery.For(command.SomeId).Or(command.OtherId);
-        throw new NotImplementedException("TODO: the tags BookRoom reads");
-    }
+        var nightlyRate = boundary.Aggregate!.NightlyRate;
+        var totalCost = nightlyRate * HotelPolicy.NightsBetween(command.CheckIn, command.CheckOut);
+        var holdAmount = Math.Round(totalCost * HotelPolicy.HoldShare, 2, MidpointRounding.AwayFromZero);
 
-    public static RoomBooked Post(BookRoom command, [DcbModel] BookingDecision bookingDecision)
-    {
-        // Fill this in and delete the throw -- the shape is:
-        //     return new RoomBooked(...);   // appended through the BookingDecision boundary
-        throw new NotImplementedException("TODO: BookRoom");
+        var hold = await gateway.AuthorizeHoldAsync(command.CardToken, holdAmount, cancellation);
+        if (!hold.Approved) return Refusals.CardDeclined.ToResult();
+
+        var booked = new RoomBooked(Guid.CreateVersion7(), command.RoomNumber, command.Email, command.CheckIn, command.CheckOut,
+            command.CardToken, nightlyRate, totalCost, holdAmount, hold.AuthorizationId!, time.GetUtcNow());
+        boundary.AppendOne(booked);
+
+        try
+        {
+            await session.SaveChangesAsync(cancellation);
+        }
+        catch (DcbConcurrencyException)
+        {
+            // Somebody else's booking (or checkout) of this room landed inside the boundary after it was read. Nothing
+            // was written; release the money held for a stay the guest doesn't have
+            session.EjectAllPendingChanges();
+            await gateway.VoidHoldAsync(hold.AuthorizationId!, cancellation);
+            return Refusals.RoomUnavailable.ToResult();
+        }
+
+        return Results.Created($"/api/bookings/{booked.BookingId}", new BookingConfirmation(booked.BookingId, totalCost, holdAmount));
     }
 }
+
+#endregion

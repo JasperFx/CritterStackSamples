@@ -1,7 +1,7 @@
+using HotelManagement.Infrastructure;
+using HotelManagement.Stays;
 using JasperFx.Events.Tags;
 using Microsoft.AspNetCore.Mvc;
-using System;
-using Wolverine;
 using Wolverine.Http;
 using Wolverine.Persistence.EventSourcing;
 
@@ -13,49 +13,33 @@ public record ReadyRoom(int RoomNumber, string CleanedBy);
 /// <summary>A room was cleaned after a checkout. Tagged with the room.</summary>
 public record RoomReadied(int RoomNumber, string CleanedBy, DateTimeOffset ReadiedAt);
 
-/// <summary>The state Ready Room decides on, folded from its consistency boundary.</summary>
+/// <summary>The state Ready Room decides on: does the room exist, and has it been checked out since it was last readied?</summary>
 [JasperFx.Events.Aggregation.BoundaryAggregate]
 public partial class ReadyRoomDecision
 {
-    // TODO: fold the boundary's events
-    public void Evolve(JasperFx.Events.IEvent e)
-    {
-    }
+    public bool Exists { get; private set; }
+    public bool NeedsCleaning { get; private set; }
 
-    public void Apply(RoomReadied e)
-    {
-        // TODO: fold RoomReadied into the aggregate
-    }
+    public void Apply(RoomAdded e) => Exists = true;
+    public void Apply(CheckedOut e) => NeedsCleaning = true;
+    public void Apply(RoomReadied e) => NeedsCleaning = false;
 }
 
-// Scaffolded by `wolverine scaffold` from the declared Event Model slice 'ReadyRoom'.
-// It is yours now: the scaffold never writes to this class again.
 public static class ReadyRoomEndpoint
 {
-    public static ProblemDetails Validate(ReadyRoom command)
-    {
-        // One guard per refusal the Event Model declares with Refuses("..."). Replace each `false`
-        // with the rule; the message is the one the specifications bind to.
-        var noRoomWithThatNumberExists = false;   // TODO: when is "No room with that number exists" true?
-        if (noRoomWithThatNumberExists) return new ProblemDetails { Detail = "No room with that number exists", Status = 400 };
-        var thisRoomHasNothingToClean = false;   // TODO: when is "This room has nothing to clean" true?
-        if (thisRoomHasNothingToClean) return new ProblemDetails { Detail = "This room has nothing to clean", Status = 400 };
-        return WolverineContinue.NoProblems;
-    }
-
-    [WolverinePost("/api/ready-room")]
-    [EmptyResponse]
     public static EventTagQuery Load(ReadyRoom command)
-    {
-        // The tags this decision reads -- a DCB tag is a strong-typed identifier:
-        //     return EventTagQuery.For(command.SomeId).Or(command.OtherId);
-        throw new NotImplementedException("TODO: the tags ReadyRoom reads");
-    }
+        => EventTagQuery.For(new RoomNumber(command.RoomNumber)).AndEventsOfType<RoomAdded, CheckedOut, RoomReadied>();
 
-    public static RoomReadied Post(ReadyRoom command, [DcbModel] ReadyRoomDecision readyRoomDecision)
+    // The guard names the state the command requires: a room that exists and has something to clean
+    public static ProblemDetails Validate(ReadyRoomDecision? decision) => decision switch
     {
-        // Fill this in and delete the throw -- the shape is:
-        //     return new RoomReadied(...);   // appended through the ReadyRoomDecision boundary
-        throw new NotImplementedException("TODO: ReadyRoom");
-    }
+        null or { Exists: false } => Refusals.RoomNotFound.ToProblem(),
+        { NeedsCleaning: false } => Refusals.RoomAlreadyClean.ToProblem(),
+        _ => WolverineContinue.NoProblems
+    };
+
+    [WolverinePost("/api/rooms/ready")]
+    [EmptyResponse]
+    public static RoomReadied Post(ReadyRoom command, [DcbModel] ReadyRoomDecision decision, TimeProvider time)
+        => new(command.RoomNumber, command.CleanedBy, time.GetUtcNow());
 }

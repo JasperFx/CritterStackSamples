@@ -1,6 +1,11 @@
-using JasperFx;
 using HotelManagement.Bookings;
+using HotelManagement.Infrastructure;
 using HotelManagement.Stays;
+using JasperFx;
+using JasperFx.Events;
+using Marten.Events.Projections;
+using Wolverine.Http;
+using Wolverine.Persistence;
 
 namespace HotelManagement.Folios;
 
@@ -27,34 +32,78 @@ public class Folio
     public decimal CapturedAmount { get; set; }
     public decimal ChargedAmount { get; set; }
     public string Status { get; set; } = Booked;
+}
 
-    public void Apply(RoomBooked e)
-    {
-        // TODO: fold RoomBooked into the view
-    }
+#region sample_hotel_folio_projection
 
-    public void Apply(CheckedIn e)
-    {
-        // TODO: fold CheckedIn into the view
-    }
+/// <summary>
+/// One folio per booking, grouped by the BookingId tag: every event the folio folds carries it, through the tag rules
+/// in Program.cs. A folio opens with Room Booked; an event for a booking with no folio is ignored.
+/// </summary>
+public class FolioProjection : MultiStreamProjection<Folio, Guid>
+{
+    public FolioProjection() => IdentityFromTag<BookingId>();
 
-    public void Apply(CheckedOut e)
+    public override Folio? Evolve(Folio? folio, Guid id, IEvent e)
     {
-        // TODO: fold CheckedOut into the view
-    }
+        if (e.Data is RoomBooked booked)
+        {
+            return new Folio
+            {
+                BookingId = booked.BookingId,
+                Email = booked.Email,
+                RoomNumber = booked.RoomNumber,
+                CheckIn = booked.CheckIn,
+                CheckOut = booked.CheckOut,
+                NightlyRate = booked.NightlyRate,
+                NightsCharged = HotelPolicy.NightsBetween(booked.CheckIn, booked.CheckOut),
+                TotalCharges = booked.TotalCost,
+                HoldAmount = booked.HoldAmount,
+                Status = Folio.Booked
+            };
+        }
 
-    public void Apply(FolioSettled e)
-    {
-        // TODO: fold FolioSettled into the view
-    }
+        if (folio is null) return null;
 
-    public void Apply(FolioSettlementFailed e)
-    {
-        // TODO: fold FolioSettlementFailed into the view
-    }
+        switch (e.Data)
+        {
+            case CheckedIn checkedIn:
+                folio.GuestName = checkedIn.GuestName;
+                folio.Status = Folio.CheckedIn;
+                break;
 
-    public void Apply(FolioSent e)
-    {
-        // TODO: fold FolioSent into the view
+            // Due for settlement
+            case CheckedOut:
+                folio.Status = Folio.CheckedOut;
+                break;
+
+            // The settled charges replace the booked ones: an early checkout charges fewer nights
+            case FolioSettled settled:
+                folio.NightsCharged = settled.NightsCharged;
+                folio.TotalCharges = settled.TotalCharges;
+                folio.CapturedAmount = settled.CapturedAmount;
+                folio.ChargedAmount = settled.ChargedAmount;
+                folio.Status = Folio.Settled;
+                break;
+
+            case FolioSettlementFailed failed:
+                folio.CapturedAmount = failed.CapturedAmount;
+                folio.Status = Folio.SettlementFailed;
+                break;
+
+            case FolioSent:
+                folio.Status = Folio.Sent;
+                break;
+        }
+
+        return folio;
     }
+}
+
+#endregion
+
+public static class FolioEndpoint
+{
+    [WolverineGet("/api/folios/{bookingId}")]
+    public static Folio Get([Entity("bookingId")] Folio folio) => folio;
 }

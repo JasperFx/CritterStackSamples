@@ -1,6 +1,7 @@
-using System;
-using Wolverine;
-using Wolverine.Persistence;
+using HotelManagement.Bookings;
+using HotelManagement.Guests;
+using HotelManagement.Infrastructure;
+using HotelManagement.Rooms;
 using JasperFx.Events.Tags;
 using Microsoft.AspNetCore.Mvc;
 using Wolverine.Http;
@@ -14,74 +15,53 @@ public record CheckIn(Guid BookingId, string Email, int RoomNumber);
 /// <summary>A guest checked in. Tagged with the booking and the guest's email.</summary>
 public record CheckedIn(Guid BookingId, string Email, string GuestName, int RoomNumber, DateOnly CheckOut, DateTimeOffset CheckedInAt);
 
-/// <summary>The state Check-in decides on, folded from its consistency boundary.</summary>
+/// <summary>
+/// The state Check-in decides on, from three branches of one boundary: the booking, the guest, and the room.
+/// </summary>
 [JasperFx.Events.Aggregation.BoundaryAggregate]
 public partial class CheckInDecision
 {
-    // TODO: fold the boundary's events
-    public void Evolve(JasperFx.Events.IEvent e)
-    {
-    }
+    public RoomBooked? Booking { get; private set; }
+    public bool CheckedIn { get; private set; }
+    public string GuestName { get; private set; } = "";
 
-    public void Apply(CheckedIn e)
-    {
-        // TODO: fold CheckedIn into the aggregate
-    }
+    /// <summary>Checked out since it was last readied. A room never checked out needs no cleaning.</summary>
+    public bool RoomNeedsCleaning { get; private set; }
+
+    public void Apply(RoomBooked e) => Booking = e;
+    public void Apply(CheckedIn e) => CheckedIn = true;
+    public void Apply(Registered e) => GuestName = e.Name;
+    public void Apply(CheckedOut e) => RoomNeedsCleaning = true;
+    public void Apply(RoomReadied e) => RoomNeedsCleaning = false;
 }
 
-// Scaffolded by `wolverine scaffold` from the declared Event Model slice 'Check-out Automation'.
-// It is yours now: the scaffold never writes to this class again.
-public static class CheckOutAutomationHandler
-{
-    public static OutgoingMessages Handle(CheckedIn checkedIn, [Entity] GuestRoster guestRoster)
-    {
-        // Fill this in and delete the throw -- the shape is:
-        //     return new OutgoingMessages { new CheckOutDepartedGuest(...) };
-        throw new NotImplementedException("TODO: Check-out Automation");
-    }
-
-    public static OutgoingMessages Handle(GuestLeftHotel guestLeftHotel, [Entity] GuestRoster guestRoster)
-    {
-        // Fill this in and delete the throw -- the shape is:
-        //     return new OutgoingMessages { new CheckOutDepartedGuest(...) };
-        throw new NotImplementedException("TODO: Check-out Automation");
-    }
-}
-
-// Scaffolded by `wolverine scaffold` from the declared Event Model slice 'CheckIn'.
-// It is yours now: the scaffold never writes to this class again.
 public static class CheckInEndpoint
 {
-    public static ProblemDetails Validate(CheckIn command)
+    public static EventTagQuery Load(CheckIn command) => Boundary(command.BookingId, command.Email, command.RoomNumber);
+
+    public static EventTagQuery Boundary(Guid bookingId, string email, int roomNumber)
+        => EventTagQuery.For(new BookingId(bookingId)).AndEventsOfType<RoomBooked, CheckedIn>()
+            .Or(new GuestEmail(email)).AndEventsOfType<Registered>()
+            .Or(new RoomNumber(roomNumber)).AndEventsOfType<CheckedOut, RoomReadied>();
+
+    public static ProblemDetails Validate(CheckIn command, CheckInDecision? decision, TimeProvider time)
     {
-        // One guard per refusal the Event Model declares with Refuses("..."). Replace each `false`
-        // with the rule; the message is the one the specifications bind to.
-        var noBookingMatchesThatIdAndEmail = false;   // TODO: when is "No booking matches that id and email" true?
-        if (noBookingMatchesThatIdAndEmail) return new ProblemDetails { Detail = "No booking matches that id and email", Status = 400 };
-        var thisBookingHasAlreadyBeenCheckedIn = false;   // TODO: when is "This booking has already been checked in" true?
-        if (thisBookingHasAlreadyBeenCheckedIn) return new ProblemDetails { Detail = "This booking has already been checked in", Status = 400 };
-        var checkInOpensOnTheFirstDayOfTheStay = false;   // TODO: when is "Check-in opens on the first day of the stay" true?
-        if (checkInOpensOnTheFirstDayOfTheStay) return new ProblemDetails { Detail = "Check-in opens on the first day of the stay", Status = 400 };
-        var thisStayHasAlreadyEnded = false;   // TODO: when is "This stay has already ended" true?
-        if (thisStayHasAlreadyEnded) return new ProblemDetails { Detail = "This stay has already ended", Status = 400 };
-        var thisRoomIsStillBeingCleaned = false;   // TODO: when is "This room is still being cleaned" true?
-        if (thisRoomIsStillBeingCleaned) return new ProblemDetails { Detail = "This room is still being cleaned", Status = 400 };
+        // The same answer for a booking that doesn't exist, an email or a room that isn't the booking's: nobody
+        // learns that a booking exists without knowing its email
+        if (decision?.Booking is not { } booking || booking.Email != command.Email || booking.RoomNumber != command.RoomNumber)
+            return Refusals.BookingNotFound.ToProblem();
+
+        var today = time.Today();
+        if (decision.CheckedIn) return Refusals.AlreadyCheckedIn.ToProblem();
+        if (today < booking.CheckIn) return Refusals.TooEarlyToCheckIn.ToProblem();
+        if (today >= booking.CheckOut) return Refusals.StayEnded.ToProblem();
+        if (decision.RoomNeedsCleaning) return Refusals.RoomNotReady.ToProblem();
+
         return WolverineContinue.NoProblems;
     }
 
-    [WolverinePost("/api/check-in")]
+    [WolverinePost("/api/check-ins")]
     [EmptyResponse]
-    public static EventTagQuery Load(CheckIn command)
-    {
-        // The tags this decision reads -- a DCB tag is a strong-typed identifier:
-        //     return EventTagQuery.For(command.SomeId).Or(command.OtherId);
-        throw new NotImplementedException("TODO: the tags CheckIn reads");
-    }
-
-    public static CheckedIn Post(CheckIn command, [DcbModel] CheckInDecision checkInDecision)
-    {
-        // Fill this in and delete the throw -- the shape is:
-        //     return new CheckedIn(...);   // appended through the CheckInDecision boundary
-        throw new NotImplementedException("TODO: CheckIn");
-    }
+    public static CheckedIn Post(CheckIn command, [DcbModel] CheckInDecision decision, TimeProvider time)
+        => new(command.BookingId, command.Email, decision.GuestName, decision.Booking!.RoomNumber, decision.Booking.CheckOut, time.GetUtcNow());
 }

@@ -1,5 +1,6 @@
-using JasperFx;
 using HotelManagement.Rooms;
+using JasperFx;
+using Marten.Events.Projections;
 
 namespace HotelManagement.Availability;
 
@@ -11,14 +12,26 @@ public class AvailabilityHorizon
     public int Capacity { get; set; }
     public decimal NightlyRate { get; set; }
     public DateOnly? SeededThrough { get; set; }
+}
 
-    public void Apply(RoomAdded e)
+public class AvailabilityHorizonProjection : MultiStreamProjection<AvailabilityHorizon, int>
+{
+    public AvailabilityHorizonProjection()
     {
-        // TODO: fold RoomAdded into the view
+        Identity<RoomAdded>(e => e.RoomNumber);
+        Identity<AvailabilityRolled>(e => e.RoomNumber);
     }
 
-    public void Apply(AvailabilityRolled e)
+    public static AvailabilityHorizon Create(RoomAdded e) => new()
     {
-        // TODO: fold AvailabilityRolled into the view
+        RoomNumber = e.RoomNumber,
+        RoomType = e.RoomType,
+        Capacity = e.Capacity,
+        NightlyRate = e.NightlyRate
+    };
+
+    public void Apply(AvailabilityRolled e, AvailabilityHorizon horizon)
+    {
+        if (horizon.SeededThrough is null || e.ThroughNight > horizon.SeededThrough) horizon.SeededThrough = e.ThroughNight;
     }
 }

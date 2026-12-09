@@ -1,6 +1,6 @@
+using HotelManagement.Infrastructure;
+using HotelManagement.Rooms;
 using JasperFx.Events.Tags;
-using System;
-using Wolverine;
 using Wolverine.Persistence.EventSourcing;
 
 namespace HotelManagement.Availability;
@@ -14,43 +14,34 @@ public record AvailabilityRolled(int RoomNumber, string RoomType, int Capacity, 
 /// <summary>The Availability Maintainer's pass over the Booking Window and the Availability Horizon.</summary>
 public record MaintainAvailability;
 
-/// <summary>The state Roll Availability decides on, folded from its consistency boundary.</summary>
+/// <summary>The state Roll Availability decides on: does the room exist, and how far is it seeded?</summary>
 [JasperFx.Events.Aggregation.BoundaryAggregate]
 public partial class RollAvailabilityDecision
 {
-    // TODO: fold the boundary's events
-    public void Evolve(JasperFx.Events.IEvent e)
-    {
-    }
+    public bool Exists { get; private set; }
+    public DateOnly? SeededThrough { get; private set; }
+
+    public void Apply(RoomAdded e) => Exists = true;
 
     public void Apply(AvailabilityRolled e)
     {
-        // TODO: fold AvailabilityRolled into the aggregate
+        if (SeededThrough is null || e.ThroughNight > SeededThrough) SeededThrough = e.ThroughNight;
     }
 }
 
-// Scaffolded by `wolverine scaffold` from the declared Event Model slice 'RollAvailability'.
-// It is yours now: the scaffold never writes to this class again.
 public static class RollAvailabilityHandler
 {
     public static EventTagQuery Load(RollAvailability command)
-    {
-        // The tags this decision reads -- a DCB tag is a strong-typed identifier:
-        //     return EventTagQuery.For(command.SomeId).Or(command.OtherId);
-        throw new NotImplementedException("TODO: the tags RollAvailability reads");
-    }
+        => EventTagQuery.For(new RoomNumber(command.RoomNumber)).AndEventsOfType<RoomAdded, AvailabilityRolled>();
 
-    public static AvailabilityRolled Handle(
-        RollAvailability command,
-        [DcbModel] RollAvailabilityDecision rollAvailabilityDecision)
+    public static IEnumerable<object> Handle(RollAvailability command, [DcbModel] RollAvailabilityDecision? decision, TimeProvider time)
     {
-        // One guard per refusal the Event Model declares with Refuses("..."). Replace each `false`
-        // with the rule; the message is the one the specifications bind to.
-        var noRoomWithThatNumberExists = false;   // TODO: when is "No room with that number exists" true?
-        if (noRoomWithThatNumberExists) throw new InvalidOperationException("No room with that number exists");
+        if (decision is not { Exists: true }) throw Refusals.RoomNotFound.ToException();
 
-        // Fill this in and delete the throw -- the shape is:
-        //     return new AvailabilityRolled(...);   // appended through the RollAvailabilityDecision boundary
-        throw new NotImplementedException("TODO: RollAvailability");
+        // Already seeded that far: a repeated command is harmless
+        if (decision.SeededThrough >= command.ThroughNight) yield break;
+
+        yield return new AvailabilityRolled(command.RoomNumber, command.RoomType, command.Capacity, command.NightlyRate,
+            command.FromNight, command.ThroughNight, time.GetUtcNow());
     }
 }
