@@ -95,6 +95,12 @@ The tests need PostgreSQL. [SagaWorkflows.Tests](SagaWorkflows.Tests/) has the 3
 message (or an HTTP request through Alba) and wait for everything it set off with a tracked session, time is moved
 forward with `PlayScheduledMessagesAsync()`, and a few call the saga's methods directly, because they are pure functions.
 
+One test was added after the evaluation. `time_passes_and_only_the_polls_that_came_due_have_run` in
+[PollingTests.cs](SagaWorkflows.Tests/PollingTests.cs) lets time pass over the polling saga with
+`PlayScheduledMessagesAsync(advanceBy:)`, which plays only the scheduled messages that come due inside the window, in
+the order they come due. That is Wolverine 7's answer to the evaluation's note on testing timers; see
+[Letting time pass](https://wolverinefx.net/guide/testing.html#letting-time-pass).
+
 [SagaWorkflows.Specs](SagaWorkflows.Specs/) has [Bobcat](https://wolverinefx.net/guide/testing-with-bobcat.html)
 specifications for the saga features: xUnit test methods that arrange the bank and the travel providers, act with
 `WhenReceived()`, and assert what was sent, dead-lettered and scheduled, the undo stack, the compensation log and the

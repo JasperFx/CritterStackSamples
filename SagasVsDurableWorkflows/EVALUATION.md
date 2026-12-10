@@ -217,6 +217,10 @@ overall deadline scheduled at the start would fire together with the first poll.
 polls instead of after a deadline). Temporal's test environment skips time forward to the next timer, which is what
 I wanted here.
 
+> **Since this evaluation.** Wolverine 7.0 added `PlayScheduledMessagesAsync(advanceBy:)`, which plays only what comes
+> due inside a window, in due order. The saga here still gives up after N polls, but
+> [PollingTests.cs](SagaWorkflows.Tests/PollingTests.cs) now has a test that walks it through its waits that way.
+
 **Missing.** A test helper that advances time. See the summary.
 
 ### 8. Agent loop, from temporal-ai-agent and Restate's tour of agents
