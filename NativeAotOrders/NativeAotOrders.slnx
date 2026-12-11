@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="NativeAotOrders/NativeAotOrders.csproj" />
+  <Project Path="NativeAotOrders.Tests/NativeAotOrders.Tests.csproj" />
+</Solution>
