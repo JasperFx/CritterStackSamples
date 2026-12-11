@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="ServerlessWithOutbox/ServerlessWithOutbox.csproj" />
+  <Project Path="ServerlessWithOutbox.Tests/ServerlessWithOutbox.Tests.csproj" />
+</Solution>

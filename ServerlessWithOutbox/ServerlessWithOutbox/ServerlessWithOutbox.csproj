@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <ItemGroup>
+    <!-- Brings WolverineFx.Http, WolverineFx.Marten, WolverineFx and Marten along -->
+    <PackageReference Include="WolverineFx.Http.Marten" Version="$(WolverineVersion)" />
+    <PackageReference Include="WolverineFx.Pubsub" Version="$(WolverineVersion)" />
+    <!-- The push receiver: Pub/Sub delivers to an HTTP route instead of being pulled by a listener -->
+    <PackageReference Include="WolverineFx.Pubsub.Http" Version="$(WolverineVersion)" />
+    <!-- Wolverine 7 moved the runtime (Roslyn) compiler out of the core package. A production
+         image would reference this in Debug only and ship pre-generated code instead -->
+    <PackageReference Include="WolverineFx.RuntimeCompilation" Version="$(WolverineVersion)" />
+  </ItemGroup>
+
+</Project>
