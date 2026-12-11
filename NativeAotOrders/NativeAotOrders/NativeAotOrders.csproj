@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <!-- Turns on the trim and AOT analyzers for this project's own code in every configuration -->
+    <IsAotCompatible>true</IsAotCompatible>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+
+  <!-- Native AOT only for the configuration that is published. Set unconditionally, the SDK also writes
+       IsDynamicCodeSupported=false into the runtimeconfig `dotnet run` uses, and Wolverine's
+       TypeLoadMode.Dynamic then refuses to run in development -->
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <PublishAot>true</PublishAot>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Brings WolverineFx.Http, WolverineFx.Marten, WolverineFx and Marten along -->
+    <PackageReference Include="WolverineFx.Http.Marten" Version="$(WolverineVersion)" />
+
+    <!-- Compile time only: lets the JasperFx command line (run, describe, check-env) work in the native binary -->
+    <PackageReference Include="JasperFx.SourceGenerator" Version="$(JasperFxVersion)"
+                      PrivateAssets="all" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+
+  <!-- Roslyn, for development and for `codegen write`. Never in the published binary -->
+  <ItemGroup Condition="'$(Configuration)' == 'Debug'">
+    <PackageReference Include="WolverineFx.RuntimeCompilation" Version="$(WolverineVersion)" />
+  </ItemGroup>
+
+</Project>
