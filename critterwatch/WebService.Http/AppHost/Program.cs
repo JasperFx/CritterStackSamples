@@ -45,7 +45,7 @@ builder.AddProject<Projects.OrderService>("OrderService")
 // CritterWatch's license-gated operator handlers execute ON the monitored service. Aspire child processes
 // don't inherit the AppHost's env, so push JASPERFX__LICENSEKEY onto every project resource. Absent a key
 // (e.g. CI) the fleet still boots and registers; only paid operator actions are gated.
-var licenseKey = builder.Configuration["JASPERFX__LICENSEKEY"];
+var licenseKey = builder.Configuration["JasperFx:LicenseKey"]; // the environment provider turns JASPERFX__LICENSEKEY into JasperFx:LicenseKey
 if (!string.IsNullOrWhiteSpace(licenseKey))
 {
     foreach (var project in builder.Resources.OfType<Aspire.Hosting.ApplicationModel.ProjectResource>().ToList())

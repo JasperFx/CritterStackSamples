@@ -80,7 +80,7 @@ Start PostgreSQL from the repo root (`docker compose up -d`, port 5433). Both ap
 ```bash
 cd LibraryQuickstart
 dotnet run --project Quickstart      # the console walkthrough
-dotnet run --project Api             # the HTTP API on http://localhost:5000
+dotnet run --project Api             # the HTTP API on http://localhost:5410
 dotnet test                          # Testcontainers starts its own postgres:17
 ```
 
