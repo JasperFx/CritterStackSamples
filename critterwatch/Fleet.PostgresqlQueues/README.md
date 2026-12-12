@@ -119,10 +119,8 @@ dotnet test --filter "Category!=DockerRequired"   # skip the container battery
 
 Consumes the **published** CritterWatch NuGets (`CritterWatch`, `Wolverine.CritterWatch`) and the
 DB-transport `WolverineFx.Postgresql` — never a project reference into the CritterWatch repo. Versions are
-centrally pinned in `../Directory.Packages.props` (Central Package Management is on for this island),
-resolved from the local feed via the gitignored `../nuget.config` until CritterWatch 1.0 publishes to
-nuget.org. Note the DB-queue control channel depends on the local `WolverineFx.Postgresql 6.14.1-cw3252`
-pin (#531 / `wolverine#3248`), not nuget.org.
+centrally pinned in `../Directory.Packages.props` (Central Package Management is on for this island) and
+restore from nuget.org.
 
 ## Notes / deviations
 

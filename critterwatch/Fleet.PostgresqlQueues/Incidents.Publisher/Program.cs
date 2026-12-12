@@ -28,7 +28,6 @@ public static class IncidentPublisherProgram
                 opts.ServiceName = "IncidentPublisher";
                 opts.Durability.Mode = DurabilityMode.Solo;
                 opts.ApplicationAssembly = typeof(IncidentPublisherProgram).Assembly;
-                opts.EnableAutomaticFailureAcks = false;
 
                 opts.Services.AddSingleton<Publisher>();
 

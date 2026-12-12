@@ -42,12 +42,16 @@ var consoleBaseUrl = SampleConnections.ConsoleBaseUrl();
 //                   — which /_wolverine/invoke (single envelope only) rejects with 415. The batch route hands
 //                   the envelopes to the console's local queue named in the path, where CritterWatch's handlers
 //                   run. (On rc.1 the http route still sent inline, so /_wolverine/invoke worked.)
-//   controlUri    — where THIS service RECEIVES operator commands → its own inline-invoke route. The host is
-//                   "localhost" because AddCritterWatchMonitoring only needs a stable local listener URI; the
-//                   actual receive happens via MapWolverineHttpTransportEndpoints below. (The console learns
-//                   the externally-reachable address from Aspire service discovery when it sends back.)
+//   controlUri    — where THIS service RECEIVES operator commands → its own BATCH route, into a local queue
+//                   AddCritterWatchMonitoring declares ("critterwatch-control"). CritterWatch 2.0 refuses
+//                   /_wolverine/invoke here at startup: that route cannot read CritterWatch's wire format.
+//                   The service advertises this URI and the 2.0 console POSTs to it, so it must be this
+//                   service's REAL address: the first ASPNETCORE_URLS entry (Aspire and launchSettings both
+//                   set it), as plain http:// (Wolverine 7's HTTP transport resolves http:// too, GH-4200).
+//                   The receive itself happens via MapWolverineHttpTransportEndpoints below.
 var telemetryUri = new Uri($"https://{new Uri(consoleBaseUrl).Authority}/_wolverine/batch/critterwatch");
-var controlUri = new Uri("https://localhost/_wolverine/invoke");
+var selfBaseUrl = (builder.Configuration["ASPNETCORE_URLS"] ?? "http://localhost:5291").Split(';')[0].TrimEnd('/');
+var controlUri = new Uri($"{selfBaseUrl}/_wolverine/batch/critterwatch-control");
 
 builder.Host.UseWolverine(opts =>
 {
@@ -60,7 +64,6 @@ builder.Host.UseWolverine(opts =>
     // leader-owned agent-assignment changes; Solo has no leader so those commands silently no-op). A single
     // Balanced node elects itself leader and runs every projection agent locally.
     opts.Durability.Mode = DurabilityMode.Balanced;
-    opts.EnableAutomaticFailureAcks = false;
 
     // ---- Marten event store + an async projection -------------------------------------------------
     opts.Services.AddMarten(m =>
@@ -68,6 +71,17 @@ builder.Host.UseWolverine(opts =>
             m.Connection(SampleConnections.Postgres());
             m.DatabaseSchemaName = "orders";          // the service's OWN schema, distinct from the console's.
             m.DisableNpgsqlLogging = true;
+
+            // CritterWatch's event query filters, conversation view and Document Explorer read these. Marten 10
+            // keeps event and document metadata opt-in, so turn on what the console needs.
+            m.Events.MetadataConfig.CorrelationIdEnabled = true;
+            m.Events.MetadataConfig.CausationIdEnabled = true;
+            m.Policies.ForAllDocuments(x =>
+            {
+                x.Metadata.CorrelationId.Enabled = true;
+                x.Metadata.CausationId.Enabled = true;
+                x.Metadata.LastModifiedBy.Enabled = true;
+            });
 
             // Self-aggregate the Order from its event stream, and run a customer rollup async so CritterWatch
             // has a projection-agent + rebuild target to show off.

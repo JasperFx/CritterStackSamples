@@ -25,7 +25,6 @@ public static class RepairShopProgram
                 opts.ServiceName = "RepairShop";
                 opts.ApplicationAssembly = typeof(RepairShopProgram).Assembly;
                 opts.Durability.Mode = DurabilityMode.Solo;
-                opts.EnableAutomaticFailureAcks = false;
 
                 var sqlServer = SampleConnections.SqlServer();
 
@@ -40,6 +39,12 @@ public static class RepairShopProgram
                         m.ConnectionString = sqlServer;
                         // RepairShop's OWN event-store schema, distinct from the other services.
                         m.DatabaseSchemaName = "repair_shop";
+
+                        // CritterWatch's event query filters, conversation view and Document Explorer read these. Polecat 6
+                        // keeps event and document metadata opt-in, so turn on what the console needs.
+                        m.Events.EnableCorrelationId = true;
+                        m.Events.EnableCausationId = true;
+                        m.Policies.EnableDocumentMetadataByDefault = true;
 
                         m.Schema.For<RepairWork>();
                     })

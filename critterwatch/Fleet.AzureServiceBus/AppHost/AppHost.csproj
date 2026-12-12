@@ -6,7 +6,7 @@
        Projects.* marker types (one per ProjectReference below) that AddProject<T>() and the Tests'
        CritterWatchAppHostFixture<Projects.AppHost> consume. -->
 
-  <Sdk Name="Aspire.AppHost.Sdk" Version="9.5.0" />
+  <Sdk Name="Aspire.AppHost.Sdk" Version="13.6.5" />
 
   <PropertyGroup>
     <OutputType>Exe</OutputType>

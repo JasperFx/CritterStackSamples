@@ -8,7 +8,7 @@
        No broker resource here: the monitoring link rides Wolverine's HTTP transport, so the only
        infrastructure container is Postgres. -->
 
-  <Sdk Name="Aspire.AppHost.Sdk" Version="9.5.0" />
+  <Sdk Name="Aspire.AppHost.Sdk" Version="13.6.5" />
 
   <PropertyGroup>
     <OutputType>Exe</OutputType>

@@ -30,10 +30,10 @@ builder.AddCritterWatch(
     configureWolverine: opts =>
     {
         // Stand up the Wolverine SQL Server database-backed queue transport — the SAME SQL Server that
-        // backs the console's Polecat store. The queue TABLES (transport) land in "critterwatch_wolverine":
-        // CritterWatch 1.0 (#1025) pins the console's Wolverine transport schema there (its IntegrateWithWolverine
-        // sets TransportSchemaName explicitly, which overrides this call's default at host build), and that is
-        // the ONE shared transport schema every monitored service also passes as transportSchema.
+        // backs the console's Polecat store. The queue TABLES (transport) land in "critterwatch_wolverine",
+        // the ONE shared transport schema every monitored service also passes as transportSchema. The console
+        // no longer forces that schema (it did in CritterWatch 1.0.0/1.0.1), so name it explicitly here: left
+        // out, the console drains a "critterwatch" queue table in another schema and no service registers.
         //
         // role: Ancillary — deliberately, and this differs from CritterWatch's own docs/tests. Wolverine.Polecat's
         // IntegrateWithWolverine (>= 6.30) also stamps the transport's MessageStorageSchemaName with the console's
@@ -43,7 +43,8 @@ builder.AddCritterWatch(
         // message store. The configured store was NullMessageStore" (CritterWatch#1130). Ancillary sidesteps the
         // conflict: the console's Polecat store stays Main and the transport is just a transport — the same posture
         // every monitored service in this fleet takes.
-        opts.UseSqlServerPersistenceAndTransport(consoleConnectionString, role: MessageStoreRole.Ancillary)
+        opts.UseSqlServerPersistenceAndTransport(consoleConnectionString, transportSchema: "critterwatch_wolverine",
+                role: MessageStoreRole.Ancillary)
             .AutoProvision();
 
         // THE control channel. Every monitored service points the FIRST URI of its

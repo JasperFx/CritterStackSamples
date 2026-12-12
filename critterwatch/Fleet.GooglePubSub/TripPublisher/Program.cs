@@ -24,7 +24,6 @@ public static class TripPublisherProgram
                 // A pure driver — Solo durability is fine, it owns no projections/agents.
                 opts.Durability.Mode = DurabilityMode.Solo;
                 opts.ApplicationAssembly = typeof(TripPublisherProgram).Assembly;
-                opts.EnableAutomaticFailureAcks = false;
 
                 opts.Services.AddSingleton<Publisher>();
 

@@ -36,7 +36,6 @@ public static class IncidentServiceProgram
 
         // Async projection needs leader/agent distribution → Balanced (see TripService note).
         opts.Durability.Mode = DurabilityMode.Balanced;
-        opts.EnableAutomaticFailureAcks = false;
 
         opts.UseRabbitMq(SampleConnections.RabbitMq())
             .DisableDeadLetterQueueing()
@@ -56,6 +55,17 @@ public static class IncidentServiceProgram
                 m.Connection(SampleConnections.Postgres());
                 m.DatabaseSchemaName = "incidents";
                 m.DisableNpgsqlLogging = true;
+
+                // CritterWatch's event query filters, conversation view and Document Explorer read these. Marten 10
+                // keeps event and document metadata opt-in, so turn on what the console needs.
+                m.Events.MetadataConfig.CorrelationIdEnabled = true;
+                m.Events.MetadataConfig.CausationIdEnabled = true;
+                m.Policies.ForAllDocuments(x =>
+                {
+                    x.Metadata.CorrelationId.Enabled = true;
+                    x.Metadata.CausationId.Enabled = true;
+                    x.Metadata.LastModifiedBy.Enabled = true;
+                });
 
                 // Snapshot the Incident aggregate inline.
                 m.Projections.Snapshot<Incident>(SnapshotLifecycle.Inline);

@@ -37,7 +37,6 @@ public static class IncidentServiceProgram
 
         // Async projection needs leader/agent distribution → Balanced (see TripService note).
         opts.Durability.Mode = DurabilityMode.Balanced;
-        opts.EnableAutomaticFailureAcks = false;
 
         var sqlServer = SampleConnections.SqlServer();
 
@@ -59,6 +58,12 @@ public static class IncidentServiceProgram
             {
                 m.ConnectionString = sqlServer;
                 m.DatabaseSchemaName = "incidents";
+
+                // CritterWatch's event query filters, conversation view and Document Explorer read these. Polecat 6
+                // keeps event and document metadata opt-in, so turn on what the console needs.
+                m.Events.EnableCorrelationId = true;
+                m.Events.EnableCausationId = true;
+                m.Policies.EnableDocumentMetadataByDefault = true;
 
                 // Snapshot the Incident aggregate inline.
                 m.Projections.Snapshot<Incident>(SnapshotLifecycle.Inline);

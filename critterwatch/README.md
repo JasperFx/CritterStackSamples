@@ -10,36 +10,29 @@ Redis / emulators) — no manual `docker compose` step.
 
 - .NET 10 SDK
 - Docker (running) — Aspire starts the containers for you
-- The [.NET Aspire workload / SDK](https://learn.microsoft.com/dotnet/aspire) (`Aspire.AppHost.Sdk` 9.5.0)
+- .NET Aspire 13.6 (`Aspire.AppHost.Sdk` 13.6.5, restored from nuget.org by each AppHost)
 
-## Pre-release packages (local feed)
+## Packages
 
-CritterWatch 1.0 has not shipped to nuget.org yet, so these samples currently restore
-the CritterWatch `1.0.0-alpha.4` packages (and a handful of `-cw*` Wolverine pins) from
-a **local feed**. The machine-specific `nuget.config` here is **gitignored**.
+The samples run on CritterWatch **2.0.0** and the Critter Stack it was built against (Wolverine 7,
+Marten 10, Polecat 6, Fisher 2, JasperFx 3), all restored from nuget.org — no local feed. The exact
+pins are in `Directory.Packages.props`.
 
-To build locally you need that feed populated. From the CritterWatch repo:
-
-```bash
-# packs CritterWatch, CritterWatch.SqlServer, Wolverine.CritterWatch(.Http),
-# CritterWatch.Abstractions into ~/code/_cw_localfeed at the pinned label
-dotnet pack <project> -c Release -p:Version=1.0.0-alpha.4 --output ~/code/_cw_localfeed
-```
-
-Then create `critterwatch/nuget.config` (gitignored) pointing at that feed — see the
-committed example in repo history / ask a maintainer. Once 1.0 publishes to nuget.org,
-this step disappears and the samples become true clone-and-F5.
+Every runnable project carries a `Properties/launchSettings.json` that sets the `Development`
+environment: Wolverine 7 expects pre-generated code in `Production`, and these samples generate
+their code at runtime. Each monitored service also turns on the event and document metadata
+(correlation and causation ids) that CritterWatch's event query, conversation and Document Explorer
+views read, since Marten 10, Polecat 6 and Fisher 2 leave it off by default.
 
 ## Layout
 
 | Solution | Demonstrates |
 |----------|--------------|
 | `Fleet.RabbitMq` | Standalone CritterWatch console monitoring a fleet (Trips + Incidents) over RabbitMQ ⭐ flagship |
-| `Fleet.AmazonSqs` / `.AzureServiceBus` / `.Kafka` / `.Redis` / `.GooglePubSub` | Same fleet over each transport |
+| `Fleet.AzureServiceBus` / `Fleet.GooglePubSub` | Same fleet over each transport |
 | `Fleet.PostgresqlQueues` / `.SqlServerQueues` | DB-backed queue transport (also the standalone Marten / Polecat storage showcases) |
 | `Embedded.Sqlite` | **CritterWatch embedded in your own app**, on SQLite — no broker, no database server, no containers |
 | `WebService.Http` | Monitoring a Wolverine HTTP service over the HTTP transport |
-| `Metrics.Prometheus` | Services in `SystemDiagnosticsMeter` mode; CritterWatch polls Prometheus |
 
 Shared pins live in `Directory.Packages.props`; shared build settings in
 `Directory.Build.props`. Each solution carries an Aspire-launch + route-smoke test

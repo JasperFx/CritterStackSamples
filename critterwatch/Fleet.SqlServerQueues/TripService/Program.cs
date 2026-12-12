@@ -39,7 +39,6 @@ public static class TripServiceProgram
         // leader-owned agent-assignment changes, and Solo has no leader/agent distribution (the command
         // silently no-ops). A single Balanced node elects itself leader and runs every agent locally.
         opts.Durability.Mode = DurabilityMode.Balanced;
-        opts.EnableAutomaticFailureAcks = false;
 
         var sqlServer = SampleConnections.SqlServer();
 
@@ -81,6 +80,12 @@ public static class TripServiceProgram
                 // This service's OWN event-store schema — distinct from every other service's. Only the
                 // Wolverine TRANSPORT schema (above) is shared across the fleet for the control queue.
                 m.DatabaseSchemaName = "trips";
+
+                // CritterWatch's event query filters, conversation view and Document Explorer read these. Polecat 6
+                // keeps event and document metadata opt-in, so turn on what the console needs.
+                m.Events.EnableCorrelationId = true;
+                m.Events.EnableCausationId = true;
+                m.Policies.EnableDocumentMetadataByDefault = true;
 
                 // Three async projections give CritterWatch's Projections / rebuild UI real targets:
                 //  - TripProjection      : single-stream snapshot

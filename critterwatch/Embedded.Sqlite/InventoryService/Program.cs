@@ -27,7 +27,21 @@ Directory.CreateDirectory(Path.GetDirectoryName(hostDatabase)!);
 // store is routed through. Without it the host fails at startup with a message naming the CONSOLE's
 // store, which points at the wrong half (CritterWatch #1209).
 builder.Services
-    .AddFisher(m => m.Connection($"Data Source={hostDatabase}"))
+    .AddFisher(m =>
+    {
+        m.Connection($"Data Source={hostDatabase}");
+
+        // CritterWatch's event query filters, conversation view and Document Explorer read these. Fisher 2
+        // keeps event and document metadata opt-in, so turn on what the console needs.
+        m.Events.EnableCorrelationId = true;
+        m.Events.EnableCausationId = true;
+        m.Policies.ForAllDocuments(x =>
+        {
+            x.Metadata.CorrelationId.Enable();
+            x.Metadata.CausationId.Enable();
+            x.Metadata.LastModifiedBy.Enable();
+        });
+    })
     .IntegrateWithWolverine();
 
 builder.Host.UseWolverine(opts =>
