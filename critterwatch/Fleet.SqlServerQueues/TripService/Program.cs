@@ -44,8 +44,9 @@ public static class TripServiceProgram
 
         // ---- SQL Server database-backed queue transport (the CritterWatch control channel) ------------
         // There is NO broker in this fleet. The transport is a set of QUEUE TABLES in the SAME SQL Server
-        // that backs the event store. UseSqlServerPersistenceAndTransport stands up both the Wolverine
-        // durability tables and the queue tables.
+        // that backs the event store. PersistMessagesWithSqlServerUsingNamedConnection(...).EnableMessageTransport()
+        // stands up both the Wolverine durability tables and the queue tables, on the "critterstore" connection
+        // string that Aspire injects (ConnectionStrings__critterstore) or appsettings.json supplies standalone.
         //
         // SCHEMA COUPLING — the #1 failure mode (see plan 04's CRITICAL note): a DB-backed queue is a
         // table in a specific schema. AddCritterWatchMonitoring routes telemetry to sqlserver://critterwatch
@@ -59,8 +60,8 @@ public static class TripServiceProgram
         //
         // role: Ancillary — the SQL Server transport otherwise registers a second Main store and Wolverine
         // refuses to start. The app's Polecat event store stays the Main durability store.
-        opts.UseSqlServerPersistenceAndTransport(sqlServer, transportSchema: "critterwatch_wolverine", role: MessageStoreRole.Ancillary)
-            .AutoProvision();
+        opts.PersistMessagesWithSqlServerUsingNamedConnection("critterstore", role: MessageStoreRole.Ancillary)
+            .EnableMessageTransport(transport => transport.TransportSchemaName("critterwatch_wolverine").AutoProvision());
 
         // Durable inbox/outbox so in-flight messages survive a restart — the realistic production posture
         // CritterWatch is built to observe (it surfaces the inbox/outbox + dead-letter state per endpoint).

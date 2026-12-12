@@ -16,11 +16,11 @@ using Wolverine.RabbitMQ;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Under Aspire these come from the AppHost as ConnectionStrings__shipments and
-// ConnectionStrings__rabbitmq. Configuration keys are case-insensitive, so the same
-// two lines read the appsettings.json values when running under plain docker-compose.
+// Under Aspire this comes from the AppHost as ConnectionStrings__shipments. Configuration
+// keys are case-insensitive, so the same line reads the appsettings.json value when
+// running under plain docker-compose. (RabbitMQ needs no such line: Wolverine reads its
+// connection string by name below.)
 var shipmentsConnection = builder.Configuration.GetConnectionString("Shipments")!;
-var rabbitConnection = builder.Configuration.GetConnectionString("RabbitMq")!;
 
 builder.Services.AddSingleton<ICarrierLabelClient, FakeCarrierLabelClient>();
 
@@ -57,12 +57,14 @@ builder.UseWolverine(opts =>
     // themselves; this covers the rest, including the saga chains.
     opts.Policies.AutoApplyTransactions();
 
-    // The connection string is a real AMQP URI. Phase 1 carried across the
-    // NServiceBus-shaped "host=localhost" and interpolated it into "amqp://{...}",
-    // which produces "amqp://host=localhost" and throws UriFormatException at
-    // startup. Two phases of clean compiles never saw it; the first `dotnet run`
-    // did, before a single line of Polecat code was reached.
-    opts.UseRabbitMq(factory => factory.Uri = new Uri(rabbitConnection))
+    // Wolverine reads the "rabbitmq" connection string from configuration itself:
+    // ConnectionStrings__rabbitmq from the Aspire AppHost, or ConnectionStrings:RabbitMq
+    // in appsettings.json (keys are case-insensitive). The value is a real AMQP URI.
+    // Phase 1 carried across the NServiceBus-shaped "host=localhost" and interpolated it
+    // into "amqp://{...}", which produces "amqp://host=localhost" and throws
+    // UriFormatException at startup. Two phases of clean compiles never saw it; the first
+    // `dotnet run` did, before a single line of Polecat code was reached.
+    opts.UseRabbitMqUsingNamedConnection("rabbitmq")
         .AutoProvision();
 
     // =======================================================================

@@ -21,7 +21,7 @@ Every domain was reimplemented from the original's description. No code was copi
 | [Subscriptions](SagaWorkflows/Subscriptions/) | [subscription-workflow-project-template-typescript](https://github.com/temporalio/subscription-workflow-project-template-typescript) (no license file; domain only) | Temporal | Trial, then monthly billing for months; cancel, change the price or the plan while it runs; query it, also after it ends. `[ReplacesEarlierTimeouts]`, `[SagaMissing(Discard)]` |
 | [FanOutFanIn](SagaWorkflows/FanOutFanIn/) | [Fan-out/fan-in (cloud backup)](https://learn.microsoft.com/en-us/azure/durable-task/common/durable-task-fan-in-fan-out), also Restate's [parallelizework](https://github.com/restatedev/examples/tree/main/typescript/patterns-use-cases/src/parallelizework) | Durable Functions, Restate | Copy every file in parallel, add up the bytes. `Fault<T>` for a branch that fails, partitioned queues for the fan-in |
 | [ChildWorkflows](SagaWorkflows/ChildWorkflows/) | [Sub-orchestrations](https://learn.microsoft.com/en-us/azure/durable-task/common/durable-task-sub-orchestrations) | Durable Functions | A rollout saga starts a provisioning saga per device and waits for them all |
-| [Polling](SagaWorkflows/Polling/) | [samples-dotnet/src/Polling](https://github.com/temporalio/samples-dotnet/tree/main/src/Polling) (MIT), Durable Functions' [monitor pattern](https://learn.microsoft.com/en-us/azure/durable-task/common/durable-task-monitor) | Temporal, Durable Functions | Ask a slow system until the job is done, backing off, then give up |
+| [Polling](SagaWorkflows/Polling/) | [samples-dotnet/src/Polling](https://github.com/temporalio/samples-dotnet/tree/main/src/Polling) (MIT), Durable Functions' [monitor pattern](https://learn.microsoft.com/en-us/azure/durable-task/common/durable-task-monitor) | Temporal, Durable Functions | Ask a slow system until the job is done, backing off, until an overall deadline. The saga reads `TimeProvider`, moves its deadline with `RescheduleScheduled`, cancels what it scheduled with `CancelScheduled`, and an endpoint lists it with `QueryScheduledAsync()` |
 | [AgentLoop](SagaWorkflows/AgentLoop/) | [temporal-ai-agent](https://github.com/temporal-community/temporal-ai-agent) (MIT), Restate's [ai-examples](https://github.com/restatedev/ai-examples) tour of agents | Temporal, Restate | An LLM tool loop: parallel tool calls, a person approves the risky tool, a turn limit, a failed tool fed back to the model |
 
 The "activities" (the bank, the airline, the LLM...) are ordinary Wolverine handlers over in-memory fakes, in the
@@ -74,6 +74,21 @@ The in-memory warehouse starts empty, so that order fails with "Insufficient inv
 it first. With stock, an order over 50,000 waits for `POST /orders/{id}/approval` (`{"approved":true,"manager":"Grace"}`)
 or two days; `POST /orders/{id}/comments` and `POST /orders/{id}/cancel` are the other two signals.
 
+```bash
+# Watch an export for an hour, see what the watch is waiting for, give it longer, then stop watching
+curl -i -X POST http://localhost:5251/exports -H "Content-Type: application/json" \
+  -d '{"exportWatchId":"3f2b8c1a-5d4e-4f6a-9b7c-8d9e0f1a2b3c","jobId":"job-1","giveUpAfter":"01:00:00"}'
+curl http://localhost:5251/exports/3f2b8c1a-5d4e-4f6a-9b7c-8d9e0f1a2b3c/scheduled
+curl -i -X POST http://localhost:5251/exports/3f2b8c1a-5d4e-4f6a-9b7c-8d9e0f1a2b3c/deadline \
+  -H "Content-Type: application/json" -d '{"by":"00:30:00"}'
+curl -i -X POST http://localhost:5251/exports/3f2b8c1a-5d4e-4f6a-9b7c-8d9e0f1a2b3c/stop
+```
+
+The `scheduled` endpoint lists the watch's next poll and its deadline, with when each runs and whether it can still be
+changed; after the `deadline` call the deadline is half an hour later, and after `stop` the list is empty. The in-memory
+reporting system answers "ready" on the first poll unless a test says otherwise, so leave out `stop` and the watch
+finishes 30 seconds in, cancelling its own deadline.
+
 `Workflows:Sagas` in [appsettings.json](SagaWorkflows/appsettings.json) picks which money transfer, trip and
 subscription run: `Document` (the default) or `EventSourced`. The `SagaWorkflows (event sourced)` launch profile sets it:
 
@@ -91,15 +106,19 @@ dotnet test --solution SagasVsDurableWorkflows.slnx
 dotnet test --project SagaWorkflows.Tests --filter-class "*TripBookingTests"
 ```
 
-The tests need PostgreSQL. [SagaWorkflows.Tests](SagaWorkflows.Tests/) has the 32 tests of the evaluation: most send a
+The tests need PostgreSQL. [SagaWorkflows.Tests](SagaWorkflows.Tests/) has 34 tests, the evaluation's and the polling saga's: most send a
 message (or an HTTP request through Alba) and wait for everything it set off with a tracked session, time is moved
 forward with `PlayScheduledMessagesAsync()`, and a few call the saga's methods directly, because they are pure functions.
 
-One test was added after the evaluation. `time_passes_and_only_the_polls_that_came_due_have_run` in
-[PollingTests.cs](SagaWorkflows.Tests/PollingTests.cs) lets time pass over the polling saga with
+The polling saga's tests were rewritten after the evaluation. [PollingTests.cs](SagaWorkflows.Tests/PollingTests.cs)
+starts the application with a `FakeTimeProvider` as its `TimeProvider` and lets time pass with
 `PlayScheduledMessagesAsync(advanceBy:)`, which plays only the scheduled messages that come due inside the window, in
-the order they come due. That is Wolverine 7's answer to the evaluation's note on testing timers; see
-[Letting time pass](https://wolverinefx.net/guide/testing.html#letting-time-pass).
+the order they come due, and moves that clock to the instant each one was due. So the saga can have an overall deadline
+scheduled at the start next to its first poll, and the tests check when it finished or gave up by the saga's own
+clock. That is Wolverine 7's answer to the evaluation's note on testing timers; see
+[Letting time pass](https://wolverinefx.net/guide/testing.html#letting-time-pass). The same tests list, move and cancel
+the saga's scheduled messages; see
+[Cancelling and rescheduling scheduled messages](https://wolverinefx.net/guide/messaging/scheduled-cancellation.html).
 
 [SagaWorkflows.Specs](SagaWorkflows.Specs/) has [Bobcat](https://wolverinefx.net/guide/testing-with-bobcat.html)
 specifications for the saga features: xUnit test methods that arrange the bank and the travel providers, act with
@@ -126,7 +145,12 @@ flow diagram draws exactly the failures the runtime compensates.
    [Subscriptions/Subscription.cs](SagaWorkflows/Subscriptions/Subscription.cs): `[ReplacesEarlierTimeouts]`, and a
    billing loop with no "is this the current period?" guard.
 6. The `EventSourced*` sagas beside them: the same workflows with their state and their undo stack on an event stream.
-7. The other four folders are as the evaluation left them; every saga starts with a comment naming the original it was
+7. [Polling/ExportWatch.cs](SagaWorkflows/Polling/ExportWatch.cs): a poll that reschedules itself with a growing wait,
+   an overall deadline scheduled next to the first poll, the time read through `TimeProvider`, a deadline moved with
+   `RescheduleScheduled`, and `CancelScheduled` for what the saga scheduled when it finishes or is stopped.
+   [Polling/ExportEndpoints.cs](SagaWorkflows/Polling/ExportEndpoints.cs) lists them with
+   `IMessageBus.QueryScheduledAsync()`.
+8. The other three folders are as the evaluation left them; every saga starts with a comment naming the original it was
    rebuilt from.
 
 ## Documentation snippets

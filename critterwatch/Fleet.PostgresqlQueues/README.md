@@ -22,7 +22,7 @@ trio — the same shape as the RabbitMQ flagship, transport swapped.
 | `Incidents.Domain` | Shared aggregates / events / commands + the `IncidentsByCategory` multi-stream projection. |
 | `Incidents.Service` | Marten service — snapshots `Incident` inline, runs `IncidentsByCategory` async (a rebuild-UI target), schedules demo reminders. Monitored. |
 | `Incidents.Publisher` | Console driver for incident traffic. Monitored. |
-| `Fleet.Common` | One tiny helper: resolves the Postgres connection from Aspire config (or a localhost fallback). |
+| `Fleet.Common` | One tiny helper: resolves the Postgres connection for the Marten event stores and the console's store from Aspire config (or a localhost fallback). Wolverine's message store and queue transport use the named connection `critterstore` (`PersistMessagesWithPostgresqlUsingNamedConnection`). |
 | `Tests` | `Aspire.Hosting.Testing` smoke battery — boots the AppHost and asserts the console is up and the **whole** fleet (incl. Incidents) registers. |
 
 ## The Postgres DB-queue control channel (the wiring to copy)
@@ -52,11 +52,12 @@ builder.AddCritterWatch(
 // Stand up Wolverine's DB-backed queues IN THE SAME POSTGRES that backs the event store.
 //  * role: Ancillary  -> the Marten IntegrateWithWolverine store stays Main; the transport store doesn't
 //                        register a competing Main (it would throw at startup otherwise).
-//  * transportSchema  -> "wolverine_queues", Wolverine's default, which the console's queue tables follow
-//                        too. Shared by EVERYONE, so it is the one "critterwatch" queue table.
-opts.UsePostgresqlPersistenceAndTransport(connectionString, transportSchema: "wolverine_queues",
-    role: MessageStoreRole.Ancillary)
-    .AutoProvision();
+//  * TransportSchemaName -> "wolverine_queues", Wolverine's default, which the console's queue tables follow
+//                           too. Shared by EVERYONE, so it is the one "critterwatch" queue table.
+//  * "critterstore"     -> the connection string Wolverine reads from configuration: Aspire's
+//                           ConnectionStrings__critterstore, or appsettings.json when the project runs on its own.
+opts.PersistMessagesWithPostgresqlUsingNamedConnection("critterstore", role: MessageStoreRole.Ancillary)
+    .EnableMessageTransport(transport => transport.TransportSchemaName("wolverine_queues").AutoProvision());
 
 opts.ListenToPostgresqlQueue("trip_service_control");   // this service's own control queue (2nd URI)
 
@@ -91,9 +92,12 @@ traffic use **separate** queues per service (e.g. `trip_commands` for domain mes
 
 ## Connection resolution
 
-`Fleet.Common/SampleConnections.cs` reads `ConnectionStrings__critterstore` (injected by Aspire's
-`.WithReference(db)`), falling back to the localhost docker-compose Postgres so any project still runs
-standalone. That single connection string backs **both** the event store and the Wolverine queue tables.
+One connection string, `critterstore`, backs **both** the event stores and the Wolverine queue tables, injected
+by Aspire's `.WithReference(db)` as `ConnectionStrings__critterstore`. Wolverine's message store and queue
+transport read it by name (`PersistMessagesWithPostgresqlUsingNamedConnection("critterstore", ...)`), from
+Aspire or, standalone, each service's `appsettings.json`. `Fleet.Common/SampleConnections.cs` reads the same
+variable for the Marten event stores and the console's store, which take a connection string rather than a
+name. Both fall back to the localhost docker-compose Postgres so any project still runs standalone.
 
 ## Running
 
@@ -101,8 +105,9 @@ standalone. That single connection string backs **both** the event store and the
   Postgres image, starts the console, and launches the fleet. Open the `critterwatch` resource's endpoint
   to see the dashboard; the fleet appears under Services after each service's first heartbeat. The DLQ and
   Scheduled panels populate because the durable store IS the database.
-- **Standalone:** `docker compose up -d` a Postgres (`5432`), then `dotnet run` any project. The localhost
-  fallback in `SampleConnections` takes over.
+- **Standalone:** `docker compose up -d` a Postgres (`5432`), then `dotnet run` any project. Each service's
+  `appsettings.json` has the localhost `critterstore` connection string, and the same localhost fallback in
+  `SampleConnections` takes over for the event stores.
 
 ## Tests
 

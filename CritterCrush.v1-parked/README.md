@@ -20,7 +20,8 @@ as five Event Modeling slices:
 ## The idioms on display
 
 - **Aggregate handler workflow everywhere**: `[WriteModel]`/`[ReadAggregate]` parameters, pure
-  handlers returning `EventsToAppend` / `IStartStream` / cascaded messages — no injected session,
+  handlers returning `EventsToAppend` / `IStartStream` / a single nullable event (`DetectMutualMatch`:
+  `null` appends nothing) / cascaded messages — no injected session,
   no `SaveChangesAsync`, `AutoApplyTransactions` owns the commit.
 - **The endpoint IS the handler**: command slices are collapsed — one transaction appends the
   events (`IStartStream` / `EventsToAppend` returns), the outbox carries anything cascaded, and

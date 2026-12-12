@@ -31,10 +31,8 @@ public static class IncidentPublisherProgram
 
                 opts.Services.AddSingleton<Publisher>();
 
-                var sqlServer = SampleConnections.SqlServer();
-
-                opts.UseSqlServerPersistenceAndTransport(sqlServer, transportSchema: "critterwatch_wolverine", role: MessageStoreRole.Ancillary)
-                    .AutoProvision();
+                opts.PersistMessagesWithSqlServerUsingNamedConnection("critterstore", role: MessageStoreRole.Ancillary)
+                    .EnableMessageTransport(transport => transport.TransportSchemaName("critterwatch_wolverine").AutoProvision());
 
                 // Explicit routing for every incident command type → IncidentService's command queue.
                 opts.PublishMessage<LogIncident>().ToSqlServerQueue("incident_commands");

@@ -28,7 +28,7 @@ builder.AddCritterWatch(
         // Stand up the Azure Service Bus transport the monitored fleet publishes telemetry on. Same
         // namespace the services use (Aspire `messaging` reference → the emulator, else the well-known
         // development-emulator literal).
-        opts.UseAzureServiceBus(SampleConnections.AzureServiceBus());
+        opts.UseAzureServiceBusUsingNamedConnection("messaging");
 
         // #356 emulator constraint — drop Wolverine's per-node response/retry/control SYSTEM queues so the
         // console + the Trip trio stay under the emulator's hard 50-entity-per-namespace cap. Mirrors the

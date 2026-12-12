@@ -25,7 +25,7 @@ public static class RepairShopProgram
                 opts.ApplicationAssembly = typeof(RepairShopProgram).Assembly;
                 opts.Durability.Mode = DurabilityMode.Solo;
 
-                opts.UseRabbitMq(SampleConnections.RabbitMq())
+                opts.UseRabbitMqUsingNamedConnection("rabbitmq")
                     .DisableDeadLetterQueueing()
                     .UseConventionalRouting()
                     .AutoProvision();

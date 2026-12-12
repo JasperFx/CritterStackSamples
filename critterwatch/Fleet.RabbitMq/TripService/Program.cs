@@ -40,9 +40,10 @@ public static class TripServiceProgram
         opts.Durability.Mode = DurabilityMode.Balanced;
 
         // ---- RabbitMQ transport -------------------------------------------------------------------
-        // Aspire injects ConnectionStrings__rabbitmq (a full amqp:// URI with credentials); standalone
-        // we fall back to the docker-compose broker. AutoProvision declares the queues/exchanges on boot.
-        opts.UseRabbitMq(SampleConnections.RabbitMq())
+        // Wolverine reads the "rabbitmq" connection string from configuration: Aspire injects it as
+        // ConnectionStrings__rabbitmq (a full amqp:// URI with credentials), and standalone it comes from
+        // appsettings.json (the docker-compose broker). AutoProvision declares the queues/exchanges on boot.
+        opts.UseRabbitMqUsingNamedConnection("rabbitmq")
             .DisableDeadLetterQueueing()
             .UseConventionalRouting()
             .AutoProvision();

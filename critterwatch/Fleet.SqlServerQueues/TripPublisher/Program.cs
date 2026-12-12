@@ -28,12 +28,10 @@ public static class TripPublisherProgram
 
                 opts.Services.AddSingleton<Publisher>();
 
-                var sqlServer = SampleConnections.SqlServer();
-
                 // Shared SQL Server DB-queue transport (no broker). role: Ancillary — this driver still
                 // needs a Wolverine durability store for the inbox; it isn't the Main of anything.
-                opts.UseSqlServerPersistenceAndTransport(sqlServer, transportSchema: "critterwatch_wolverine", role: MessageStoreRole.Ancillary)
-                    .AutoProvision();
+                opts.PersistMessagesWithSqlServerUsingNamedConnection("critterstore", role: MessageStoreRole.Ancillary)
+                    .EnableMessageTransport(transport => transport.TransportSchemaName("critterwatch_wolverine").AutoProvision());
 
                 // The SQL Server transport has no convention-based routing (unlike RabbitMQ), so route the
                 // trip COMMANDS explicitly to TripService's work queue. Every trip command type goes to the

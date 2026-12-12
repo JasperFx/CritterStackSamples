@@ -29,7 +29,7 @@ public static class IncidentPublisherProgram
                 opts.ApplicationAssembly = typeof(IncidentPublisherProgram).Assembly;
 
                 opts.Services.AddSingleton<Publisher>();
-                opts.UseRabbitMq(SampleConnections.RabbitMq())
+                opts.UseRabbitMqUsingNamedConnection("rabbitmq")
                     .DisableDeadLetterQueueing()
                     .UseConventionalRouting()
                     .AutoProvision();

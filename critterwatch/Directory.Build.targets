@@ -1,0 +1,12 @@
+<Project>
+
+  <!-- The services read their broker and message-store connection strings through Wolverine's named-connection
+       overloads, so the standalone (non-Aspire) values live in each project's appsettings.json. The Web SDK copies
+       it to the output already; this does the same for the worker projects, whose content root is the output
+       folder when an IDE runs them. A targets file, because the SDK only adds appsettings.json to None after
+       Directory.Build.props has been read. -->
+  <ItemGroup>
+    <None Update="appsettings.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

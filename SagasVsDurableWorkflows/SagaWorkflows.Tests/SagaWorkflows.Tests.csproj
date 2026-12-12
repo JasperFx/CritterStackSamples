@@ -17,6 +17,7 @@
     </PackageReference>
     <PackageReference Include="Alba" Version="$(AlbaVersion)" />
     <PackageReference Include="Shouldly" Version="4.3.0" />
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" Version="10.7.0" />
   </ItemGroup>
 
   <ItemGroup>

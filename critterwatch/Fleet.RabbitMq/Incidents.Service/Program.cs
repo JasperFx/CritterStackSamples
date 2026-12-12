@@ -37,7 +37,7 @@ public static class IncidentServiceProgram
         // Async projection needs leader/agent distribution → Balanced (see TripService note).
         opts.Durability.Mode = DurabilityMode.Balanced;
 
-        opts.UseRabbitMq(SampleConnections.RabbitMq())
+        opts.UseRabbitMqUsingNamedConnection("rabbitmq")
             .DisableDeadLetterQueueing()
             .UseConventionalRouting()
             .AutoProvision();

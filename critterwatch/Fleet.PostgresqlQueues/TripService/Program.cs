@@ -59,8 +59,8 @@ public static class TripServiceProgram
         //     to its own private "critterwatch" table the console never reads — the silent schema-isolation
         //     failure mode plan 04 warns about. (Each service still keeps a DISTINCT Marten
         //     event-store schema — see DatabaseSchemaName below — only the transport/queue schema must coincide.)
-        opts.UsePostgresqlPersistenceAndTransport(connectionString, transportSchema: "wolverine_queues", role: MessageStoreRole.Ancillary)
-            .AutoProvision();
+        opts.PersistMessagesWithPostgresqlUsingNamedConnection("critterstore", role: MessageStoreRole.Ancillary)
+            .EnableMessageTransport(transport => transport.TransportSchemaName("wolverine_queues").AutoProvision());
 
         // Durable inbox/outbox so in-flight messages survive a restart — the realistic production posture
         // CritterWatch is built to observe (it surfaces the inbox/outbox + dead-letter state per endpoint).

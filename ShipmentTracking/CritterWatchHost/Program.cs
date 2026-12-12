@@ -9,9 +9,6 @@ var builder = WebApplication.CreateBuilder(args);
 var critterWatchConnection = builder.Configuration.GetConnectionString("critterstore")
     ?? "Server=localhost,1433;Database=CritterWatch;User Id=sa;Password=P@ssw0rd!;TrustServerCertificate=true";
 
-var rabbitConnection = builder.Configuration.GetConnectionString("rabbitmq")
-    ?? "amqp://guest:guest@localhost:5672";
-
 // AddCritterWatch registers Wolverine, Polecat, SignalR, AddWolverineHttp() and every
 // CritterWatch service. The console owns its own SQL Server database — deliberately a
 // different one from ShipmentTracking's, because a monitoring console that dies with
@@ -22,7 +19,9 @@ builder.AddCritterWatch(
     {
         opts.ServiceName = "CritterWatch";
 
-        opts.UseRabbitMq(new Uri(rabbitConnection))
+        // Wolverine reads the "rabbitmq" connection string itself: ConnectionStrings__rabbitmq
+        // from Aspire, or appsettings.json under plain `docker compose`
+        opts.UseRabbitMqUsingNamedConnection("rabbitmq")
             .AutoProvision();
 
         opts.ListenToRabbitQueue("critterwatch").Sequential();

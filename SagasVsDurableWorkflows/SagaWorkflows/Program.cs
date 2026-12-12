@@ -78,6 +78,10 @@ builder.Host.UseWolverine(opts =>
 builder.Services.AddWolverineHttp();
 builder.Services.AddFakeExternalSystems();
 
+// The polling saga reads the time through TimeProvider, and so does Wolverine when one is registered: what counts as
+// due, and when a delay starts. A test swaps in a clock it can move
+builder.Services.AddSingleton(TimeProvider.System);
+
 var app = builder.Build();
 app.MapWolverineEndpoints();
 

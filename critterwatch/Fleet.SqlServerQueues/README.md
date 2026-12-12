@@ -24,7 +24,7 @@ so they're the richest fleets).
 | `Incidents.Domain` | Shared aggregates / events / commands + the `IncidentsByCategory` multi-stream Polecat projection. |
 | `Incidents.Service` | Polecat service — snapshots `Incident` inline, runs `IncidentsByCategory` async (a rebuild-UI target), schedules demo reminders. Monitored. |
 | `Incidents.Publisher` | Console driver for incident traffic. Monitored. |
-| `Fleet.Common` | One tiny helper: resolves the single SQL Server connection from Aspire config (or a localhost fallback). |
+| `Fleet.Common` | One tiny helper: resolves the single SQL Server connection for the Polecat event stores and the console's store from Aspire config (or a localhost fallback). Wolverine's message store and queue transport use the named connection `critterstore` (`PersistMessagesWithSqlServerUsingNamedConnection`), from Aspire or each project's `appsettings.json`. |
 | `Tests` | `Aspire.Hosting.Testing` smoke battery — boots the AppHost and asserts the console is up and the whole fleet (incl. Incidents) registers. |
 
 ## The SQL Server DB-queue control channel (the wiring to copy)
@@ -42,7 +42,10 @@ builder.AddCritterWatch(sqlServerConnString, configureWolverine: opts =>
 {
     // Stand up the SQL Server DB-queue transport on the SAME SQL Server. CritterWatch itself pins the queue
     // tables into "critterwatch_wolverine". Ancillary, NOT Main: see Program.cs / CritterWatch#1130.
-    opts.UseSqlServerPersistenceAndTransport(sqlServerConnString, role: MessageStoreRole.Ancillary).AutoProvision();
+    // The "critterstore" connection string comes from configuration: Aspire's ConnectionStrings__critterstore,
+    // or appsettings.json when the project runs on its own.
+    opts.PersistMessagesWithSqlServerUsingNamedConnection("critterstore", role: MessageStoreRole.Ancillary)
+        .EnableMessageTransport(transport => transport.TransportSchemaName("critterwatch_wolverine").AutoProvision());
 
     opts.ListenToSqlServerQueue("critterwatch")   // THE shared control/telemetry queue (a queue TABLE)
         .ListenOnlyAtLeader()                      // one console node owns it (no split-brain)
@@ -54,7 +57,8 @@ builder.AddCritterWatch(sqlServerConnString, configureWolverine: opts =>
 
 ```csharp
 // role: Ancillary keeps the service's Polecat event store as the Main durability store.
-opts.UseSqlServerPersistenceAndTransport(sqlServerConnString, role: MessageStoreRole.Ancillary).AutoProvision();
+opts.PersistMessagesWithSqlServerUsingNamedConnection("critterstore", role: MessageStoreRole.Ancillary)
+    .EnableMessageTransport(transport => transport.TransportSchemaName("critterwatch_wolverine").AutoProvision());
 opts.ListenToSqlServerQueue("trip_service");   // this service's own inbound control queue
 
 opts.AddCritterWatchMonitoring(
@@ -109,9 +113,13 @@ Polecat stores event payloads in the native `json` column type, which only exist
 
 ## Connection resolution
 
-`Fleet.Common/SampleConnections.cs` reads `ConnectionStrings__critterstore` (injected by Aspire's
-`.WithReference(db)`), falling back to the localhost docker-compose SQL Server (host port **1443**, SA
-password `P@55w0rd`) so any project still runs standalone.
+Wolverine's SQL Server message store and queue transport come from
+`opts.PersistMessagesWithSqlServerUsingNamedConnection("critterstore", ...).EnableMessageTransport(...)`, so
+Wolverine reads the `critterstore` connection string from configuration: `ConnectionStrings__critterstore`,
+injected by Aspire's `.WithReference(db)`, or each project's `appsettings.json` standalone.
+`Fleet.Common/SampleConnections.cs` reads the same `ConnectionStrings__critterstore` for the Polecat event stores
+and the console's store, which take a connection string rather than a name. Both fall back to the localhost
+docker-compose SQL Server (host port **1443**, SA password `P@55w0rd`) so any project still runs standalone.
 
 ## Running
 
@@ -121,7 +129,8 @@ password `P@55w0rd`) so any project still runs standalone.
   > First boot of the 2025 image can be slow on Apple Silicon (amd64 emulation + the msdb upgrade refuses
   > connections for ~30–60 s) — the harness allows up to 5 minutes for the resource to reach Running.
 - **Standalone:** `docker compose up -d` a SQL Server 2025 on `1443`, then `dotnet run` any project. The
-  localhost fallback in `SampleConnections` takes over.
+  localhost connection string in each project's `appsettings.json` and the fallback in `SampleConnections`
+  take over.
 
 ## Tests
 
