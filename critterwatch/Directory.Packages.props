@@ -39,6 +39,7 @@
     <PackageVersion Include="WolverineFx.SqlServer" Version="$(WolverineVersion)" />
     <PackageVersion Include="WolverineFx.RabbitMQ" Version="$(WolverineVersion)" />
     <PackageVersion Include="WolverineFx.AmazonSqs" Version="$(WolverineVersion)" />
+    <PackageVersion Include="WolverineFx.Aspire.Hosting.LocalStack" Version="$(WolverineVersion)" />
     <PackageVersion Include="WolverineFx.AzureServiceBus" Version="$(WolverineVersion)" />
     <PackageVersion Include="WolverineFx.Kafka" Version="$(WolverineVersion)" />
     <PackageVersion Include="WolverineFx.Redis" Version="$(WolverineVersion)" />

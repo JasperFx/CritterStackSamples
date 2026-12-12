@@ -29,7 +29,7 @@ views read, since Marten 10, Polecat 6 and Fisher 2 leave it off by default.
 | Solution | Demonstrates |
 |----------|--------------|
 | `Fleet.RabbitMq` | Standalone CritterWatch console monitoring a fleet (Trips + Incidents) over RabbitMQ ⭐ flagship |
-| `Fleet.AzureServiceBus` / `Fleet.GooglePubSub` | Same fleet over each transport |
+| `Fleet.AzureServiceBus` / `Fleet.GooglePubSub` / `Fleet.AmazonSqs` | Same fleet over each transport (`Fleet.AmazonSqs`: the Trip trio over SQS on LocalStack) |
 | `Fleet.PostgresqlQueues` / `.SqlServerQueues` | DB-backed queue transport (also the standalone Marten / Polecat storage showcases) |
 | `Embedded.Sqlite` | **CritterWatch embedded in your own app**, on SQLite — no broker, no database server, no containers |
 | `WebService.Http` | Monitoring a Wolverine HTTP service over the HTTP transport |
