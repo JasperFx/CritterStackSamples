@@ -11,11 +11,11 @@ namespace CritterCrush.Discovery;
 /// </summary>
 public static class DetectMutualMatchHandler
 {
-    public static EventsToAppend Handle(DogLiked liked, [WriteModel] SwipePair pair)
+    public static MutualMatchDetected? Handle(DogLiked liked, [WriteModel] SwipePair pair)
     {
-        if (pair.Matched) return [];
-        if (pair.LikedBy.Count < 2) return [];
+        if (pair.Matched) return null;
+        if (pair.LikedBy.Count < 2) return null;
 
-        return [new MutualMatchDetected(pair.Id, pair.LikedBy[0], pair.LikedBy[1])];
+        return new MutualMatchDetected(pair.Id, pair.LikedBy[0], pair.LikedBy[1]);
     }
 }
