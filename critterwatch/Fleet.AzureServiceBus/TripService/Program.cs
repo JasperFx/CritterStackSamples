@@ -40,9 +40,10 @@ public static class TripServiceProgram
         opts.Durability.Mode = DurabilityMode.Balanced;
 
         // ---- Azure Service Bus transport (the ONLY transport swap vs. the RabbitMQ flagship) ----------
-        // Aspire injects ConnectionStrings__messaging from `builder.AddAzureServiceBus("messaging")
-        // .RunAsEmulator()`; standalone we fall back to the well-known development-emulator literal.
-        opts.UseAzureServiceBus(SampleConnections.AzureServiceBus());
+        // Wolverine reads the "messaging" connection string from configuration: Aspire injects it as
+        // ConnectionStrings__messaging from `builder.AddAzureServiceBus("messaging").RunAsEmulator()`, and
+        // standalone it comes from appsettings.json (the well-known development-emulator literal).
+        opts.UseAzureServiceBusUsingNamedConnection("messaging");
 
         // #356 emulator constraint — drop Wolverine's per-node response/retry/control SYSTEM queues. The
         // ASB emulator caps a namespace at 50 entities; the system queues plus a per-message-type queue set

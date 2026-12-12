@@ -31,8 +31,8 @@ public static class RepairShopProgram
                 // Same shared SQL Server DB-queue transport as the rest of the fleet. role: Ancillary keeps
                 // the Polecat event store as Main. transportSchema: "critterwatch_wolverine" — the "critterwatch"
                 // control queue must live in the ONE shared transport schema, the console's (see TripService note).
-                opts.UseSqlServerPersistenceAndTransport(sqlServer, transportSchema: "critterwatch_wolverine", role: MessageStoreRole.Ancillary)
-                    .AutoProvision();
+                opts.PersistMessagesWithSqlServerUsingNamedConnection("critterstore", role: MessageStoreRole.Ancillary)
+                    .EnableMessageTransport(transport => transport.TransportSchemaName("critterwatch_wolverine").AutoProvision());
 
                 opts.Services.AddPolecat(m =>
                     {

@@ -44,8 +44,8 @@ public static class IncidentServiceProgram
         // Wolverine PostgreSQL DB-backed queue transport (no broker). Ancillary so the Marten event store
         // stays Main; transport schema "wolverine_queues" (the console's too) shared with the whole fleet, so
         // "postgresql://critterwatch" resolves to the one console control queue.
-        opts.UsePostgresqlPersistenceAndTransport(connectionString, transportSchema: "wolverine_queues", role: MessageStoreRole.Ancillary)
-            .AutoProvision();
+        opts.PersistMessagesWithPostgresqlUsingNamedConnection("critterstore", role: MessageStoreRole.Ancillary)
+            .EnableMessageTransport(transport => transport.TransportSchemaName("wolverine_queues").AutoProvision());
 
         opts.Policies.UseDurableInboxOnAllListeners();
         opts.Policies.UseDurableOutboxOnAllSendingEndpoints();

@@ -43,9 +43,8 @@ builder.AddCritterWatch(
         // message store. The configured store was NullMessageStore" (CritterWatch#1130). Ancillary sidesteps the
         // conflict: the console's Polecat store stays Main and the transport is just a transport — the same posture
         // every monitored service in this fleet takes.
-        opts.UseSqlServerPersistenceAndTransport(consoleConnectionString, transportSchema: "critterwatch_wolverine",
-                role: MessageStoreRole.Ancillary)
-            .AutoProvision();
+        opts.PersistMessagesWithSqlServerUsingNamedConnection("critterstore", role: MessageStoreRole.Ancillary)
+            .EnableMessageTransport(transport => transport.TransportSchemaName("critterwatch_wolverine").AutoProvision());
 
         // THE control channel. Every monitored service points the FIRST URI of its
         // AddCritterWatchMonitoring(...) at "sqlserver://critterwatch" — i.e. this queue. The console

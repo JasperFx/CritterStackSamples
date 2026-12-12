@@ -30,8 +30,8 @@ public static class RepairShopProgram
 
                 // Wolverine PostgreSQL DB-backed queue transport (no broker). Ancillary so the Marten store
                 // below stays Main; transport schema "wolverine_queues" (the console's too) shared fleet-wide.
-                opts.UsePostgresqlPersistenceAndTransport(connectionString, transportSchema: "wolverine_queues", role: MessageStoreRole.Ancillary)
-                    .AutoProvision();
+                opts.PersistMessagesWithPostgresqlUsingNamedConnection("critterstore", role: MessageStoreRole.Ancillary)
+                    .EnableMessageTransport(transport => transport.TransportSchemaName("wolverine_queues").AutoProvision());
 
                 opts.Services.AddMarten(m =>
                     {

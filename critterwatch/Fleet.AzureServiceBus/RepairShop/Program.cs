@@ -26,7 +26,7 @@ public static class RepairShopProgram
                 opts.Durability.Mode = DurabilityMode.Solo;
 
                 // ---- Azure Service Bus transport (transport swap vs. the RabbitMQ flagship) -----------
-                opts.UseAzureServiceBus(SampleConnections.AzureServiceBus());
+                opts.UseAzureServiceBusUsingNamedConnection("messaging");
 
                 // #356 emulator constraint — drop the per-node system queues to stay under the 50-entity
                 // cap. Entities are emulator-owned (declared in the AppHost), so no ManagementConnectionString

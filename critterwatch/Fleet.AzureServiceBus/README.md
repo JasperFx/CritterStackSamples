@@ -18,7 +18,7 @@ Service Bus. The fleet is the **Trip trio only** (no Incidents group, per the sa
 | `TripService` | Event-sourced Marten service. Owns the `Trip` aggregate + three async projections + a no-op subscription. Monitored. |
 | `TripPublisher` | Console driver — synthesizes trip traffic and keeps it flowing via the `ContinueTrip` ping-pong. Monitored. |
 | `RepairShop` | Second Marten service. Handles `RepairRequested` from TripService and replies `RepairsCompleted`. Monitored. |
-| `Fleet.Common` | One tiny helper: resolves the ASB + Postgres connections from Aspire config (or a localhost / emulator fallback). |
+| `Fleet.Common` | One tiny helper: resolves the Postgres connection for the Marten event stores from Aspire config (or a localhost fallback). The ASB connection is Wolverine's named connection `messaging` (`UseAzureServiceBusUsingNamedConnection`). |
 | `Tests` | `Aspire.Hosting.Testing` smoke battery — boots the AppHost and asserts the console is up and the fleet registers. |
 
 ## The Azure Service Bus control channel (the wiring to copy)
@@ -84,10 +84,13 @@ owned by the emulator.
 
 ## Connection resolution
 
-`Fleet.Common/SampleConnections.cs` reads `ConnectionStrings__messaging` (the Aspire ASB emulator) /
-`ConnectionStrings__critterstore` (the Postgres DB), injected by Aspire's `.WithReference(...)`. Standalone
-(no Aspire), it falls back to the well-known ASB **development-emulator** connection string and the
-localhost docker-compose Postgres, so any project still runs standalone against a manually-started emulator.
+Every project connects to Azure Service Bus with `opts.UseAzureServiceBusUsingNamedConnection("messaging")`, so
+Wolverine reads the `messaging` connection string from configuration: `ConnectionStrings__messaging` (the Aspire
+ASB emulator) injected by Aspire's `.WithReference(...)`, or, standalone, the well-known ASB
+**development-emulator** connection string in the project's `appsettings.json`.
+`Fleet.Common/SampleConnections.cs` does the same for the Marten event stores, which have no named-connection
+overload: it reads `ConnectionStrings__critterstore` (the Postgres DB) and falls back to the localhost
+docker-compose Postgres, so any project still runs standalone against a manually-started emulator.
 
 ## Running
 
@@ -97,7 +100,7 @@ localhost docker-compose Postgres, so any project still runs standalone against 
   fleet appears under Services after each service's first heartbeat. (The ASB emulator + its SQL backing
   container take longer than RabbitMQ to warm up on first run.)
 - **Standalone:** start the ASB emulator + a Postgres (`5432`) yourself, then `dotnet run` any project. The
-  fallbacks in `SampleConnections` take over (you'll need to create the queues out-of-band, since the
+  `appsettings.json` and `SampleConnections` fallbacks take over (you'll need to create the queues out-of-band, since the
   services don't AutoProvision).
 
 ## Tests

@@ -28,7 +28,7 @@ public static class TripPublisherProgram
                 opts.Services.AddSingleton<Publisher>();
 
                 // ---- Azure Service Bus transport (transport swap vs. the RabbitMQ flagship) -----------
-                opts.UseAzureServiceBus(SampleConnections.AzureServiceBus());
+                opts.UseAzureServiceBusUsingNamedConnection("messaging");
 
                 // #356 emulator constraint — drop the per-node system queues to stay under the 50-entity
                 // cap. As in TripService, the entities are emulator-owned (declared in the AppHost), so we

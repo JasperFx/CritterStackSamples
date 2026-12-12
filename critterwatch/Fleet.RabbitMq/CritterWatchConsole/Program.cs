@@ -27,7 +27,7 @@ builder.AddCritterWatch(
     {
         // Stand up the RabbitMQ transport the monitored fleet publishes telemetry on. Same broker the
         // services use (Aspire `rabbitmq` reference, else localhost). AutoProvision declares the queue.
-        opts.UseRabbitMq(SampleConnections.RabbitMq())
+        opts.UseRabbitMqUsingNamedConnection("rabbitmq")
             .DisableDeadLetterQueueing()
             .AutoProvision();
 

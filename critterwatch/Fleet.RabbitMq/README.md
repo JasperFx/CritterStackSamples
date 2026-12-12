@@ -19,7 +19,7 @@ This is the *flagship* sample — the template every other Fleet/Embedded/WebSer
 | `Incidents.Domain` | Shared aggregates / events / commands + the `IncidentsByCategory` multi-stream projection. |
 | `Incidents.Service` | Marten service — snapshots `Incident` inline, runs `IncidentsByCategory` async (a rebuild-UI target), schedules demo reminders. Monitored. |
 | `Incidents.Publisher` | Console driver for incident traffic. Monitored. |
-| `Fleet.Common` | One tiny helper: resolves the RabbitMQ + Postgres connections from Aspire config (or a localhost fallback). |
+| `Fleet.Common` | One tiny helper: resolves the Postgres connection for the Marten event stores from Aspire config (or a localhost fallback). The RabbitMQ connection is Wolverine's named connection `rabbitmq` (`UseRabbitMqUsingNamedConnection`). |
 | `Tests` | `Aspire.Hosting.Testing` smoke battery — boots the AppHost and asserts the console is up and the fleet registers. |
 
 ## The RabbitMQ control channel (the wiring to copy)
@@ -29,7 +29,7 @@ Every monitored service reports to the console over one shared RabbitMQ queue. T
 **Console side** (`CritterWatchConsole/Program.cs`):
 
 ```csharp
-opts.UseRabbitMq(brokerUri).DisableDeadLetterQueueing().AutoProvision();
+opts.UseRabbitMqUsingNamedConnection("rabbitmq").DisableDeadLetterQueueing().AutoProvision();
 
 opts.ListenToRabbitQueue("critterwatch")   // THE shared control/telemetry queue
     .ListenOnlyAtLeader()                   // one console node owns it (no split-brain)
@@ -39,7 +39,7 @@ opts.ListenToRabbitQueue("critterwatch")   // THE shared control/telemetry queue
 **Monitored side** (every service's `Program.cs`):
 
 ```csharp
-opts.UseRabbitMq(brokerUri).DisableDeadLetterQueueing().UseConventionalRouting().AutoProvision();
+opts.UseRabbitMqUsingNamedConnection("rabbitmq").DisableDeadLetterQueueing().UseConventionalRouting().AutoProvision();
 opts.ListenToRabbitQueue("trip_service");   // this service's own inbound control queue
 
 opts.AddCritterWatchMonitoring(
@@ -54,9 +54,12 @@ Each service uses a distinct second queue: `trip_service`, `trip_publisher`, `re
 
 ## Connection resolution
 
-`Fleet.Common/SampleConnections.cs` reads `ConnectionStrings__rabbitmq` / `ConnectionStrings__critterwatch`
-(injected by Aspire's `.WithReference(...)`), falling back to the localhost docker-compose broker/db so any
-project still runs standalone.
+Every project connects to RabbitMQ with `opts.UseRabbitMqUsingNamedConnection("rabbitmq")`, so Wolverine reads
+the `rabbitmq` connection string from configuration: `ConnectionStrings__rabbitmq`, injected by Aspire's
+`.WithReference(rabbit)`, or the localhost broker in the project's `appsettings.json` when it runs on its own.
+`Fleet.Common/SampleConnections.cs` covers the Marten event stores, which take a connection string rather than a
+name: it reads `ConnectionStrings__critterstore` (Aspire's `.WithReference(db)`) and falls back to the localhost
+docker-compose Postgres, so any project still runs standalone.
 
 ## Running
 
@@ -64,7 +67,8 @@ project still runs standalone.
   Postgres images, starts the console, and launches the fleet. Open the `critterwatch` resource's endpoint
   to see the dashboard; the fleet appears under Services after each service's first heartbeat.
 - **Standalone:** `docker compose up -d` a RabbitMQ (`5672`) + Postgres (`5432`), then `dotnet run` any
-  project. The localhost fallbacks in `SampleConnections` take over.
+  project. Each project's `appsettings.json` has the localhost `rabbitmq` connection string, and the
+  localhost Postgres fallback in `SampleConnections` takes over for the event stores.
 
 ## Tests
 

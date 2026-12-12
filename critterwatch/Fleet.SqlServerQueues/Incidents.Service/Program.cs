@@ -43,8 +43,8 @@ public static class IncidentServiceProgram
         // Shared SQL Server DB-queue transport (no broker). role: Ancillary keeps the Polecat event store
         // as Main. transportSchema: "critterwatch_wolverine" — the "critterwatch" control queue lives in the ONE
         // shared transport schema, the console's (see the TripService schema-coupling note).
-        opts.UseSqlServerPersistenceAndTransport(sqlServer, transportSchema: "critterwatch_wolverine", role: MessageStoreRole.Ancillary)
-            .AutoProvision();
+        opts.PersistMessagesWithSqlServerUsingNamedConnection("critterstore", role: MessageStoreRole.Ancillary)
+            .EnableMessageTransport(transport => transport.TransportSchemaName("critterwatch_wolverine").AutoProvision());
 
         opts.Policies.UseDurableInboxOnAllListeners();
         opts.Policies.UseDurableOutboxOnAllSendingEndpoints();

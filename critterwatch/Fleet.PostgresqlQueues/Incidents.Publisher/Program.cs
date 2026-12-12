@@ -34,8 +34,8 @@ public static class IncidentPublisherProgram
                 // Wolverine PostgreSQL DB-backed queue transport (no broker). No event store here, so the
                 // DB transport is this publisher's (Main) message store — nothing to reconcile. Shared
                 // shared "wolverine_queues" transport schema so postgresql://critterwatch is the one queue.
-                opts.UsePostgresqlPersistenceAndTransport(SampleConnections.Postgres(), transportSchema: "wolverine_queues")
-                    .AutoProvision();
+                opts.PersistMessagesWithPostgresqlUsingNamedConnection("critterstore")
+                    .EnableMessageTransport(transport => transport.TransportSchemaName("wolverine_queues").AutoProvision());
 
                 opts.Policies.UseDurableInboxOnAllListeners();
 

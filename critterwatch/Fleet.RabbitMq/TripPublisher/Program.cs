@@ -28,7 +28,7 @@ public static class TripPublisherProgram
 
                 // Conventional routing sends each command to the queue named after its message type; the
                 // matching listeners on TripService pick them up. Same broker resolution as TripService.
-                opts.UseRabbitMq(SampleConnections.RabbitMq())
+                opts.UseRabbitMqUsingNamedConnection("rabbitmq")
                     .DisableDeadLetterQueueing()
                     .UseConventionalRouting()
                     .AutoProvision();
