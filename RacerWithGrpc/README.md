@@ -16,8 +16,8 @@ docs.
 
 | Package | Version | Used by |
 |---------|---------|---------|
-| WolverineFx.Grpc | 7.0.0-rc.6 | RacerServer |
-| WolverineFx.RuntimeCompilation | 7.0.0-rc.6 | RacerServer |
+| WolverineFx.Grpc | 7.0.1 | RacerServer |
+| WolverineFx.RuntimeCompilation | 7.0.1 | RacerServer |
 | protobuf-net.Grpc | 1.2.2 | RacerContracts, RacerClient |
 | Grpc.Net.Client | 2.76.0 | RacerClient, tests |
 | Alba | 9.0.0 | tests |

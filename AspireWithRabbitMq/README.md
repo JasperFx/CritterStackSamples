@@ -15,7 +15,7 @@ Wolverine docs.
 
 | Package | Version | Used by |
 |---------|---------|---------|
-| WolverineFx.RabbitMQ | 7.0.0-rc.6 | Pinger, Ponger |
+| WolverineFx.RabbitMQ | 7.0.1 | Pinger, Ponger |
 | OpenTelemetry.* (exporter, hosting, ASP.NET Core and HttpClient instrumentation) | 1.20.x | ServiceDefaults |
 | Aspire.AppHost.Sdk, Aspire.Hosting.RabbitMQ | 13.6.5 | AppHost |
 | Alba | 9.0.0 | tests |

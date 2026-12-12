@@ -3,7 +3,7 @@
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <WolverineVersion>7.0.0-rc.6</WolverineVersion>
+    <WolverineVersion>7.0.1</WolverineVersion>
     <AlbaVersion>9.0.0</AlbaVersion>
     <!-- The gRPC client and contract packages, at the versions WolverineFx.Grpc $(WolverineVersion) depends on -->
     <GrpcVersion>2.76.0</GrpcVersion>

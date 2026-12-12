@@ -14,8 +14,8 @@ how Wolverine matches them up.
 
 | Package | Version |
 |---------|---------|
-| WolverineFx.RabbitMQ | 7.0.0-rc.6 |
-| WolverineFx.RuntimeCompilation | 7.0.0-rc.6 |
+| WolverineFx.RabbitMQ | 7.0.1 |
+| WolverineFx.RuntimeCompilation | 7.0.1 |
 | xunit.v3 (tests) | 4.0.4 |
 
 Everything targets `net10.0`, set once in [Directory.Build.props](Directory.Build.props).

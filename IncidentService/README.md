@@ -10,9 +10,9 @@ days after it closes (a scheduled message). It is the application the Wolverine 
 
 | Package | Version |
 |---------|---------|
-| WolverineFx.Http.Marten (brings WolverineFx, WolverineFx.Marten, Marten) | 7.0.0-rc.6 |
-| WolverineFx.RuntimeCompilation | 7.0.0-rc.6 |
-| WolverineFx.Bobcat.Http, Bobcat, Bobcat.Xunit, Bobcat.Generators (tests) | 7.0.0-rc.6, 1.3.3 |
+| WolverineFx.Http.Marten (brings WolverineFx, WolverineFx.Marten, Marten) | 7.0.1 |
+| WolverineFx.RuntimeCompilation | 7.0.1 |
+| WolverineFx.Bobcat.Http, Bobcat, Bobcat.Xunit, Bobcat.Generators (tests) | 7.0.1, 1.3.7 |
 | Alba (tests) | 9.0.0 |
 | xunit.v3 (tests) | 4.0.4 |
 

@@ -3,8 +3,8 @@
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <!-- WolverineFx 7.0.0-rc.10 brings Marten 10.0.0 and JasperFx 3.24 -->
-    <WolverineVersion>7.0.0-rc.10</WolverineVersion>
+    <!-- WolverineFx 7.0.1 brings Marten 10.0.1 and JasperFx 3.24.1 -->
+    <WolverineVersion>7.0.1</WolverineVersion>
     <AlbaVersion>9.0.0</AlbaVersion>
     <XunitVersion>4.0.4</XunitVersion>
   </PropertyGroup>

@@ -14,9 +14,9 @@ binary and driving every endpoint.
 
 | Package | Version | Why |
 |---|---|---|
-| `WolverineFx.Http.Marten` | 7.0.0-rc.10 | Brings Wolverine.Http, Wolverine.Marten, Wolverine and Marten 10.0.0 |
+| `WolverineFx.Http.Marten` | 7.0.1 | Brings Wolverine.Http, Wolverine.Marten, Wolverine and Marten 10.0.0 |
 | `JasperFx.SourceGenerator` | 3.24.1 | Compile time only: the JasperFx command line in the native binary |
-| `WolverineFx.RuntimeCompilation` | 7.0.0-rc.10 | **Debug only**: Roslyn, for development and `codegen write` |
+| `WolverineFx.RuntimeCompilation` | 7.0.1 | **Debug only**: Roslyn, for development and `codegen write` |
 | Alba, xunit.v3 | 9.0.0, 4.0.4 | The tests |
 
 `net10.0`.

@@ -16,9 +16,9 @@ Wolverine's [Custom Middleware](https://wolverinefx.net/tutorials/middleware.htm
 
 | Package | Version |
 |---------|---------|
-| WolverineFx.Http.Marten (brings WolverineFx, WolverineFx.Http, WolverineFx.Marten and Marten) | 7.0.0-rc.6 |
-| WolverineFx.FluentValidation | 7.0.0-rc.6 |
-| WolverineFx.RuntimeCompilation | 7.0.0-rc.6 |
+| WolverineFx.Http.Marten (brings WolverineFx, WolverineFx.Http, WolverineFx.Marten and Marten) | 7.0.1 |
+| WolverineFx.FluentValidation | 7.0.1 |
+| WolverineFx.RuntimeCompilation | 7.0.1 |
 | Alba (tests) | 9.0.0 |
 | NSubstitute (tests) | 5.3.0 |
 | xunit.v3 (tests) | 4.0.4 |

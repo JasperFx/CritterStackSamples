@@ -79,10 +79,10 @@ The events keep plain values (an `int` room number, a `string` email), and typed
 
 | Package | Version |
 |---------|---------|
-| WolverineFx.Http.Marten (brings WolverineFx, WolverineFx.Marten, Marten 10.0.0-rc.6, JasperFx 3.23.0) | 7.0.0-rc.9 |
-| WolverineFx.RuntimeCompilation | 7.0.0-rc.9 |
-| WolverineFx.Bobcat.Http (specs) | 7.0.0-rc.9 |
-| Bobcat, Bobcat.Xunit, Bobcat.Generators (specs) | 1.3.5 |
+| WolverineFx.Http.Marten (brings WolverineFx, WolverineFx.Marten, Marten 10.0.1, JasperFx 3.24.1) | 7.0.1 |
+| WolverineFx.RuntimeCompilation | 7.0.1 |
+| WolverineFx.Bobcat.Http (specs) | 7.0.1 |
+| Bobcat, Bobcat.Xunit, Bobcat.Generators (specs) | 1.3.7 |
 | Alba (specs) | 9.0.0 |
 | xunit.v3 (specs) | 4.0.4 |
 
