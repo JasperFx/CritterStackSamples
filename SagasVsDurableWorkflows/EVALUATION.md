@@ -218,8 +218,10 @@ polls instead of after a deadline). Temporal's test environment skips time forwa
 I wanted here.
 
 > **Since this evaluation.** Wolverine 7.0 added `PlayScheduledMessagesAsync(advanceBy:)`, which plays only what comes
-> due inside a window, in due order. The saga here still gives up after N polls, but
-> [PollingTests.cs](SagaWorkflows.Tests/PollingTests.cs) now has a test that walks it through its waits that way.
+> due inside a window, in due order, and moves a registered `TimeProvider` the session can advance. The saga here now
+> gives up at an overall deadline scheduled next to its first poll, not after N polls, and
+> [PollingTests.cs](SagaWorkflows.Tests/PollingTests.cs) walks it through its waits on a `FakeTimeProvider`. It also
+> moves its deadline with `RescheduleScheduled` and cancels what it scheduled with `CancelScheduled`, both Wolverine 7.0.
 
 **Missing.** A test helper that advances time. See the summary.
 
