@@ -24,8 +24,8 @@ It goes with the [gRPC samples](https://wolverine.netlify.app/guide/grpc/samples
 
 | Package | Version | Used by |
 |---------|---------|---------|
-| WolverineFx.Grpc | 7.0.0-rc.6 | InventoryServer, OrderServer |
-| WolverineFx.RuntimeCompilation | 7.0.0-rc.6 | InventoryServer, OrderServer |
+| WolverineFx.Grpc | 7.0.1 | InventoryServer, OrderServer |
+| WolverineFx.RuntimeCompilation | 7.0.1 | InventoryServer, OrderServer |
 | protobuf-net.Grpc | 1.2.2 | Contracts, OrderClient |
 | Grpc.Net.Client | 2.76.0 | OrderClient, tests |
 | Alba | 9.0.0 | tests |

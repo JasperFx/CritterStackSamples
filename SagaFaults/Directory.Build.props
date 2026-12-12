@@ -3,8 +3,8 @@
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <WolverineVersion>7.0.0-rc.6</WolverineVersion>
-    <BobcatVersion>1.3.3</BobcatVersion>
+    <WolverineVersion>7.0.1</WolverineVersion>
+    <BobcatVersion>1.3.7</BobcatVersion>
     <AlbaVersion>9.0.0</AlbaVersion>
     <XunitVersion>4.0.4</XunitVersion>
   </PropertyGroup>

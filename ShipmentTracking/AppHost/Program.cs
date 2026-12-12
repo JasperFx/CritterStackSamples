@@ -36,8 +36,9 @@ var rabbitmq = builder.AddRabbitMQ("rabbitmq")
 // The console, first. Monitored services WaitFor it so the shared `critterwatch`
 // queue exists before they publish their first registration message.
 // ---------------------------------------------------------------------------
-// WithHttpEndpoint is not optional here: neither project ships a launchSettings.json,
-// and without a launch profile Aspire has no endpoint to assign, bind or health-check.
+// WithHttpEndpoint is not optional here: neither project's launchSettings.json names an
+// applicationUrl (they only set the Development environment), so without it Aspire has
+// no endpoint to assign, bind or health-check.
 // WithExternalHttpEndpoints() then surfaces the dashboard outside the Aspire proxy.
 var critterwatch = builder.AddProject<Projects.CritterWatchHost>("critterwatch")
     .WithHttpEndpoint(env: "ASPNETCORE_HTTP_PORTS")

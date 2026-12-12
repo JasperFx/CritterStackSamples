@@ -18,8 +18,8 @@ configuration-only demos from the Wolverine repository, `FaultEventsDemo` and `E
 
 | Package | Version |
 |---------|---------|
-| WolverineFx.Http | 7.0.0-rc.6 |
-| WolverineFx.RuntimeCompilation | 7.0.0-rc.6 |
+| WolverineFx.Http | 7.0.1 |
+| WolverineFx.RuntimeCompilation | 7.0.1 |
 | Alba (tests) | 9.0.0 |
 | xunit.v3 (tests) | 4.0.4 |
 

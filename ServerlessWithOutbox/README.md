@@ -13,10 +13,10 @@ account. What it does not show is a real platform: IAM, cold starts, an instance
 
 | Package | Version | Why |
 |---|---|---|
-| `WolverineFx.Http.Marten` | 7.0.0-rc.10 | Wolverine.Http, Wolverine.Marten, Wolverine and Marten 10.0.0 |
-| `WolverineFx.Pubsub` | 7.0.0-rc.10 | The Pub/Sub transport |
-| `WolverineFx.Pubsub.Http` | 7.0.0-rc.10 | `MapPubsubPushReceiver` |
-| `WolverineFx.RuntimeCompilation` | 7.0.0-rc.10 | Roslyn, for development |
+| `WolverineFx.Http.Marten` | 7.0.1 | Wolverine.Http, Wolverine.Marten, Wolverine and Marten 10.0.0 |
+| `WolverineFx.Pubsub` | 7.0.1 | The Pub/Sub transport |
+| `WolverineFx.Pubsub.Http` | 7.0.1 | `MapPubsubPushReceiver` |
+| `WolverineFx.RuntimeCompilation` | 7.0.1 | Roslyn, for development |
 | Alba, xunit.v3 | 9.0.0, 4.0.4 | The tests |
 
 `net10.0`.

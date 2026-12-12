@@ -12,8 +12,8 @@ published for a tenant with `IMessageBus`. It's the sample behind
 
 | Package | Version |
 |---------|---------|
-| WolverineFx.Http.Marten (brings WolverineFx.Http, WolverineFx.Marten and Marten) | 7.0.0-rc.6 |
-| WolverineFx.RuntimeCompilation | 7.0.0-rc.6 |
+| WolverineFx.Http.Marten (brings WolverineFx.Http, WolverineFx.Marten and Marten) | 7.0.1 |
+| WolverineFx.RuntimeCompilation | 7.0.1 |
 | Marten (through Wolverine) | 10.0.0-rc.5 |
 | Alba (tests) | 9.0.0 |
 | xunit.v3 (tests) | 4.0.4 |

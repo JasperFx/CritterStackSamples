@@ -24,7 +24,6 @@ public static class RepairShopProgram
                 opts.ServiceName = "RepairShop";
                 opts.ApplicationAssembly = typeof(RepairShopProgram).Assembly;
                 opts.Durability.Mode = DurabilityMode.Solo;
-                opts.EnableAutomaticFailureAcks = false;
 
                 opts.UseRabbitMq(SampleConnections.RabbitMq())
                     .DisableDeadLetterQueueing()
@@ -36,6 +35,17 @@ public static class RepairShopProgram
                         m.Connection(SampleConnections.Postgres());
                         m.DatabaseSchemaName = "repair_shop";
                         m.DisableNpgsqlLogging = true;
+
+                        // CritterWatch's event query filters, conversation view and Document Explorer read these. Marten 10
+                        // keeps event and document metadata opt-in, so turn on what the console needs.
+                        m.Events.MetadataConfig.CorrelationIdEnabled = true;
+                        m.Events.MetadataConfig.CausationIdEnabled = true;
+                        m.Policies.ForAllDocuments(x =>
+                        {
+                            x.Metadata.CorrelationId.Enabled = true;
+                            x.Metadata.CausationId.Enabled = true;
+                            x.Metadata.LastModifiedBy.Enabled = true;
+                        });
 
                         m.Schema.For<RepairWork>();
                     })

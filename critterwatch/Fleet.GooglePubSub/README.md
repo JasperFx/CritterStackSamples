@@ -112,10 +112,9 @@ dotnet test --filter "Category!=DockerRequired"   # skip the container battery
 ## Packages
 
 Consumes the **published** CritterWatch NuGets (`CritterWatch`, `Wolverine.CritterWatch`) +
-`WolverineFx.Pubsub 6.16.0` (which carries the wolverine#3258 fix — see the control-channel note above) —
+`WolverineFx.Pubsub` (6.16.0 or later carries the wolverine#3258 fix — see the control-channel note above) —
 never a project reference into the CritterWatch repo. Versions are centrally pinned in
-`../Directory.Packages.props` (Central Package Management is on for this island); the CritterWatch packages
-resolve from the local feed via the gitignored `../nuget.config`, everything else from nuget.org.
+`../Directory.Packages.props` (Central Package Management is on for this island) and restore from nuget.org.
 
 ## Notes / deviations
 

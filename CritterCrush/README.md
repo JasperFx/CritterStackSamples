@@ -162,10 +162,10 @@ profile loads pre-generated code, so a production build runs `dotnet run -- code
 
 | | |
 |---|---|
-| Bobcat | 1.3.3 (`Bobcat`, `Bobcat.Xunit`, `Bobcat.Generators`; `Bobcat.EventModel` 1.3.3 through `WolverineFx.Bobcat.EventModel`, which `write-specs` runs on); the first two chapters were imported with the `bobcat` tool `Bobcat.Console` 1.2.0, batches 1 to 3 with 1.2.2, batch 4 with 1.2.5 |
-| Wolverine | 7.0.0-rc.6 (`WolverineFx.Http.Marten`, `WolverineFx.RuntimeCompilation`, `WolverineFx.Bobcat`, `WolverineFx.Bobcat.Http`, `WolverineFx.Bobcat.EventModel`) |
-| JasperFx.Events | 3.21.1, through Wolverine and Marten |
-| Marten | 10.0.0-rc.5, through `WolverineFx.Http.Marten` |
+| Bobcat | 1.3.7 (`Bobcat`, `Bobcat.Xunit`, `Bobcat.Generators`; `Bobcat.EventModel` 1.3.5 through `WolverineFx.Bobcat.EventModel`, which `write-specs` runs on); the first two chapters were imported with the `bobcat` tool `Bobcat.Console` 1.2.0, batches 1 to 3 with 1.2.2, batch 4 with 1.2.5 |
+| Wolverine | 7.0.1 (`WolverineFx.Http.Marten`, `WolverineFx.RuntimeCompilation`, `WolverineFx.Bobcat`, `WolverineFx.Bobcat.Http`, `WolverineFx.Bobcat.EventModel`) |
+| JasperFx.Events | 3.24.1, through Wolverine and Marten |
+| Marten | 10.0.1, through `WolverineFx.Http.Marten` |
 
 `write-specs --acts board` (JasperFx/wolverine#6004) is in rc.2, where `board` is the default; the
 committed specs were written with a local build of `main` before rc.2 shipped. Everything committed builds

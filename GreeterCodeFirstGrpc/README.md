@@ -13,8 +13,8 @@ pages of the Wolverine docs.
 
 | Package | Version | Used by |
 |---------|---------|---------|
-| WolverineFx.Grpc | 7.0.0-rc.6 | Server |
-| WolverineFx.RuntimeCompilation | 7.0.0-rc.6 | Server |
+| WolverineFx.Grpc | 7.0.1 | Server |
+| WolverineFx.RuntimeCompilation | 7.0.1 | Server |
 | protobuf-net.Grpc | 1.2.2 | Messages, Client |
 | Grpc.Net.Client | 2.76.0 | Client, tests |
 | Alba | 9.0.0 | tests |

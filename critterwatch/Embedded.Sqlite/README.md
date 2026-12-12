@@ -30,7 +30,7 @@ dotnet run --project InventoryService
 
 Then:
 
-- <http://localhost:5000/critterwatch> — the console
+- <http://localhost:5310/critterwatch> — the console (port set in `InventoryService/Properties/launchSettings.json`)
 - `POST /inventory/receive` with `{"productId":"widget","name":"Widget","quantity":5}`
 - `GET /inventory/widget`
 

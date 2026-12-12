@@ -8,7 +8,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Polecat" Version="6.0.0-rc.5" />
+    <PackageReference Include="Polecat" Version="6.0.0" />
   </ItemGroup>
 
 </Project>

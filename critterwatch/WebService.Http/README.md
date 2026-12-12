@@ -45,6 +45,9 @@ receiver's HTTP endpoint.)
   the telemetry URI string and whose `BaseAddress` is that URI (the transport does
   `IHttpClientFactory.CreateClient(outboundUri)` and POSTs to `client.BaseAddress`).
 - `MapWolverineHttpTransportEndpoints()` so the console can POST operator commands **back** to this service.
+  `controlUri` is this service's own batch route, `{its ASPNETCORE_URLS address}/_wolverine/batch/critterwatch-control`:
+  CritterWatch 2.0 refuses a `/_wolverine/invoke` control URI at startup, and the 2.0 console POSTs to the
+  URI the service advertises, so it has to be the service's real address.
 
 > ℹ️ **The control channel (console → service) needs WolverineFx ≥ 6.24.0.** On 6.23.1 and earlier the send
 > side resolved its `HttpClient` by using the outbound URI as an `IHttpClientFactory` client *name* and then

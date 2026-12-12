@@ -45,16 +45,17 @@ Three decisions:
 
 | Package | Version |
 |---------|---------|
-| WolverineFx.Http.Marten (brings WolverineFx, WolverineFx.Marten, Marten 10.0.0-rc.5) | 7.0.0-rc.7 |
-| WolverineFx.RuntimeCompilation | 7.0.0-rc.7 |
-| JasperFx, JasperFx.Events, JasperFx.SourceGenerator | 3.22.0 |
-| WolverineFx.Bobcat.Http (tests) | 7.0.0-rc.7 |
-| Bobcat, Bobcat.Xunit, Bobcat.Generators (tests) | 1.3.3 |
+| WolverineFx.Http.Marten (brings WolverineFx, WolverineFx.Marten, Marten 10.0.1) | 7.0.1 |
+| WolverineFx.RuntimeCompilation | 7.0.1 |
+| JasperFx.SourceGenerator | 3.24.1 |
+| WolverineFx.Bobcat.Http (tests) | 7.0.1 |
+| Bobcat, Bobcat.Xunit, Bobcat.Generators (tests) | 1.3.7 |
 | Alba (tests) | 9.0.0 |
 | xunit.v3 (tests) | 4.0.4 |
 
-Versions live in [Directory.Build.props](Directory.Build.props). JasperFx is pinned above the 3.21.2 that Wolverine
-and Marten bring, and the source generator with it, which writes the evolvers for the `[BoundaryAggregate]` types.
+Versions live in [Directory.Build.props](Directory.Build.props). JasperFx and JasperFx.Events 3.24.1 come with
+Wolverine and Marten; the source generator is referenced at the same version, and writes the evolvers for the
+`[BoundaryAggregate]` types.
 
 ## Running it
 

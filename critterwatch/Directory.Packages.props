@@ -1,15 +1,17 @@
 <Project>
 
   <!-- Central pin set for the CritterWatch samples island. Aligned to CritterWatch
-       1.5.0's dependency closure (its nuspecs and CritterWatch's own Directory.Packages.props
-       at the v1.5.0 tag). CritterWatch 1.5.0 is published to nuget.org, so the samples
-       resolve everything from nuget.org — no local feed needed. Embedded.Sqlite used to carry
-       its own nested island pinned to a local 1.1 pack; it inherits this one now.
+       2.0.0's dependency closure (its nuspecs): the .NET 11 Critter Stack train — Wolverine 7,
+       Marten 10, Polecat 6, Fisher 2, JasperFx 3, Npgsql 11 — with CritterWatch.Aspire built
+       against Aspire.Hosting 13.6. Everything restores from nuget.org; no local feed.
        Bump these together at release time, then re-run the per-solution Aspire battery. -->
 
   <PropertyGroup>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
-    <CritterWatchVersion>1.5.0</CritterWatchVersion>
+    <CritterWatchVersion>2.0.0</CritterWatchVersion>
+    <WolverineVersion>7.0.1</WolverineVersion>
+    <!-- Keep the Aspire.AppHost.Sdk version in each AppHost/AppHost.csproj equal to this one. -->
+    <AspireVersion>13.6.5</AspireVersion>
   </PropertyGroup>
 
   <ItemGroup Label="CritterWatch (nuget.org)">
@@ -17,49 +19,51 @@
     <PackageVersion Include="CritterWatch.SqlServer" Version="$(CritterWatchVersion)" />
     <PackageVersion Include="CritterWatch.Sqlite" Version="$(CritterWatchVersion)" />
     <PackageVersion Include="CritterWatch.Services" Version="$(CritterWatchVersion)" />
+    <PackageVersion Include="CritterWatch.Aspire" Version="$(CritterWatchVersion)" />
+    <PackageVersion Include="CritterWatch.Mcp" Version="$(CritterWatchVersion)" />
     <PackageVersion Include="Wolverine.CritterWatch" Version="$(CritterWatchVersion)" />
     <PackageVersion Include="Wolverine.CritterWatch.Http" Version="$(CritterWatchVersion)" />
   </ItemGroup>
 
-  <ItemGroup Label="Wolverine (6.64.0 — exactly what CritterWatch 1.5.0 depends on)">
-    <PackageVersion Include="WolverineFx" Version="6.64.0" />
-    <PackageVersion Include="WolverineFx.RuntimeCompilation" Version="6.64.0" />
-    <PackageVersion Include="WolverineFx.Http" Version="6.64.0" />
-    <PackageVersion Include="WolverineFx.Marten" Version="6.64.0" />
-    <PackageVersion Include="WolverineFx.Http.Marten" Version="6.64.0" />
-    <PackageVersion Include="WolverineFx.Polecat" Version="6.64.0" />
-    <PackageVersion Include="WolverineFx.Http.Polecat" Version="6.64.0" />
-    <PackageVersion Include="WolverineFx.Fisher" Version="6.64.0" />
-    <PackageVersion Include="WolverineFx.Http.Fisher" Version="6.64.0" />
-    <PackageVersion Include="WolverineFx.Postgresql" Version="6.64.0" />
-    <PackageVersion Include="WolverineFx.SqlServer" Version="6.64.0" />
-    <PackageVersion Include="WolverineFx.RabbitMQ" Version="6.64.0" />
-    <PackageVersion Include="WolverineFx.AmazonSqs" Version="6.64.0" />
-    <PackageVersion Include="WolverineFx.AzureServiceBus" Version="6.64.0" />
-    <PackageVersion Include="WolverineFx.Kafka" Version="6.64.0" />
-    <PackageVersion Include="WolverineFx.Redis" Version="6.64.0" />
-    <PackageVersion Include="WolverineFx.Pubsub" Version="6.64.0" />
+  <ItemGroup Label="Wolverine (7.0.1 — exactly what CritterWatch 2.0.0 depends on)">
+    <PackageVersion Include="WolverineFx" Version="$(WolverineVersion)" />
+    <PackageVersion Include="WolverineFx.RuntimeCompilation" Version="$(WolverineVersion)" />
+    <PackageVersion Include="WolverineFx.Http" Version="$(WolverineVersion)" />
+    <PackageVersion Include="WolverineFx.Marten" Version="$(WolverineVersion)" />
+    <PackageVersion Include="WolverineFx.Http.Marten" Version="$(WolverineVersion)" />
+    <PackageVersion Include="WolverineFx.Polecat" Version="$(WolverineVersion)" />
+    <PackageVersion Include="WolverineFx.Http.Polecat" Version="$(WolverineVersion)" />
+    <PackageVersion Include="WolverineFx.Fisher" Version="$(WolverineVersion)" />
+    <PackageVersion Include="WolverineFx.Http.Fisher" Version="$(WolverineVersion)" />
+    <PackageVersion Include="WolverineFx.Postgresql" Version="$(WolverineVersion)" />
+    <PackageVersion Include="WolverineFx.SqlServer" Version="$(WolverineVersion)" />
+    <PackageVersion Include="WolverineFx.RabbitMQ" Version="$(WolverineVersion)" />
+    <PackageVersion Include="WolverineFx.AmazonSqs" Version="$(WolverineVersion)" />
+    <PackageVersion Include="WolverineFx.AzureServiceBus" Version="$(WolverineVersion)" />
+    <PackageVersion Include="WolverineFx.Kafka" Version="$(WolverineVersion)" />
+    <PackageVersion Include="WolverineFx.Redis" Version="$(WolverineVersion)" />
+    <PackageVersion Include="WolverineFx.Pubsub" Version="$(WolverineVersion)" />
   </ItemGroup>
 
-  <ItemGroup Label="Event stores (exactly CritterWatch 1.5.0's closure)">
-    <PackageVersion Include="Marten" Version="9.59.0" />
-    <PackageVersion Include="Polecat" Version="5.50.0" />
-    <PackageVersion Include="Fisher" Version="1.29.0" />
-    <PackageVersion Include="JasperFx" Version="2.102.0" />
-    <PackageVersion Include="JasperFx.Events" Version="2.102.0" />
-    <PackageVersion Include="JasperFx.Events.SourceGenerator" Version="2.102.0" />
-    <PackageVersion Include="Npgsql" Version="9.0.4" />
+  <ItemGroup Label="Event stores (exactly CritterWatch 2.0.0's closure)">
+    <PackageVersion Include="Marten" Version="10.0.1" />
+    <PackageVersion Include="Polecat" Version="6.0.0" />
+    <PackageVersion Include="Fisher" Version="2.0.0" />
+    <PackageVersion Include="JasperFx" Version="3.24.1" />
+    <PackageVersion Include="JasperFx.Events" Version="3.24.1" />
+    <PackageVersion Include="JasperFx.Events.SourceGenerator" Version="3.24.1" />
+    <PackageVersion Include="Npgsql" Version="11.0.0" />
   </ItemGroup>
 
-  <ItemGroup Label="Aspire (host + container resources + testing)">
-    <PackageVersion Include="Aspire.Hosting.AppHost" Version="9.5.0" />
-    <PackageVersion Include="Aspire.Hosting.PostgreSQL" Version="9.5.0" />
-    <PackageVersion Include="Aspire.Hosting.RabbitMQ" Version="9.5.0" />
-    <PackageVersion Include="Aspire.Hosting.Kafka" Version="9.5.0" />
-    <PackageVersion Include="Aspire.Hosting.Redis" Version="9.5.0" />
-    <PackageVersion Include="Aspire.Hosting.SqlServer" Version="9.5.0" />
-    <PackageVersion Include="Aspire.Hosting.Azure.ServiceBus" Version="9.5.0" />
-    <PackageVersion Include="Aspire.Hosting.Testing" Version="9.5.0" />
+  <ItemGroup Label="Aspire 13.6 (host + container resources + testing)">
+    <PackageVersion Include="Aspire.Hosting.AppHost" Version="$(AspireVersion)" />
+    <PackageVersion Include="Aspire.Hosting.PostgreSQL" Version="$(AspireVersion)" />
+    <PackageVersion Include="Aspire.Hosting.RabbitMQ" Version="$(AspireVersion)" />
+    <PackageVersion Include="Aspire.Hosting.Kafka" Version="$(AspireVersion)" />
+    <PackageVersion Include="Aspire.Hosting.Redis" Version="$(AspireVersion)" />
+    <PackageVersion Include="Aspire.Hosting.SqlServer" Version="$(AspireVersion)" />
+    <PackageVersion Include="Aspire.Hosting.Azure.ServiceBus" Version="$(AspireVersion)" />
+    <PackageVersion Include="Aspire.Hosting.Testing" Version="$(AspireVersion)" />
   </ItemGroup>
 
   <ItemGroup Label="Telemetry (Metrics.Prometheus sample — meter-only services + Prometheus exporter)">

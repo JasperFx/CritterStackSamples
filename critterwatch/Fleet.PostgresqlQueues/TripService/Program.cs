@@ -39,7 +39,6 @@ public static class TripServiceProgram
         // leader-owned agent-assignment changes, and Solo has no leader/agent distribution (the command
         // silently no-ops). A single Balanced node elects itself leader and runs every agent locally.
         opts.Durability.Mode = DurabilityMode.Balanced;
-        opts.EnableAutomaticFailureAcks = false;
 
         var connectionString = SampleConnections.Postgres();
 
@@ -82,6 +81,17 @@ public static class TripServiceProgram
                 // transport/queue schema is shared (wolverine_queues); the event data is isolated.
                 m.DatabaseSchemaName = "trips";
                 m.DisableNpgsqlLogging = true;
+
+                // CritterWatch's event query filters, conversation view and Document Explorer read these. Marten 10
+                // keeps event and document metadata opt-in, so turn on what the console needs.
+                m.Events.MetadataConfig.CorrelationIdEnabled = true;
+                m.Events.MetadataConfig.CausationIdEnabled = true;
+                m.Policies.ForAllDocuments(x =>
+                {
+                    x.Metadata.CorrelationId.Enabled = true;
+                    x.Metadata.CausationId.Enabled = true;
+                    x.Metadata.LastModifiedBy.Enabled = true;
+                });
 
                 // Three async projections give CritterWatch's Projections / rebuild UI real targets:
                 //  - TripProjection      : single-stream snapshot, also publishes ContinueTrip side effects

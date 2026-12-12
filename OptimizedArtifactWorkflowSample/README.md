@@ -19,8 +19,8 @@ Production column for its own code by default; the sample spells all of it out s
 
 | Package | Version |
 |---------|---------|
-| WolverineFx.Http.Marten (brings WolverineFx, WolverineFx.Http, WolverineFx.Marten and Marten) | 7.0.0-rc.6 |
-| WolverineFx.RuntimeCompilation (Debug builds only) | 7.0.0-rc.6 |
+| WolverineFx.Http.Marten (brings WolverineFx, WolverineFx.Http, WolverineFx.Marten and Marten) | 7.0.1 |
+| WolverineFx.RuntimeCompilation (Debug builds only) | 7.0.1 |
 | Alba (tests) | 9.0.0 |
 | xunit.v3 (tests) | 4.0.4 |
 

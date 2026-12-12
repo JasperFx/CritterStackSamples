@@ -12,8 +12,8 @@ the [configuration](https://wolverinefx.io/guide/configuration.html),
 
 | Package | Version |
 |---------|---------|
-| WolverineFx.Http (brings WolverineFx) | 7.0.0-rc.6 |
-| WolverineFx.RuntimeCompilation | 7.0.0-rc.6 |
+| WolverineFx.Http (brings WolverineFx) | 7.0.1 |
+| WolverineFx.RuntimeCompilation | 7.0.1 |
 | Alba (tests) | 9.0.0 |
 | xunit.v3 (tests) | 4.0.4 |
 

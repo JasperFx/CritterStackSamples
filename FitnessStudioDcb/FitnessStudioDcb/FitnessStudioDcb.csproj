@@ -7,9 +7,6 @@
          image would reference this in Debug only and ship pre-generated code instead -->
     <PackageReference Include="WolverineFx.RuntimeCompilation" Version="$(WolverineVersion)" />
 
-    <!-- Newer than the JasperFx that Wolverine and Marten depend on -->
-    <PackageReference Include="JasperFx" Version="$(JasperFxVersion)" />
-    <PackageReference Include="JasperFx.Events" Version="$(JasperFxVersion)" />
     <!-- The source generator that writes the evolvers for the [BoundaryAggregate] types -->
     <PackageReference Include="JasperFx.SourceGenerator" Version="$(JasperFxVersion)" />
   </ItemGroup>

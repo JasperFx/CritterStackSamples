@@ -44,11 +44,11 @@ the repository root. Somebody can copy one folder out and it still builds.
 
 | Family | Version today | Property |
 |--------|---------------|----------|
-| WolverineFx.* | 7.0.0-rc.6 | `$(WolverineVersion)` |
-| Marten | 10.0.0-rc.5 | `$(MartenVersion)` |
-| Polecat | 6.0.0-rc.5 | `$(PolecatVersion)` |
-| Fisher | 2.0.0-rc.5 | `$(FisherVersion)` |
-| Bobcat, Bobcat.Xunit, Bobcat.Generators | 1.3.3 (WolverineFx.Bobcat's own floor) | `$(BobcatVersion)` |
+| WolverineFx.* | 7.0.1 | `$(WolverineVersion)` |
+| Marten | 10.0.1 | `$(MartenVersion)` |
+| Polecat | 6.0.0 | `$(PolecatVersion)` |
+| Fisher | 2.0.0 | `$(FisherVersion)` |
+| Bobcat, Bobcat.Xunit, Bobcat.Generators | 1.3.7 (WolverineFx.Bobcat 7.0.1 brings 1.3.5) | `$(BobcatVersion)` |
 | Alba | 9.0.0 | `$(AlbaVersion)` |
 | xunit.v3 | 4.0.4 | |
 | Aspire.Hosting.* | 13.6.5 | |
@@ -64,7 +64,7 @@ Reference Marten, Polecat or Fisher directly only to pin a newer store than the 
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <WolverineVersion>7.0.0-rc.6</WolverineVersion>
+    <WolverineVersion>7.0.1</WolverineVersion>
     <AlbaVersion>9.0.0</AlbaVersion>
   </PropertyGroup>
 </Project>

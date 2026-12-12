@@ -13,8 +13,8 @@ It goes with the [gRPC samples](https://wolverine.netlify.app/guide/grpc/samples
 
 | Package | Version | Used by |
 |---------|---------|---------|
-| WolverineFx.Grpc | 7.0.0-rc.6 | Server (brings Grpc.AspNetCore) |
-| WolverineFx.RuntimeCompilation | 7.0.0-rc.6 | Server |
+| WolverineFx.Grpc | 7.0.1 | Server (brings Grpc.AspNetCore) |
+| WolverineFx.RuntimeCompilation | 7.0.1 | Server |
 | Grpc.Tools, Grpc.Core.Api | 2.76.0 | Messages |
 | Google.Protobuf | 3.31.1 | Messages |
 | Grpc.Net.Client | 2.76.0 | Client, tests |

@@ -75,9 +75,10 @@ Wolverine transport schema**. So for the console to actually receive a service's
 every monitored service must use the SAME Wolverine transport schema** for that control queue — otherwise
 each writes to its own private `critterwatch` table and the console never sees it.
 
-- **Do:** let console + all services use the **same** transport schema. Since CritterWatch 1.0 (#1025; tracked as CritterWatch#1126) the
-  console's is fixed at `critterwatch_wolverine` (`AddCritterWatch` pins it; `configureWolverine` can't
-  override it), so every service passes `transportSchema: "critterwatch_wolverine"`. Each service still keeps its OWN distinct **Polecat event-store** schema
+- **Do:** let console + all services use the **same** transport schema. Here that is `critterwatch_wolverine`:
+  the console passes `transportSchema: "critterwatch_wolverine"` and so does every service. (CritterWatch
+  1.0.0/1.0.1 forced that schema on the console; later releases, 2.0 included, leave it to you, so the
+  console has to name it too.) Each service still keeps its OWN distinct **Polecat event-store** schema
   (`trips` / `repair_shop` / `incidents`) — only the transport/queue schema must coincide.
 - **Don't:** leave a service on Wolverine's default transport schema, or give it a private one — either
   isolates its `critterwatch` queue table and silently breaks delivery to the console.
@@ -135,11 +136,8 @@ dotnet test --filter "Category!=DockerRequired"   # skip the container battery
 ## Packages
 
 Consumes the **published** CritterWatch NuGets (`CritterWatch.SqlServer`, `Wolverine.CritterWatch`) — never
-a project reference into the CritterWatch repo. The SQL Server DB-queue control channel depends on the
-local `WolverineFx.SqlServer` **6.14.1-cw3252** pin (the #531 / `wolverine#3248` fix). Versions are
-centrally pinned in `../Directory.Packages.props` (Central Package Management is on for this island),
-resolved from the local feed via the gitignored `../nuget.config` until CritterWatch 1.0 publishes to
-nuget.org.
+a project reference into the CritterWatch repo. Versions are centrally pinned in
+`../Directory.Packages.props` (Central Package Management is on for this island) and restore from nuget.org.
 
 ## Notes / deviations
 
