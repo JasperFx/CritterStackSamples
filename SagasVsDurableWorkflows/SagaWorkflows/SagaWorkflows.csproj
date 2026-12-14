@@ -1,6 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
 
   <ItemGroup>
+    <!-- The full package, not just Abstractions: FunctionInvokingChatClient lives here (wolverine#4226 spike) -->
+    <PackageReference Include="Microsoft.Extensions.AI" Version="11.1.0" />
     <!-- Brings WolverineFx.Http, WolverineFx.Marten, WolverineFx and Marten along -->
     <PackageReference Include="WolverineFx.Http.Marten" Version="$(WolverineVersion)" />
     <!-- Wolverine 7 moved the runtime (Roslyn) compiler out of the core package. A production

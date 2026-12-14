@@ -57,8 +57,13 @@ builder.Host.UseWolverine(opts =>
             topology.Message<SagaWorkflows.ChildWorkflows.DeviceProvisioned>();
             topology.Message<SagaWorkflows.ChildWorkflows.DeviceProvisioningFailed>();
             topology.Message<SagaWorkflows.AgentLoop.ToolFinished>();
+            topology.Message<SagaWorkflows.HybridAgentLoop.DurableToolFinished>();
             topology.ConfigureQueues(queue => queue.UseDurableInbox());
         });
+
+    // wolverine#4226 spike: a model turn is a message on its own queue, so the parallelism cap, retries and rate
+    // limits for model calls are ordinary endpoint policy
+    opts.PublishMessage<SagaWorkflows.HybridAgentLoop.TakeTurn>().ToLocalQueue("agent-turns").MaximumParallelMessages(5);
 
     // Anything else: try three times in all, then dead letter. A dead lettered step sends its
     // Fault<T> back to a saga that declared a Compensate or Handle(Fault<T>) for it
@@ -77,6 +82,7 @@ builder.Host.UseWolverine(opts =>
 
 builder.Services.AddWolverineHttp();
 builder.Services.AddFakeExternalSystems();
+SagaWorkflows.HybridAgentLoop.HybridAgentLoopRegistration.AddHybridAgentLoop(builder.Services);
 
 // The polling saga reads the time through TimeProvider, and so does Wolverine when one is registered: what counts as
 // due, and when a delay starts. A test swaps in a clock it can move
