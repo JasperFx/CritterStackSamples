@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using Marten;
 using Microsoft.Extensions.AI;
 using SagaWorkflows.HybridAgentLoop;
@@ -6,8 +5,8 @@ using Wolverine.Tracking;
 
 namespace SagaWorkflows.Tests;
 
-// Spike for wolverine#4226: the hybrid loop (FICC inside a turn, a saga between turns) against real
-// Microsoft.Extensions.AI 11.1.0, compared with option A (FICC owns the whole loop inside one handler)
+// The hybrid agent loop: FunctionInvokingChatClient inside a turn, a saga between turns, on Microsoft.Extensions.AI
+// 11.1.0. The scripted model fails chosen calls with a 429 and records any request a real provider would refuse
 public class HybridAgentLoopTests(AppFixture fixture) : WorkflowContext(fixture)
 {
     private ScriptedChatClient Model => Service<ScriptedChatClient>();
@@ -20,8 +19,6 @@ public class HybridAgentLoopTests(AppFixture fixture) : WorkflowContext(fixture)
         await using var session = Host.DocumentStore().QuerySession();
         return await session.Query<RefundIssued>().CountAsync(x => x.Order == number);
     }
-
-    private static void log(string line) => TestContext.Current.TestOutputHelper?.WriteLine(line);
 
     [Fact]
     public async Task read_only_tools_run_inline_and_the_run_answers_in_one_turn()
@@ -51,14 +48,12 @@ public class HybridAgentLoopTests(AppFixture fixture) : WorkflowContext(fixture)
         approval.GatedByFicc.ShouldBeFalse();
         (await refundsFor(number)).ShouldBe(0);
 
-        // The transcript went through Marten. Check FICC's output survived the round trip
+        // The transcript went through Marten, and FICC's output came back intact
         var stored = await LoadSaga<HybridRun>(id);
         var contents = stored!.Transcript.SelectMany(x => x.Contents).ToList();
         contents.OfType<FunctionCallContent>().Select(x => x.Name).ShouldBe(["lookup_order", "refund_policy", "issue_refund"]);
         contents.OfType<FunctionResultContent>().Count().ShouldBe(2);
-        var argument = contents.OfType<FunctionCallContent>().Single(x => x.Name == "issue_refund").Arguments!["order"];
-        log($"Marten round trip: tool argument came back as {argument?.GetType().Name}");
-        HybridTools.Text(argument).ShouldBe(number);
+        contents.OfType<FunctionCallContent>().Single(x => x.Name == "issue_refund").Arg("order").ShouldBe(number);
 
         var approved = await Run(new Approve(id, approval.ApprovalId, Approved: true));
 
@@ -69,7 +64,7 @@ public class HybridAgentLoopTests(AppFixture fixture) : WorkflowContext(fixture)
     }
 
     [Fact]
-    public async Task option_a_a_429_after_the_refund_refunds_twice()
+    public async Task one_handler_loop_refunds_twice_when_a_later_model_call_fails()
     {
         var number = order();
         var id = Guid.NewGuid();
@@ -89,7 +84,7 @@ public class HybridAgentLoopTests(AppFixture fixture) : WorkflowContext(fixture)
     }
 
     [Fact]
-    public async Task hybrid_a_429_after_the_refund_does_not_refund_again()
+    public async Task hybrid_loop_does_not_refund_again_when_a_later_model_call_fails()
     {
         var number = order();
         var id = Guid.NewGuid();
@@ -109,7 +104,7 @@ public class HybridAgentLoopTests(AppFixture fixture) : WorkflowContext(fixture)
     }
 
     [Fact]
-    public async Task hybrid_a_429_inside_a_turn_reruns_that_turns_inline_tools()
+    public async Task a_failed_model_call_inside_a_turn_reruns_that_turns_inline_tools()
     {
         var number = order();
         var id = Guid.NewGuid();
@@ -119,13 +114,13 @@ public class HybridAgentLoopTests(AppFixture fixture) : WorkflowContext(fixture)
 
         await Run(new StartAgent(id, $"research order {number}", MaxTurns: 5));
 
-        // The honest cost of inline tools: the whole turn is the unit of durability, so they ran twice
+        // The cost of inline tools: the whole turn is the unit of durability, so they ran twice
         Ledger.Count("lookup_order", number).ShouldBe(2);
         Ledger.Count("refund_policy", number).ShouldBe(2);
     }
 
     [Fact]
-    public async Task a_crash_between_the_effect_and_the_commit_runs_the_database_effect_once()
+    public async Task a_failure_between_the_effect_and_the_commit_writes_the_database_effect_once()
     {
         var number = order();
         var id = Guid.NewGuid();
@@ -154,15 +149,13 @@ public class HybridAgentLoopTests(AppFixture fixture) : WorkflowContext(fixture)
         var id = Guid.NewGuid();
 
         var asked = await Run(new StartAgent(id, $"replace order {number}", MaxTurns: 5));
-        log("Executed after the first turn: " + string.Join(", ", asked.Executed.AllMessages().Select(x => x.GetType().Name)));
 
         asked.Executed.MessagesOf<HybridStuck>().ShouldBeEmpty();
-        var request = Service<Warehouse>().Requests.Single(x => x.HybridRunId == id);
         asked.Executed.MessagesOf<HybridAnswered>().ShouldBeEmpty();
+        var request = Service<Warehouse>().Requests.Single(x => x.HybridRunId == id);
 
         // FICC invoked neither call in the mixed response, so the inline lookup ran as a durable message as well
         asked.Executed.SingleMessage<LookupOrder>().Order.ShouldBe(number);
-        (await LoadSaga<HybridRun>(id))!.InlineCallsRunDurably.ShouldBe(1);
         Ledger.Count("lookup_order", number).ShouldBe(1);
 
         // Days later, from outside the process
@@ -201,9 +194,7 @@ public class HybridAgentLoopTests(AppFixture fixture) : WorkflowContext(fixture)
         var asked = await Run(new StartAgent(id, $"email order {number}", MaxTurns: 5));
         var declined = await Run(new Approve(id, asked.Executed.SingleMessage<ApprovalNeeded>().ApprovalId, false));
 
-        var answer = declined.Executed.SingleMessage<HybridAnswered>().Answer;
-        log("Answer after FICC rejected the call: " + answer);
-        answer.ShouldContain("The user declined this action");
+        declined.Executed.SingleMessage<HybridAnswered>().Answer.ShouldContain("The user declined this action");
         Ledger.Count("send_email", number).ShouldBe(0);
         Model.ViolationsFor(id).ShouldBeEmpty();
     }
@@ -220,22 +211,21 @@ public class HybridAgentLoopTests(AppFixture fixture) : WorkflowContext(fixture)
     }
 
     [Fact]
-    public async Task an_inline_loop_is_bounded_by_ficc_not_by_the_saga_turn_limit()
+    public async Task ficc_bounds_the_loop_inside_a_turn_not_the_saga_turn_limit()
     {
         var id = Guid.NewGuid();
 
         var session = await Run(new StartAgent(id, $"find order {order()}", MaxTurns: 2));
 
-        log($"Model calls: {Model.CallsFor(id)}; outcome: " + string.Join(", ",
-            session.Executed.AllMessages().Where(x => x is HybridAnswered or HybridGaveUp or HybridStuck)));
-
-        // One saga turn, many model calls: the saga's MaxTurns never saw them
+        // One saga turn, seven model calls: FICC's six iterations with tools, then one without them, which answers.
+        // The saga's MaxTurns never saw them, so a spending limit has to count model calls, not turns
         session.Executed.MessagesOf<TakeTurn>().Count().ShouldBe(1);
-        Model.CallsFor(id).ShouldBeGreaterThan(2);
+        Model.CallsFor(id).ShouldBe(HybridAgentModel.MaximumIterationsPerTurn + 1);
+        session.Executed.SingleMessage<HybridAnswered>().Answer.ShouldBe("I could not find it");
     }
 
     [Fact]
-    public void ficc_output_survives_wolverines_message_serializer()
+    public void a_turn_survives_wolverines_message_serializer()
     {
         // The path a TurnCompleted or TakeTurn takes when it is recovered from the durable inbox after a crash
         var serializer = Service<Wolverine.Runtime.IWolverineRuntime>().Options.DefaultSerializer;
@@ -252,38 +242,10 @@ public class HybridAgentLoopTests(AppFixture fixture) : WorkflowContext(fixture)
 
         var contents = copy.Added.SelectMany(x => x.Contents).ToList();
         contents.Select(x => x.GetType().Name).ShouldBe(["FunctionCallContent", "FunctionResultContent", "ToolApprovalRequestContent"]);
-        var argument = contents.OfType<FunctionCallContent>().Single().Arguments!["order"];
-        log($"Wolverine serializer {serializer.GetType().Name}: argument came back as {argument?.GetType().Name}");
-        HybridTools.Text(argument).ShouldBe("123");
+        contents.OfType<FunctionCallContent>().Single().Arg("order").ShouldBe("123");
 
         var request = contents.OfType<ToolApprovalRequestContent>().Single();
         request.RequestId.ShouldBe("ficc_call_1");
         ((FunctionCallContent)request.ToolCall).Name.ShouldBe("send_email");
-
-        log("Marten serializer: " + Host.DocumentStore().Options.Serializer().GetType().Name);
-    }
-
-    [Fact]
-    public async Task per_step_cost_inline_versus_durable_read_tools()
-    {
-        const int runs = 15;
-
-        // Warm up both paths so code generation is not timed
-        await Run(new StartAgent(Guid.NewGuid(), $"research order {order()}", 5, ToolMode.Hybrid));
-        await Run(new StartAgent(Guid.NewGuid(), $"research order {order()}", 5, ToolMode.AllDurable));
-
-        foreach (var mode in new[] { ToolMode.Hybrid, ToolMode.AllDurable, ToolMode.Hybrid, ToolMode.AllDurable })
-        {
-            var timer = Stopwatch.StartNew();
-            var envelopes = 0;
-            for (var i = 0; i < runs; i++)
-            {
-                var session = await Run(new StartAgent(Guid.NewGuid(), $"research order {order()}", 5, mode));
-                session.Executed.SingleMessage<HybridAnswered>();
-                envelopes += session.Executed.AllMessages().Count();
-            }
-
-            log($"{mode,-10} {timer.Elapsed.TotalMilliseconds / runs,7:F1} ms per run, {envelopes / runs} envelopes per run");
-        }
     }
 }

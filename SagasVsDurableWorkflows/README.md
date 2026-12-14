@@ -23,6 +23,7 @@ Every domain was reimplemented from the original's description. No code was copi
 | [ChildWorkflows](SagaWorkflows/ChildWorkflows/) | [Sub-orchestrations](https://learn.microsoft.com/en-us/azure/durable-task/common/durable-task-sub-orchestrations) | Durable Functions | A rollout saga starts a provisioning saga per device and waits for them all |
 | [Polling](SagaWorkflows/Polling/) | [samples-dotnet/src/Polling](https://github.com/temporalio/samples-dotnet/tree/main/src/Polling) (MIT), Durable Functions' [monitor pattern](https://learn.microsoft.com/en-us/azure/durable-task/common/durable-task-monitor) | Temporal, Durable Functions | Ask a slow system until the job is done, backing off, until an overall deadline. The saga reads `TimeProvider`, moves its deadline with `RescheduleScheduled`, cancels what it scheduled with `CancelScheduled`, and an endpoint lists it with `QueryScheduledAsync()` |
 | [AgentLoop](SagaWorkflows/AgentLoop/) | [temporal-ai-agent](https://github.com/temporal-community/temporal-ai-agent) (MIT), Restate's [ai-examples](https://github.com/restatedev/ai-examples) tour of agents | Temporal, Restate | An LLM tool loop: parallel tool calls, a person approves the risky tool, a turn limit, a failed tool fed back to the model |
+| [HybridAgentLoop](SagaWorkflows/HybridAgentLoop/) | Microsoft.Extensions.AI's `FunctionInvokingChatClient` | Microsoft.Extensions.AI | The same loop on `IChatClient`: FICC runs read-only tools inline inside a turn, the saga runs side-effecting and long-running tools as durable messages between turns. Both approval paths, a tool that answers days later, and a test showing the one-handler loop refunding twice |
 
 The "activities" (the bank, the airline, the LLM...) are ordinary Wolverine handlers over in-memory fakes, in the
 same folder as each saga. In a real system they would often be in another service; nothing in the sagas would
@@ -37,6 +38,7 @@ change.
 | Bobcat, Bobcat.Xunit, Bobcat.Generators (specs) | 1.3.7 |
 | WolverineFx.Bobcat (specs) | 7.0.1 |
 | Alba (tests and specs) | 9.0.0 |
+| Microsoft.Extensions.AI (HybridAgentLoop) | 11.1.0 |
 | xunit.v3 (tests and specs) | 4.0.4 |
 
 Everything targets `net10.0`, set once in [Directory.Build.props](Directory.Build.props). Saga compensation

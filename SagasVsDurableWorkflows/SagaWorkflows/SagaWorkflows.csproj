@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
 
   <ItemGroup>
-    <!-- The full package, not just Abstractions: FunctionInvokingChatClient lives here (wolverine#4226 spike) -->
+    <!-- The full package, not just Abstractions: FunctionInvokingChatClient lives here (HybridAgentLoop) -->
     <PackageReference Include="Microsoft.Extensions.AI" Version="11.1.0" />
     <!-- Brings WolverineFx.Http, WolverineFx.Marten, WolverineFx and Marten along -->
     <PackageReference Include="WolverineFx.Http.Marten" Version="$(WolverineVersion)" />

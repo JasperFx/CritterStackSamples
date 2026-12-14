@@ -4,9 +4,10 @@ using Wolverine;
 
 namespace SagaWorkflows.HybridAgentLoop;
 
-// Option A from the #4226 research, for comparison: the direction settled on the issue in September 2026.
-// FunctionInvokingChatClient owns the whole loop inside one handler, and a side-effecting tool is an AIFunction whose
-// invocation is IMessageBus.InvokeAsync. Nothing is recorded between model calls.
+// The version to avoid, kept for comparison: FunctionInvokingChatClient owns the whole loop inside one handler, and a
+// side-effecting tool is an AIFunction whose invocation is IMessageBus.InvokeAsync. Nothing is recorded between model
+// calls, so when a model call fails after the refund and the handler is retried, the loop starts over, the model issues
+// a new call id, and the refund runs again (see one_handler_loop_refunds_twice_when_a_later_model_call_fails)
 
 public record AskInline(Guid RunId, string Question);
 public record InlineAnswered(Guid RunId, string Answer);

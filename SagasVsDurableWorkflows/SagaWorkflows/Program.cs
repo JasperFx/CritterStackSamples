@@ -61,7 +61,7 @@ builder.Host.UseWolverine(opts =>
             topology.ConfigureQueues(queue => queue.UseDurableInbox());
         });
 
-    // wolverine#4226 spike: a model turn is a message on its own queue, so the parallelism cap, retries and rate
+    // The hybrid agent loop: a model turn is a message on its own queue, so the parallelism cap, retries and rate
     // limits for model calls are ordinary endpoint policy
     opts.PublishMessage<SagaWorkflows.HybridAgentLoop.TakeTurn>().ToLocalQueue("agent-turns").MaximumParallelMessages(5);
 

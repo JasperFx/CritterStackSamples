@@ -12,7 +12,6 @@ namespace SagaWorkflows.HybridAgentLoop;
 public class HybridRun : Saga, IRevisioned
 {
     public Guid Id { get; set; }
-    public ToolMode Mode { get; set; }
     public int MaxTurns { get; set; }
     public int Turns { get; set; }
     public List<ChatMessage> Transcript { get; set; } = [];
@@ -21,20 +20,16 @@ public class HybridRun : Saga, IRevisioned
     public List<string> Pending { get; set; } = [];
     public Dictionary<string, string> AwaitingApproval { get; set; } = [];
 
-    // Calls to inline tools that FICC handed back unresolved, which this saga then ran as messages
-    public int InlineCallsRunDurably { get; set; }
-
     public static (HybridRun, TakeTurn) Start(StartAgent command)
     {
         var run = new HybridRun
         {
             Id = command.HybridRunId,
-            Mode = command.Mode,
             MaxTurns = command.MaxTurns,
             Transcript = [new ChatMessage(ChatRole.User, command.Question)]
         };
 
-        return (run, new TakeTurn(run.Id, 1, run.Mode, [..run.Transcript]));
+        return (run, new TakeTurn(run.Id, 1, [..run.Transcript]));
     }
 
     public OutgoingMessages Handle(TurnCompleted completed)
@@ -68,8 +63,6 @@ public class HybridRun : Saga, IRevisioned
                 MarkCompleted();
                 return [new HybridStuck(Id, call.Name, "FICC returned the call unresolved and the tool has no durable form")];
             }
-
-            if (HybridTools.IsInline(Mode, call.Name)) InlineCallsRunDurably++;
 
             if (tool.NeedsApproval)
             {
@@ -146,7 +139,7 @@ public class HybridRun : Saga, IRevisioned
     }
 
     private TakeTurn? nextTurn()
-        => Pending.Count == 0 && AwaitingApproval.Count == 0 ? new TakeTurn(Id, Turns + 1, Mode, [..Transcript]) : null;
+        => Pending.Count == 0 && AwaitingApproval.Count == 0 ? new TakeTurn(Id, Turns + 1, [..Transcript]) : null;
 
     private HashSet<string> resultIds()
         => Transcript.SelectMany(x => x.Contents).OfType<FunctionResultContent>().Select(x => x.CallId).ToHashSet();
