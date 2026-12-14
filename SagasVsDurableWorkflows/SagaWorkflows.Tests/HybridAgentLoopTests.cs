@@ -167,6 +167,25 @@ public class HybridAgentLoopTests(AppFixture fixture) : WorkflowContext(fixture)
     }
 
     [Fact]
+    public async Task a_duplicate_signal_after_the_run_finished_is_dropped_not_dead_lettered()
+    {
+        var number = order();
+        var id = Guid.NewGuid();
+
+        await Run(new StartAgent(id, $"replace order {number}", MaxTurns: 5));
+        var request = Service<Warehouse>().Requests.Single(x => x.HybridRunId == id);
+        await Run(new ReplacementShipped(id, request.CallId, "TRACK-1"));
+        (await LoadSaga<HybridRun>(id)).ShouldBeNull();
+
+        // The warehouse sends its answer a second time, after the run is over
+        var duplicate = await Run(new ReplacementShipped(id, request.CallId, "TRACK-1"));
+
+        duplicate.MovedToErrorQueue.Envelopes().ShouldBeEmpty();
+        duplicate.Executed.MessagesOf<TakeTurn>().ShouldBeEmpty();
+        duplicate.Executed.MessagesOf<HybridAnswered>().ShouldBeEmpty();
+    }
+
+    [Fact]
     public async Task an_inline_tool_behind_ficc_approval_survives_the_saga_round_trip()
     {
         var number = order();

@@ -65,6 +65,12 @@ builder.Host.UseWolverine(opts =>
     // limits for model calls are ordinary endpoint policy
     opts.PublishMessage<SagaWorkflows.HybridAgentLoop.TakeTurn>().ToLocalQueue("agent-turns").MaximumParallelMessages(5);
 
+    // A failed model call (a 429, say) retries the turn after a pause, not straight away. The Wolverine docs use 1, 5 and
+    // 15 seconds; these are shorter only so the tests that fail a model call, or a tool with a 503, stay fast.
+    // Registered ahead of the catch-all below, because the first rule that matches an exception wins
+    opts.OnException<HttpRequestException>()
+        .RetryWithCooldown(100.Milliseconds(), 250.Milliseconds(), 500.Milliseconds());
+
     // Anything else: try three times in all, then dead letter. A dead lettered step sends its
     // Fault<T> back to a saga that declared a Compensate or Handle(Fault<T>) for it
     opts.OnException<Exception>().RetryTimes(2);
