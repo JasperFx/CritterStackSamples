@@ -23,6 +23,7 @@ Every domain was reimplemented from the original's description. No code was copi
 | [ChildWorkflows](SagaWorkflows/ChildWorkflows/) | [Sub-orchestrations](https://learn.microsoft.com/en-us/azure/durable-task/common/durable-task-sub-orchestrations) | Durable Functions | A rollout saga starts a provisioning saga per device and waits for them all |
 | [Polling](SagaWorkflows/Polling/) | [samples-dotnet/src/Polling](https://github.com/temporalio/samples-dotnet/tree/main/src/Polling) (MIT), Durable Functions' [monitor pattern](https://learn.microsoft.com/en-us/azure/durable-task/common/durable-task-monitor) | Temporal, Durable Functions | Ask a slow system until the job is done, backing off, until an overall deadline. The saga reads `TimeProvider`, moves its deadline with `RescheduleScheduled`, cancels what it scheduled with `CancelScheduled`, and an endpoint lists it with `QueryScheduledAsync()` |
 | [AgentLoop](SagaWorkflows/AgentLoop/) | [temporal-ai-agent](https://github.com/temporal-community/temporal-ai-agent) (MIT), Restate's [ai-examples](https://github.com/restatedev/ai-examples) tour of agents | Temporal, Restate | An LLM tool loop: parallel tool calls, a person approves the risky tool, a turn limit, a failed tool fed back to the model |
+| [HybridAgentLoop](SagaWorkflows/HybridAgentLoop/) | Microsoft.Extensions.AI's `FunctionInvokingChatClient` | Microsoft.Extensions.AI | The same loop on `IChatClient`: FICC runs read-only tools inline inside a turn, the saga runs side-effecting and long-running tools as durable messages between turns. Both approval paths, a tool that answers days later, and a test showing the one-handler loop refunding twice |
 
 The "activities" (the bank, the airline, the LLM...) are ordinary Wolverine handlers over in-memory fakes, in the
 same folder as each saga. In a real system they would often be in another service; nothing in the sagas would
@@ -37,6 +38,7 @@ change.
 | Bobcat, Bobcat.Xunit, Bobcat.Generators (specs) | 1.3.7 |
 | WolverineFx.Bobcat (specs) | 7.0.1 |
 | Alba (tests and specs) | 9.0.0 |
+| Microsoft.Extensions.AI (HybridAgentLoop) | 11.1.0 |
 | xunit.v3 (tests and specs) | 4.0.4 |
 
 Everything targets `net10.0`, set once in [Directory.Build.props](Directory.Build.props). Saga compensation
@@ -106,9 +108,10 @@ dotnet test --solution SagasVsDurableWorkflows.slnx
 dotnet test --project SagaWorkflows.Tests --filter-class "*TripBookingTests"
 ```
 
-The tests need PostgreSQL. [SagaWorkflows.Tests](SagaWorkflows.Tests/) has 34 tests, the evaluation's and the polling saga's: most send a
-message (or an HTTP request through Alba) and wait for everything it set off with a tracked session, time is moved
-forward with `PlayScheduledMessagesAsync()`, and a few call the saga's methods directly, because they are pure functions.
+The tests need PostgreSQL. [SagaWorkflows.Tests](SagaWorkflows.Tests/) has 47 tests: the evaluation's, the polling
+saga's and the two agent loops'. Most send a message (or an HTTP request through Alba) and wait for everything it set
+off with a tracked session, time is moved forward with `PlayScheduledMessagesAsync()`, and a few call the saga's
+methods directly, because they are pure functions.
 
 The polling saga's tests were rewritten after the evaluation. [PollingTests.cs](SagaWorkflows.Tests/PollingTests.cs)
 starts the application with a `FakeTimeProvider` as its `TimeProvider` and lets time pass with
@@ -132,7 +135,7 @@ flow diagram draws exactly the failures the runtime compensates.
 
 ## Walkthrough
 
-1. [Program.cs](SagaWorkflows/Program.cs) is the whole infrastructure: Marten, durable local queues, two error
+1. [Program.cs](SagaWorkflows/Program.cs) is the whole infrastructure: Marten, durable local queues, three error
    policies, the partitioned queues that the fan-in sagas need, and `Workflows:Sagas`.
 2. [TripBooking/Trip.cs](SagaWorkflows/TripBooking/Trip.cs): the undo stack. Each booking pushes its cancellation
    before it is sent; a refusal tells the traveller why and unwinds the stack one confirmed cancellation at a time, in
@@ -150,8 +153,20 @@ flow diagram draws exactly the failures the runtime compensates.
    `RescheduleScheduled`, and `CancelScheduled` for what the saga scheduled when it finishes or is stopped.
    [Polling/ExportEndpoints.cs](SagaWorkflows/Polling/ExportEndpoints.cs) lists them with
    `IMessageBus.QueryScheduledAsync()`.
-8. The other three folders are as the evaluation left them; every saga starts with a comment naming the original it was
-   rebuilt from.
+8. [AgentLoop/AgentRun.cs](SagaWorkflows/AgentLoop/AgentRun.cs): the evaluation's agent loop against a scripted model,
+   with the saga calling the model and running every tool as a message.
+9. [HybridAgentLoop/HybridRun.cs](SagaWorkflows/HybridAgentLoop/HybridRun.cs) and
+   [HybridAgentLoop/Agent.cs](SagaWorkflows/HybridAgentLoop/Agent.cs): the same loop on Microsoft.Extensions.AI.
+   `FunctionInvokingChatClient` runs the read-only tools inline inside a turn; the saga runs side-effecting and
+   long-running tools as durable messages between turns, waits for approvals with a timeout, and drops a late or
+   duplicate signal for a finished run with `[DiscardIfSagaMissing]`. A 429 from the model retries the turn with a
+   cooldown (`OnException<HttpRequestException>()` in Program.cs).
+
+   Neither agent loop has an HTTP endpoint: they run only through their tests,
+   [AgentLoopTests.cs](SagaWorkflows.Tests/AgentLoopTests.cs) and
+   [HybridAgentLoopTests.cs](SagaWorkflows.Tests/HybridAgentLoopTests.cs).
+10. The other two folders, FanOutFanIn and ChildWorkflows, are as the evaluation left them; every saga starts with a
+    comment naming the original it was rebuilt from.
 
 ## Documentation snippets
 
