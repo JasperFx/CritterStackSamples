@@ -9,6 +9,8 @@
   <ItemGroup>
     <!-- Brings WolverineFx.Http, WolverineFx.Marten, WolverineFx and Marten along -->
     <PackageReference Include="WolverineFx.Http.Marten" Version="$(WolverineVersion)" />
+    <!-- The inventory, pricing and order systems talk to the cart through Kafka, as in the book -->
+    <PackageReference Include="WolverineFx.Kafka" Version="$(WolverineVersion)" />
     <!-- Wolverine 7 moved the runtime (Roslyn) compiler out of the core package. A production
          image would reference this in Debug only and ship pre-generated code instead -->
     <PackageReference Include="WolverineFx.RuntimeCompilation" Version="$(WolverineVersion)" />

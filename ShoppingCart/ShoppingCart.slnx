@@ -1,3 +1,4 @@
 <Solution>
+  <Project Path="ShoppingCart.Specs/ShoppingCart.Specs.csproj" />
   <Project Path="ShoppingCart/ShoppingCart.csproj" />
 </Solution>

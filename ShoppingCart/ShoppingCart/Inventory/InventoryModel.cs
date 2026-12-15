@@ -15,7 +15,7 @@ public class InventoryModel : EventModelDefinition
             .Command<ExternalInventoryChanged>()
             .TriggeredBy("The inventory system reports a product's inventory", TriggerKind.External)
             .ExternalSystem("Inventory system", ExternalSystemDirection.Inbound)
-            .Against<Inventory>()
+            .Against<Product>()
             .Emits<InventoryChanged>()
             .Rule("The inventory system's report is recorded as it is, without checks");
 

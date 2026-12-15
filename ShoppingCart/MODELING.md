@@ -193,6 +193,10 @@ The book keeps one stream per product for the inventory, and another per product
 Inventory and Pricing (p.358, p.389). Swimlanes are stream boundaries (p.122). The author isn't sure what "Inventory"
 means and keeps it provisional (p.367).
 
+*After the session, when building it:* Marten keeps stream ids unique across stream types, so two streams per product
+that are both keyed by the product's id are not possible. Neither translation decides anything, so both record into one
+stream per product, `Product`, keyed by the product's id ([Product.cs](ShoppingCart/Product.cs)).
+
 **Add Item and Submit Cart check the stock. Is that part of the cart's decision?**
 The model says so (p.252-253). The decision reads Inventories, which the book accepts as lagging (p.376). The book's
 code never shows the check (ch. 21, ch. 27).
