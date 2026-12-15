@@ -48,7 +48,7 @@ the repository root. Somebody can copy one folder out and it still builds.
 | Marten | 10.0.1 | `$(MartenVersion)` |
 | Polecat | 6.0.0 | `$(PolecatVersion)` |
 | Fisher | 2.0.0 | `$(FisherVersion)` |
-| Bobcat, Bobcat.Xunit, Bobcat.Generators | 1.3.7 (WolverineFx.Bobcat 7.0.1 brings 1.3.5) | `$(BobcatVersion)` |
+| Bobcat, Bobcat.Xunit, Bobcat.Generators | 1.4.0 (WolverineFx.Bobcat 7.0.1 brings 1.3.5) | `$(BobcatVersion)` |
 | Alba | 9.0.0 | `$(AlbaVersion)` |
 | xunit.v3 | 4.0.4 | |
 | Aspire.Hosting.* | 13.6.5 | |
@@ -127,6 +127,9 @@ The code reads the way the Wolverine 7 docs and the Critter Stack AI skills say 
 - **Connection strings are in `appsettings.json`** under `ConnectionStrings`, in the Aspire naming
   (`ConnectionStrings:postgres`, `ConnectionStrings:rabbitmq`), so an AppHost or an environment variable
   can override them.
+  A PostgreSQL sample that creates its own database builds the maintenance database's connection string
+  with `NpgsqlConnectionStringBuilder` (`new NpgsqlConnectionStringBuilder(connectionString) { Database =
+  "postgres" }.ConnectionString`), not by replacing text in the string.
 
 ## 5. Tests
 
