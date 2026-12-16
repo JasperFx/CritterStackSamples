@@ -133,6 +133,16 @@ sequential unwind, a partial unwind, a cancellation that fails, the event-source
 compensation log, late signals for a closed order or subscription, superseded billing timeouts, and that each saga's
 flow diagram draws exactly the failures the runtime compensates.
 
+[Comparisons/](Comparisons/) has the order approval, money transfer and polling samples ported to NServiceBus,
+MassTransit and Akka.NET, each with its own test project in that framework's usual test style. None of them need
+PostgreSQL. What they show is in the last section of [EVALUATION.md](EVALUATION.md).
+
+```bash
+dotnet test --project Comparisons/NServiceBusWorkflows.Tests
+dotnet test --project Comparisons/MassTransitWorkflows.Tests
+dotnet test --project Comparisons/AkkaWorkflows.Tests
+```
+
 ## Walkthrough
 
 1. [Program.cs](SagaWorkflows/Program.cs) is the whole infrastructure: Marten, durable local queues, three error
