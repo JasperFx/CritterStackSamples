@@ -1,7 +1,8 @@
-using JasperFx.Events.EventModeling;
 using HotelManagement.Bookings;
+using HotelManagement.Examples;
 using HotelManagement.Rooms;
 using HotelManagement.Stays;
+using JasperFx.Events.EventModeling;
 
 namespace HotelManagement.Availability;
 
@@ -9,54 +10,87 @@ public class AvailabilityModel : EventModelDefinition
 {
     public override void Configure(EventModelBuilder model)
     {
-        model.InChapter("Availability");
+        model.InDomain("Hotel").InChapter("Availability");
 
-        model.Translation("Week Elapsed")
-            .On<WeekElapsed>().External("Weekly clock")
-            .Publishes<ExtendBookingWindow>()
-            .Describe("Every tick names the Monday of its ISO week.");
-
-        model.Command<ExtendBookingWindow>()
-            .TriggeredBy("A week has gone by", TriggerKind.MessageHandler)
-            .Decides<BookingWindowDecision>().ByTag<BookingWeek>()
+        // The weekly clock's tick names a week by its Monday, worked out from OccurredAt
+        model.Translation("ExtendBookingWindow")
+            .Command<WeekElapsed>()
+            .TriggeredBy("The weekly clock reports a week elapsed", TriggerKind.External)
+            .ExternalSystem("Weekly clock", ExternalSystemDirection.Inbound)
+            .Decides<BookingWindowDecision>().ByTag<BookingWeek>(nameof(WeekElapsed.OccurredAt))
             .Emits<BookingWindowExtended>().TaggedBy<BookingWeek>()
-            .Describe("Extends the window to 180 days past the week's Monday. A week already extended is ignored.");
+            .Rule("The window runs from the Monday of the tick's week to 180 days after it")
+            .Rule("A week is extended once: a repeated tick changes nothing")
+            .WithExtendBookingWindowExamples();
+
+        model.Shape<BookingWindowExtended>()
+            .Field("WeekOf").AccumulatedFrom<WeekElapsed>()
+            .Field("RequiredThrough").AccumulatedFrom<WeekElapsed>();
 
         model.View<BookingWindow>()
             .From<BookingWindowExtended>()
-            .Describe("The latest week extended. Never moves backwards.");
+            .Rule("The booking window never moves backwards")
+            .WithBookingWindowExamples();
+
+        model.Query<BookingWindow>("GET /api/booking-window")
+            .TriggeredBy("Anyone checks the booking window", TriggerKind.Http);
 
         model.View<AvailabilityHorizon>()
             .From<RoomAdded>()
             .From<AvailabilityRolled>()
-            .Describe("How far each room's availability is seeded.");
+            .Rule("Seeded through only moves later")
+            .WithAvailabilityHorizonExamples();
 
-        model.Automation("Availability Maintainer")
-            .On<RoomAdded>()
+        model.Shape<AvailabilityHorizon>().Field("SeededThrough").From<AvailabilityRolled>(x => x.ThroughNight);
+
+        // Jeremy, round 3: the Maintainer looks when the window is extended and when a room is added,
+        // never after Availability Rolled
+        model.Automation("AvailabilityMaintainer")
             .On<BookingWindowExtended>()
-            .On<AvailabilityRolled>()
+            .On<RoomAdded>()
             .Reads<BookingWindow>()
             .Reads<AvailabilityHorizon>()
-            .Publishes<RollAvailability>()
-            .Describe("Rolls every room that is behind the booking window: never seeded, or seeded short of requiredThrough.");
-
-        model.Command<RollAvailability>()
-            .TriggeredBy("The Availability Maintainer", TriggerKind.MessageHandler)
+            .Command<RollAvailability>()
             .Decides<RollAvailabilityDecision>().ByTag<RoomNumber>(nameof(RollAvailability.RoomNumber))
             .Emits<AvailabilityRolled>().TaggedBy<RoomNumber>()
-            .Refuses("No room with that number exists");
+            .Rule("The Maintainer rolls every room behind the window through it")
+            .Rule("Nothing is rolled before there is a booking window")
+            .Rule("Only a room that was added can be rolled")
+            .Rule("A room already seeded through the night is left alone")
+            .Rule("A roll seeds a room from the window's Monday through its required night")
+            .Refuses("No room with that number exists")
+            .WithRollAvailabilityExamples();
+
+        model.Shape<AvailabilityRolled>().Field("RolledAt").Generated();
 
         model.View<RoomAvailability>()
             .From<AvailabilityRolled>()
             .From<RoomBooked>()
-            .From<CheckedOut>()
-            .Describe("One row per room per night. The night is the one key no event carries: each event names a range of nights.");
+            .From<CheckedOut>();
 
-        model.Query<AvailableRooms>("GET /api/availability")
-            .TriggeredBy("A guest searches for a room", TriggerKind.Http)
-            .Actor("Guest")
-            .FromScreen("Booking Screen")
+        model.Shape<RoomAvailability>()
+            .Field("FirstNight").AccumulatedFrom<AvailabilityRolled>()
+            .Field("LastNight").AccumulatedFrom<AvailabilityRolled>()
+            .Field("Occupied").AccumulatedFrom<RoomBooked>().AccumulatedFrom<CheckedOut>();
+
+        model.Query<RoomAvailability>("GET /api/availability")
+            .Actor("Guest").FromScreen("Booking Screen")
+            .TriggeredBy("A guest searches for a room", TriggerKind.Human)
+            .Rule("A stay is at least one night")
+            .Rule("A search names a room type, or Any")
+            .Rule("A room qualifies when its free nights in the stay equal the nights asked for, counting only nights from today")
+            .Rule("A room qualifies when its type matches (Any matches every type) and it seats the party")
+            .Rule("A booking occupies its nights up to, not including, its checkout day")
             .Refuses("Check-out must be after check-in")
-            .Refuses("Choose a room type, or Any");
+            .Refuses("Choose a room type, or Any")
+            .WithRoomAvailabilityExamples();
+
+        // Jeremy, round 5: the tick must not be lost; a repeat is ignored, and order does not matter
+        model.Message<WeekElapsed>().Delivery(DeliveryGuarantee.AtLeastOnce);
+
+        // Jeremy, round 6: the automation's trigger events and its command are AtLeastOnce
+        model.Message<BookingWindowExtended>().Delivery(DeliveryGuarantee.AtLeastOnce);
+        model.Message<RoomAdded>().Delivery(DeliveryGuarantee.AtLeastOnce);
+        model.Message<RollAvailability>().Delivery(DeliveryGuarantee.AtLeastOnce);
     }
 }

@@ -1,87 +1,83 @@
+using HotelManagement.Specs.Support;
+
 namespace HotelManagement.Specs.Stays;
 
-// slice: track_guest_presence. One row per checked-in booking; the Check-out Automation's todo list
-[BobcatFeature("Track Guest Presence")]
+// Howard Dierking's examples for 'track-guest-presence' (domain-source/slices/track-guest-presence.md), one specification each
+[BobcatFeature("GuestRoster")]
 [BobcatSlice(SliceType = typeof(GuestRoster))]
-public class track_guest_presence(AppFixture fixture) : HotelSpec(fixture)
+public class guest_roster_specs(AppFixture app) : HotelManagementHttpSpec(app)
 {
-    private readonly Guid bk001 = Guid.CreateVersion7(); // "bk-001" in the model
-    private readonly Guid bk002 = Guid.CreateVersion7(); // "bk-002" in the model
-
-    private Specified<CheckedIn> AdaCheckedIn(Guid booking, int room = 101)
-        => Specify<CheckedIn>()
-            .With(x => x.BookingId, booking)
-            .With(x => x.Email, "ada@example.com")
-            .With(x => x.RoomNumber, room)
-            .With(x => x.CheckOut, new DateOnly(2026, 9, 12));
-
-    private static readonly DateTimeOffset TenOnTheTwelfth = new(2026, 9, 12, 10, 0, 0, TimeSpan.Zero);
-
-    [Fact]
+    [BobcatSpec(Name = "Lists a guest when they check in")]
     public async Task lists_a_guest_when_they_check_in()
     {
-        await GivenEvents(TheHotel, new CheckedIn(bk001, "ada@example.com", "Ada Lovelace", 101, new DateOnly(2026, 9, 12),
-            new DateTimeOffset(2026, 9, 10, 15, 0, 0, TimeSpan.Zero)));
+        await GivenHistory(BookingHistory.CheckedIn(bookingId: "bk-001", email: "ada@example.com", guestName: "Ada Lovelace", roomNumber: 101, checkOut: new DateOnly(2026, 9, 12), checkedInAt: new DateTimeOffset(2026, 9, 10, 15, 0, 0, TimeSpan.Zero)));
 
-        await ThenReadModel<GuestRoster>(bk001, Specify<GuestRoster>()
-            .With(x => x.BookingId, bk001)
-            .With(x => x.Email, "ada@example.com")
-            .With(x => x.GuestName, "Ada Lovelace")
-            .With(x => x.RoomNumber, 101)
-            .With(x => x.CheckedInAt, new DateTimeOffset(2026, 9, 10, 15, 0, 0, TimeSpan.Zero))
-            .With(x => x.CheckOutBy, TenOnTheTwelfth)
-            .With(x => x.IsPresent, true));
+
+        await ThenReadModel<GuestRoster>(Ids.Booking("bk-001").Value, Specify<GuestRoster>()
+                    .With(x => x.Email, new GuestEmail("ada@example.com"))
+                    .With(x => x.GuestName, "Ada Lovelace")
+                    .With(x => x.RoomNumber, new RoomNumber(101))
+                    .With(x => x.CheckedInAt, new DateTimeOffset(2026, 9, 10, 15, 0, 0, TimeSpan.Zero))
+                    .With(x => x.CheckOutBy, new DateTimeOffset(2026, 9, 12, 10, 0, 0, TimeSpan.Zero))
+                    .With(x => x.IsPresent, true));
     }
 
-    [Fact]
+    [BobcatSpec(Name = "Marks a guest away when they leave")]
     public async Task marks_a_guest_away_when_they_leave()
     {
-        await GivenEvents(TheHotel, AdaCheckedIn(bk001), Specify<GuestLeftHotel>().With(x => x.Email, "ada@example.com"));
+        await GivenHistory(BookingHistory.CheckedIn(bookingId: "bk-001", email: "ada@example.com", roomNumber: 101, checkOut: new DateOnly(2026, 9, 12)),
+                GuestHistory.Left(email: "ada@example.com"));
 
-        await ThenReadModel<GuestRoster>(bk001, Specify<GuestRoster>()
-            .With(x => x.Email, "ada@example.com")
-            .With(x => x.RoomNumber, 101)
-            .With(x => x.CheckOutBy, TenOnTheTwelfth)
-            .With(x => x.IsPresent, false));
+
+        await ThenReadModel<GuestRoster>(Ids.Booking("bk-001").Value, Specify<GuestRoster>()
+                    .With(x => x.Email, new GuestEmail("ada@example.com"))
+                    .With(x => x.RoomNumber, new RoomNumber(101))
+                    .With(x => x.CheckOutBy, new DateTimeOffset(2026, 9, 12, 10, 0, 0, TimeSpan.Zero))
+                    .With(x => x.IsPresent, false));
     }
 
-    [Fact]
+    [BobcatSpec(Name = "Marks a guest back when they return")]
     public async Task marks_a_guest_back_when_they_return()
     {
-        await GivenEvents(TheHotel,
-            AdaCheckedIn(bk001),
-            Specify<GuestLeftHotel>().With(x => x.Email, "ada@example.com"),
-            Specify<GuestArrivedAtHotel>().With(x => x.Email, "ada@example.com"));
+        await GivenHistory(BookingHistory.CheckedIn(bookingId: "bk-001", email: "ada@example.com", roomNumber: 101, checkOut: new DateOnly(2026, 9, 12)),
+                GuestHistory.Left(email: "ada@example.com"),
+                GuestHistory.Arrived(email: "ada@example.com"));
 
-        await ThenReadModel<GuestRoster>(bk001, Specify<GuestRoster>()
-            .With(x => x.Email, "ada@example.com")
-            .With(x => x.RoomNumber, 101)
-            .With(x => x.CheckOutBy, TenOnTheTwelfth)
-            .With(x => x.IsPresent, true));
+
+        await ThenReadModel<GuestRoster>(Ids.Booking("bk-001").Value, Specify<GuestRoster>()
+                    .With(x => x.Email, new GuestEmail("ada@example.com"))
+                    .With(x => x.RoomNumber, new RoomNumber(101))
+                    .With(x => x.CheckOutBy, new DateTimeOffset(2026, 9, 12, 10, 0, 0, TimeSpan.Zero))
+                    .With(x => x.IsPresent, true));
     }
 
-    [Fact]
+    [BobcatSpec(Name = "Removes a booking once it is checked out", Rule = "A checked-out booking leaves the roster")]
     public async Task removes_a_booking_once_it_is_checked_out()
     {
-        await GivenEvents(TheHotel,
-            AdaCheckedIn(bk001),
-            Specify<CheckedOut>().With(x => x.BookingId, bk001).With(x => x.Email, "ada@example.com"));
+        await GivenHistory(BookingHistory.CheckedIn(bookingId: "bk-001", email: "ada@example.com", roomNumber: 101, checkOut: new DateOnly(2026, 9, 12)),
+                BookingHistory.CheckedOut(bookingId: "bk-001", email: "ada@example.com"));
+
 
         await ThenNoReadModel<GuestRoster>();
     }
 
-    [Fact]
-    public async Task a_guests_departure_applies_to_each_of_their_bookings()
+    [BobcatSpec(Name = "A guest's departure applies to each of their bookings", Rule = "Leaving and arriving apply to every row of the guest")]
+    public async Task a_guest_s_departure_applies_to_each_of_their_bookings()
     {
-        await GivenEvents(TheHotel,
-            AdaCheckedIn(bk001, room: 101),
-            AdaCheckedIn(bk002, room: 102),
-            Specify<GuestLeftHotel>().With(x => x.Email, "ada@example.com"));
+        await GivenHistory(BookingHistory.CheckedIn(bookingId: "bk-001", email: "ada@example.com", roomNumber: 101, checkOut: new DateOnly(2026, 9, 12)),
+                BookingHistory.CheckedIn(bookingId: "bk-002", email: "ada@example.com", roomNumber: 102, checkOut: new DateOnly(2026, 9, 12)),
+                GuestHistory.Left(email: "ada@example.com"));
 
-        await ThenDocuments<GuestRoster>(
-            Specify<GuestRoster>().With(x => x.BookingId, bk001).With(x => x.Email, "ada@example.com").With(x => x.RoomNumber, 101)
-                .With(x => x.CheckOutBy, TenOnTheTwelfth).With(x => x.IsPresent, false),
-            Specify<GuestRoster>().With(x => x.BookingId, bk002).With(x => x.Email, "ada@example.com").With(x => x.RoomNumber, 102)
-                .With(x => x.CheckOutBy, TenOnTheTwelfth).With(x => x.IsPresent, false));
+
+        await ThenReadModel<GuestRoster>(Ids.Booking("bk-001").Value, Specify<GuestRoster>()
+                    .With(x => x.Email, new GuestEmail("ada@example.com"))
+                    .With(x => x.RoomNumber, new RoomNumber(101))
+                    .With(x => x.CheckOutBy, new DateTimeOffset(2026, 9, 12, 10, 0, 0, TimeSpan.Zero))
+                    .With(x => x.IsPresent, false));
+        await ThenReadModel<GuestRoster>(Ids.Booking("bk-002").Value, Specify<GuestRoster>()
+                    .With(x => x.Email, new GuestEmail("ada@example.com"))
+                    .With(x => x.RoomNumber, new RoomNumber(102))
+                    .With(x => x.CheckOutBy, new DateTimeOffset(2026, 9, 12, 10, 0, 0, TimeSpan.Zero))
+                    .With(x => x.IsPresent, false));
     }
 }

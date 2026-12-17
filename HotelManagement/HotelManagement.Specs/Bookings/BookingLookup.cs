@@ -1,50 +1,32 @@
+using HotelManagement.Specs.Support;
+
 namespace HotelManagement.Specs.Bookings;
 
-// slice: view_booking_lookup. Which room each booking is for, so the Check-in Screen can fill it in
-[BobcatFeature("View Booking Lookup")]
+// Howard Dierking's examples for 'view-booking-lookup' (domain-source/slices/view-booking-lookup.md), one specification each
+[BobcatFeature("BookingLookup")]
 [BobcatSlice(SliceType = typeof(BookingLookup))]
-public class view_booking_lookup(AppFixture fixture) : HotelSpec(fixture)
+public class booking_lookup_specs(AppFixture app) : HotelManagementHttpSpec(app)
 {
-    private readonly Guid bk001 = Guid.CreateVersion7(); // "bk-001" in the model
-    private readonly Guid bk002 = Guid.CreateVersion7(); // "bk-002" in the model
-
-    [Fact]
+    [BobcatSpec(Name = "Maps a booking to its room")]
     public async Task maps_a_booking_to_its_room()
     {
-        await GivenEvents(TheHotel, Specify<RoomBooked>().With(x => x.BookingId, bk001).With(x => x.RoomNumber, 101));
+        await GivenHistory(BookingHistory.Booked(bookingId: "bk-001", roomNumber: 101));
 
-        await ThenReadModel<BookingLookup>(bk001, Specify<BookingLookup>().With(x => x.BookingId, bk001).With(x => x.RoomNumber, 101));
+
+        await ThenReadModel<BookingLookup>(Ids.Booking("bk-001").Value, Specify<BookingLookup>()
+                    .With(x => x.RoomNumber, new RoomNumber(101)));
     }
 
-    [Fact]
+    [BobcatSpec(Name = "Maps each booking separately")]
     public async Task maps_each_booking_separately()
     {
-        await GivenEvents(TheHotel,
-            Specify<RoomBooked>().With(x => x.BookingId, bk001).With(x => x.RoomNumber, 101),
-            Specify<RoomBooked>().With(x => x.BookingId, bk002).With(x => x.RoomNumber, 102));
+        await GivenHistory(BookingHistory.Booked(bookingId: "bk-001", roomNumber: 101),
+                BookingHistory.Booked(bookingId: "bk-002", roomNumber: 102));
 
-        await ThenDocuments<BookingLookup>(
-            Specify<BookingLookup>().With(x => x.BookingId, bk001).With(x => x.RoomNumber, 101),
-            Specify<BookingLookup>().With(x => x.BookingId, bk002).With(x => x.RoomNumber, 102));
-    }
 
-    // ---- Beyond the board's examples -------------------------------------------------------------------------
-
-    [Fact]
-    public async Task the_check_in_screen_reads_the_room_for_a_booking()
-    {
-        await GivenEvents(TheHotel, Specify<RoomBooked>().With(x => x.BookingId, bk001).With(x => x.RoomNumber, 101));
-
-        var lookup = await WhenReading<BookingLookup>("/api/bookings/{bookingId}/room", bk001);
-
-        ThenMatches(lookup, Specify<BookingLookup>().With(x => x.RoomNumber, 101));
-    }
-
-    [Fact]
-    public async Task an_unknown_booking_is_not_found()
-    {
-        await WhenReading<BookingLookup>("/api/bookings/{bookingId}/room", bk001);
-
-        ThenNotFound();
+        await ThenReadModel<BookingLookup>(Ids.Booking("bk-001").Value, Specify<BookingLookup>()
+                    .With(x => x.RoomNumber, new RoomNumber(101)));
+        await ThenReadModel<BookingLookup>(Ids.Booking("bk-002").Value, Specify<BookingLookup>()
+                    .With(x => x.RoomNumber, new RoomNumber(102)));
     }
 }

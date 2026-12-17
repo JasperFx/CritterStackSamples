@@ -1,67 +1,63 @@
 using HotelManagement.Bookings;
+using HotelManagement.Contracts;
 using HotelManagement.Guests;
 using HotelManagement.Infrastructure;
 using HotelManagement.Rooms;
+using JasperFx.Events;
 using JasperFx.Events.Tags;
 using Microsoft.AspNetCore.Mvc;
+using Wolverine;
+using Wolverine.Attributes;
 using Wolverine.Http;
 using Wolverine.Persistence.EventSourcing;
 
 namespace HotelManagement.Stays;
 
-/// <summary>A guest checks in with their booking id and the email they booked with.</summary>
-public record CheckIn(Guid BookingId, string Email, int RoomNumber);
+public record CheckIn(BookingId BookingId, GuestEmail Email, RoomNumber RoomNumber);
 
-/// <summary>A guest checked in. Tagged with the booking and the guest's email.</summary>
-public record CheckedIn(Guid BookingId, string Email, string GuestName, int RoomNumber, DateOnly CheckOut, DateTimeOffset CheckedInAt);
-
-/// <summary>
-/// The state Check-in decides on, from three branches of one boundary: the booking, the guest, and the room.
-/// </summary>
-[JasperFx.Events.Aggregation.BoundaryAggregate]
-public partial class CheckInDecision
-{
-    public RoomBooked? Booking { get; private set; }
-    public bool CheckedIn { get; private set; }
-    public string GuestName { get; private set; } = "";
-
-    /// <summary>Checked out since it was last readied. A room never checked out needs no cleaning.</summary>
-    public bool RoomNeedsCleaning { get; private set; }
-
-    public void Apply(RoomBooked e) => Booking = e;
-    public void Apply(CheckedIn e) => CheckedIn = true;
-    public void Apply(Registered e) => GuestName = e.Name;
-    public void Apply(CheckedOut e) => RoomNeedsCleaning = true;
-    public void Apply(RoomReadied e) => RoomNeedsCleaning = false;
-}
+public record CheckedIn(
+    [property: DcbTag] BookingId BookingId,
+    [property: DcbTag] GuestEmail Email,
+    string GuestName,
+    RoomNumber RoomNumber,
+    DateOnly CheckOut,
+    DateTimeOffset CheckedInAt);
 
 public static class CheckInEndpoint
 {
-    public static EventTagQuery Load(CheckIn command) => Boundary(command.BookingId, command.Email, command.RoomNumber);
+    // Three branches: the booking, the guest's registration, the room's cleaning
+    public static EventTagQuery Load(CheckIn command)
+        => EventTagQuery
+            .For(command.BookingId).AndEventsOfType<RoomBooked, CheckedIn>()
+            .Or(command.Email).AndEventsOfType<Registered>()
+            .Or(command.RoomNumber).AndEventsOfType<CheckedOut, RoomReadied>();
 
-    public static EventTagQuery Boundary(Guid bookingId, string email, int roomNumber)
-        => EventTagQuery.For(new BookingId(bookingId)).AndEventsOfType<RoomBooked, CheckedIn>()
-            .Or(new GuestEmail(email)).AndEventsOfType<Registered>()
-            .Or(new RoomNumber(roomNumber)).AndEventsOfType<CheckedOut, RoomReadied>();
-
-    public static ProblemDetails Validate(CheckIn command, CheckInDecision? decision, TimeProvider time)
+    public static ProblemDetails Validate(CheckIn command, CheckInDecision? decision, HotelClock clock)
     {
-        // The same answer for a booking that doesn't exist, an email or a room that isn't the booking's: nobody
-        // learns that a booking exists without knowing its email
+        // One answer for all three, so nobody learns that a booking exists without knowing its email
         if (decision?.Booking is not { } booking || booking.Email != command.Email || booking.RoomNumber != command.RoomNumber)
-            return Refusals.BookingNotFound.ToProblem();
-
-        var today = time.Today();
-        if (decision.CheckedIn) return Refusals.AlreadyCheckedIn.ToProblem();
-        if (today < booking.CheckIn) return Refusals.TooEarlyToCheckIn.ToProblem();
-        if (today >= booking.CheckOut) return Refusals.StayEnded.ToProblem();
-        if (decision.RoomNeedsCleaning) return Refusals.RoomNotReady.ToProblem();
+            return Refusal.BadRequest("booking-not-found", "No booking matches that id and email");
+        if (decision.CheckedIn)
+            return Refusal.BadRequest("already-checked-in", "This booking has already been checked in");
+        if (clock.Today < booking.CheckIn)
+            return Refusal.BadRequest("too-early-to-check-in", "Check-in opens on the first day of the stay");
+        if (clock.Today >= booking.CheckOut)
+            return Refusal.BadRequest("stay-ended", "This stay has already ended");
+        if (decision.RoomNeedsCleaning)
+            return Refusal.BadRequest("room-not-ready", "This room is still being cleaned");
 
         return WolverineContinue.NoProblems;
     }
 
     [WolverinePost("/api/check-ins")]
-    [EmptyResponse]
-    public static CheckedIn Post(CheckIn command, [DcbModel] CheckInDecision decision, TimeProvider time)
-        => new(command.BookingId, command.Email, decision.GuestName, decision.Booking!.RoomNumber, decision.Booking.CheckOut, time.GetUtcNow());
+    [RetryNow(typeof(DcbConcurrencyException), 50, 100, 250)]
+    public static (EventsToAppend, OutgoingMessages) Post(CheckIn command, [DcbModel] CheckInDecision decision, TimeProvider time)
+    {
+        var booking = decision.Booking!;
+        var checkedIn = new CheckedIn(command.BookingId, command.Email, decision.GuestName, booking.RoomNumber,
+            booking.CheckOut, time.GetUtcNow());
+
+        return ([checkedIn],
+            [new GuestCheckedInV1(command.BookingId.Value, booking.RoomNumber.Value, command.Email.Value, checkedIn.CheckedInAt)]);
+    }
 }

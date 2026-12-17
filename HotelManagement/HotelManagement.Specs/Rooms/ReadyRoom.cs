@@ -1,71 +1,77 @@
+using HotelManagement.Specs.Support;
+
 namespace HotelManagement.Specs.Rooms;
 
-// slice: ready_room. A Manager marks a room clean after a checkout
-[BobcatFeature("Ready Room")]
+// Howard Dierking's examples for 'ready-room' (domain-source/slices/ready-room.md), one specification each
+[BobcatFeature("ReadyRoom")]
 [BobcatSlice(SliceType = typeof(ReadyRoom))]
-public class ready_room(AppFixture fixture) : HotelSpec(fixture)
+public class ready_room_specs(AppFixture app) : HotelManagementHttpSpec(app)
 {
-    private readonly Guid bk001 = Guid.CreateVersion7(); // "bk-001" in the model
-    private readonly Guid bk002 = Guid.CreateVersion7(); // "bk-002" in the model
-
-    [Fact]
+    [BobcatSpec(Name = "Readies a room after a checkout")]
     public async Task readies_a_room_after_a_checkout()
     {
-        await GivenEvents(TheHotel,
-            Specify<RoomAdded>().With(x => x.RoomNumber, 101).With(x => x.RoomType, "Double"),
-            Specify<CheckedOut>().With(x => x.BookingId, bk001).With(x => x.RoomNumber, 101));
+        await GivenHistory(RoomHistory.Added(roomNumber: 101),
+                BookingHistory.CheckedOut(bookingId: "bk-001", roomNumber: 101));
 
-        await WhenPosted(new ReadyRoom(101, "Sam"));
+        await WhenPosted(Specify<ReadyRoom>()
+                    .With(x => x.RoomNumber, new RoomNumber(101))
+                    .With(x => x.CleanedBy, "Sam"), "/api/rooms/ready");
 
-        // readiedAt is assigned by the system, so it is not compared
-        ThenEvents(Specify<RoomReadied>().With(x => x.RoomNumber, 101).With(x => x.CleanedBy, "Sam"));
+        ThenEvents(Specify<RoomReadied>()
+                    .With(x => x.RoomNumber, new RoomNumber(101))
+                    .With(x => x.CleanedBy, "Sam"));
     }
 
-    [Fact]
+    [BobcatSpec(Name = "Refuses a room that was never added", Rule = "Only a room that was added can be readied")]
     public async Task refuses_a_room_that_was_never_added()
     {
-        await WhenPosted(new ReadyRoom(101, "Sam"));
+        await WhenPosted(Specify<ReadyRoom>()
+                    .With(x => x.RoomNumber, new RoomNumber(101))
+                    .With(x => x.CleanedBy, "Sam"), "/api/rooms/ready");
 
-        await ThenRefusedWithProblem(Specify<ProblemDetails>().With(x => x.Detail, "No room with that number exists"));
-        ThenNoEvents();
+        await ThenRefused("room-not-found", "No room with that number exists");
     }
 
-    [Fact]
-    public async Task refuses_a_room_that_hasnt_been_checked_out()
+    [BobcatSpec(Name = "Refuses a room that hasn't been checked out", Rule = "A room is readied only after a checkout it has not been readied since")]
+    public async Task refuses_a_room_that_hasn_t_been_checked_out()
     {
-        await GivenEvents(TheHotel, Specify<RoomAdded>().With(x => x.RoomNumber, 101).With(x => x.RoomType, "Double"));
+        await GivenHistory(RoomHistory.Added(roomNumber: 101));
 
-        await WhenPosted(new ReadyRoom(101, "Sam"));
+        await WhenPosted(Specify<ReadyRoom>()
+                    .With(x => x.RoomNumber, new RoomNumber(101))
+                    .With(x => x.CleanedBy, "Sam"), "/api/rooms/ready");
 
-        await ThenRefusedWithProblem(Specify<ProblemDetails>().With(x => x.Detail, "This room has nothing to clean"));
-        ThenNoEvents();
+        await ThenRefused("room-already-clean", "This room has nothing to clean");
     }
 
-    [Fact]
+    [BobcatSpec(Name = "Refuses a room already readied since its last checkout", Rule = "A room is readied only after a checkout it has not been readied since")]
     public async Task refuses_a_room_already_readied_since_its_last_checkout()
     {
-        await GivenEvents(TheHotel,
-            Specify<RoomAdded>().With(x => x.RoomNumber, 101).With(x => x.RoomType, "Double"),
-            Specify<CheckedOut>().With(x => x.BookingId, bk001).With(x => x.RoomNumber, 101),
-            Specify<RoomReadied>().With(x => x.RoomNumber, 101));
+        await GivenHistory(RoomHistory.Added(roomNumber: 101),
+                BookingHistory.CheckedOut(bookingId: "bk-001", roomNumber: 101),
+                RoomHistory.Readied(roomNumber: 101));
 
-        await WhenPosted(new ReadyRoom(101, "Sam"));
+        await WhenPosted(Specify<ReadyRoom>()
+                    .With(x => x.RoomNumber, new RoomNumber(101))
+                    .With(x => x.CleanedBy, "Sam"), "/api/rooms/ready");
 
-        await ThenRefusedWithProblem(Specify<ProblemDetails>().With(x => x.Detail, "This room has nothing to clean"));
-        ThenNoEvents();
+        await ThenRefused("room-already-clean", "This room has nothing to clean");
     }
 
-    [Fact]
+    [BobcatSpec(Name = "Readies again after a later checkout", Rule = "A room is readied only after a checkout it has not been readied since")]
     public async Task readies_again_after_a_later_checkout()
     {
-        await GivenEvents(TheHotel,
-            Specify<RoomAdded>().With(x => x.RoomNumber, 101).With(x => x.RoomType, "Double"),
-            Specify<CheckedOut>().With(x => x.BookingId, bk001).With(x => x.RoomNumber, 101),
-            Specify<RoomReadied>().With(x => x.RoomNumber, 101),
-            Specify<CheckedOut>().With(x => x.BookingId, bk002).With(x => x.RoomNumber, 101));
+        await GivenHistory(RoomHistory.Added(roomNumber: 101),
+                BookingHistory.CheckedOut(bookingId: "bk-001", roomNumber: 101),
+                RoomHistory.Readied(roomNumber: 101),
+                BookingHistory.CheckedOut(bookingId: "bk-002", roomNumber: 101));
 
-        await WhenPosted(new ReadyRoom(101, "Sam"));
+        await WhenPosted(Specify<ReadyRoom>()
+                    .With(x => x.RoomNumber, new RoomNumber(101))
+                    .With(x => x.CleanedBy, "Sam"), "/api/rooms/ready");
 
-        ThenEvents(Specify<RoomReadied>().With(x => x.RoomNumber, 101).With(x => x.CleanedBy, "Sam"));
+        ThenEvents(Specify<RoomReadied>()
+                    .With(x => x.RoomNumber, new RoomNumber(101))
+                    .With(x => x.CleanedBy, "Sam"));
     }
 }

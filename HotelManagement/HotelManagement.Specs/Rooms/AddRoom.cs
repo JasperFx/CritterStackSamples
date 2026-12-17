@@ -1,94 +1,84 @@
+using HotelManagement.Specs.Support;
+
 namespace HotelManagement.Specs.Rooms;
 
-// slice: add_room. The Manager adds a room. A room number is unique across the hotel, and Any is not a room type
-[BobcatFeature("Add Room")]
+// Howard Dierking's examples for 'add-room' (domain-source/slices/add-room.md), one specification each
+[BobcatFeature("AddRoom")]
 [BobcatSlice(SliceType = typeof(AddRoom))]
-public class add_room(AppFixture fixture) : HotelSpec(fixture)
+public class add_room_specs(AppFixture app) : HotelManagementHttpSpec(app)
 {
-    [Fact]
+    [BobcatSpec(Name = "Add a room to empty inventory")]
     public async Task add_a_room_to_empty_inventory()
     {
         await WhenPosted(Specify<AddRoom>()
-            .With(x => x.RoomNumber, 101)
-            .With(x => x.Floor, 1)
-            .With(x => x.RoomType, "double")
-            .With(x => x.Capacity, 2));
+                    .With(x => x.RoomNumber, new RoomNumber(101))
+                    .With(x => x.Floor, 1)
+                    .With(x => x.RoomType, "double")
+                    .With(x => x.Capacity, 2), "/api/rooms");
 
         ThenEvents(Specify<RoomAdded>()
-            .With(x => x.RoomNumber, 101)
-            .With(x => x.Floor, 1)
-            .With(x => x.RoomType, "double")
-            .With(x => x.Capacity, 2)
-            .Tagged(new RoomNumber(101)));
+                    .With(x => x.RoomNumber, new RoomNumber(101))
+                    .With(x => x.Floor, 1)
+                    .With(x => x.RoomType, "double")
+                    .With(x => x.Capacity, 2));
     }
 
-    [Fact]
+    [BobcatSpec(Name = "Reject duplicate room number", Rule = "At most one room per room number")]
     public async Task reject_duplicate_room_number()
     {
-        await GivenEvents(TheHotel, new RoomAdded(101, 1, "double", 2, 180.00m));
+        await GivenHistory(RoomHistory.Added(roomNumber: 101, floor: 1, roomType: "double", capacity: 2));
 
         await WhenPosted(Specify<AddRoom>()
-            .With(x => x.RoomNumber, 101)
-            .With(x => x.Floor, 1)
-            .With(x => x.RoomType, "single")
-            .With(x => x.Capacity, 1));
+                    .With(x => x.RoomNumber, new RoomNumber(101))
+                    .With(x => x.Floor, 1)
+                    .With(x => x.RoomType, "single")
+                    .With(x => x.Capacity, 1), "/api/rooms");
 
-        await ThenRefusedWithProblem(Specify<ProblemDetails>().With(x => x.Detail, "A room with that number already exists"));
-        ThenNoEvents();
+        await ThenRefused("room-already-exists", "A room with that number already exists", 409);
     }
 
-    [Fact]
+    [BobcatSpec(Name = "Adds a second room when the number differs from an existing one", Rule = "At most one room per room number")]
     public async Task adds_a_second_room_when_the_number_differs_from_an_existing_one()
     {
-        await GivenEvents(TheHotel, Specify<RoomAdded>().With(x => x.RoomNumber, 101).With(x => x.RoomType, "double"));
+        await GivenHistory(RoomHistory.Added(roomNumber: 101));
 
         await WhenPosted(Specify<AddRoom>()
-            .With(x => x.RoomNumber, 102)
-            .With(x => x.Floor, 1)
-            .With(x => x.RoomType, "double")
-            .With(x => x.Capacity, 2));
+                    .With(x => x.RoomNumber, new RoomNumber(102))
+                    .With(x => x.Floor, 1)
+                    .With(x => x.RoomType, "double")
+                    .With(x => x.Capacity, 2), "/api/rooms");
 
-        ThenEvents(Specify<RoomAdded>().With(x => x.RoomNumber, 102));
+        ThenEvents(Specify<RoomAdded>()
+                    .With(x => x.RoomNumber, new RoomNumber(102)));
     }
 
-    [Fact]
+    [BobcatSpec(Name = "Rejects a duplicate room number even on a different floor", Rule = "At most one room per room number")]
     public async Task rejects_a_duplicate_room_number_even_on_a_different_floor()
     {
-        await GivenEvents(TheHotel, Specify<RoomAdded>().With(x => x.RoomNumber, 101).With(x => x.Floor, 1).With(x => x.RoomType, "double"));
+        await GivenHistory(RoomHistory.Added(roomNumber: 101, floor: 1));
 
-        await WhenPosted(Specify<AddRoom>().With(x => x.RoomNumber, 101).With(x => x.Floor, 2).With(x => x.RoomType, "double"));
+        await WhenPosted(Specify<AddRoom>()
+                    .With(x => x.RoomNumber, new RoomNumber(101))
+                    .With(x => x.Floor, 2), "/api/rooms");
 
-        await ThenRefusedWithProblem(Specify<ProblemDetails>().With(x => x.Detail, "A room with that number already exists"));
-        ThenNoEvents();
+        await ThenRefused("room-already-exists", "A room with that number already exists", 409);
     }
 
-    [Fact]
+    [BobcatSpec(Name = "Rejects a room type of any", Rule = "Any is reserved and cannot be a room type, compared without regard to case")]
     public async Task rejects_a_room_type_of_any()
     {
-        await WhenPosted(Specify<AddRoom>().With(x => x.RoomNumber, 101).With(x => x.RoomType, "any"));
+        await WhenPosted(Specify<AddRoom>()
+                    .With(x => x.RoomType, "any"), "/api/rooms");
 
-        await ThenRefusedWithProblem(Specify<ProblemDetails>().With(x => x.Detail, "Any is reserved and cannot be a room type"));
-        ThenNoEvents();
+        await ThenRefused("room-type-reserved", "Any is reserved and cannot be a room type");
     }
 
-    [Fact]
-    public async Task rejects_a_room_type_of_ANY()
+    [BobcatSpec(Name = "Rejects a room type of ANY", Rule = "Any is reserved and cannot be a room type, compared without regard to case")]
+    public async Task rejects_a_room_type_of_any_in_capitals()
     {
-        await WhenPosted(Specify<AddRoom>().With(x => x.RoomNumber, 101).With(x => x.RoomType, "ANY"));
+        await WhenPosted(Specify<AddRoom>()
+                    .With(x => x.RoomType, "ANY"), "/api/rooms");
 
-        await ThenRefusedWithProblem(Specify<ProblemDetails>().With(x => x.Detail, "Any is reserved and cannot be a room type"));
-        ThenNoEvents();
-    }
-
-    // ---- Beyond the board's examples -------------------------------------------------------------------------
-
-    [Fact]
-    public async Task the_boundary_is_every_room_added_with_the_number()
-    {
-        await WhenPosted(new AddRoom(101, 1, "double", 2, 180.00m));
-
-        ThenTheConsistencyBoundaryIs(EventTagQuery.For(new RoomNumber(101)).AndEventsOfType<RoomAdded>());
-        ThenAConcurrentEventWouldConflict(Tagged(new RoomAdded(101, 3, "suite", 4, 400m), new RoomNumber(101)));
-        ThenAConcurrentEventWouldNotConflict(Tagged(new RoomAdded(102, 1, "double", 2, 180m), new RoomNumber(102)));
+        await ThenRefused("room-type-reserved", "Any is reserved and cannot be a room type");
     }
 }

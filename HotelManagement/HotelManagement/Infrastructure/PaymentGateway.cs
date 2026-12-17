@@ -1,43 +1,45 @@
 namespace HotelManagement.Infrastructure;
 
-/// <summary>
-/// The payment gateway, a request/reply service outside the hotel. The guest's browser tokenizes the card with the
-/// gateway directly, so the hotel only ever holds a card token.
-/// </summary>
+// The payment gateway: a request/reply service outside the hotel. Card details never reach the hotel, only the
+// token the guest's browser got from the gateway. Every call that moves money carries an idempotency key
+// (the booking's id, #56 item 5), so a retried message never captures or charges twice
 public interface IPaymentGateway
 {
-    /// <summary>Reserve <paramref name="amount"/> on the card without collecting it.</summary>
-    Task<HoldReply> AuthorizeHoldAsync(string cardToken, decimal amount, CancellationToken cancellation);
-
-    /// <summary>Release a hold that will never be captured.</summary>
-    Task<GatewayReply> VoidHoldAsync(string authorizationId, CancellationToken cancellation);
-
-    /// <summary>Collect <paramref name="amount"/> of a hold. Anything held beyond it is released.</summary>
-    Task<GatewayReply> CaptureHoldAsync(string authorizationId, decimal amount, CancellationToken cancellation);
-
-    /// <summary>Charge the card for <paramref name="amount"/>, outside any hold.</summary>
-    Task<GatewayReply> ChargeCardAsync(string cardToken, decimal amount, CancellationToken cancellation);
+    Task<HoldReply> AuthorizeHold(string cardToken, decimal amount, CancellationToken cancellation);
+    Task<PaymentReply> VoidHold(string authorizationId, CancellationToken cancellation);
+    Task<PaymentReply> CaptureHold(string authorizationId, decimal amount, Guid idempotencyKey, CancellationToken cancellation);
+    Task<PaymentReply> ChargeCard(string cardToken, decimal amount, Guid idempotencyKey, CancellationToken cancellation);
 }
 
-public record HoldReply(bool Approved, string? AuthorizationId = null, string? DeclineReason = null);
+public record HoldReply(bool Approved, string? AuthorizationId, string? DeclineReason = null);
 
-public record GatewayReply(bool Approved, string? DeclineReason = null);
+public record PaymentReply(bool Approved, string? DeclineReason = null);
 
-/// <summary>
-/// The gateway's sandbox, for running the sample: it approves everything. A real application registers its payment
-/// provider's client instead.
-/// </summary>
-public class SandboxPaymentGateway : IPaymentGateway
+// The sandbox the running app talks to: it approves everything
+public class SandboxPaymentGateway(ILogger<SandboxPaymentGateway> logger) : IPaymentGateway
 {
-    public Task<HoldReply> AuthorizeHoldAsync(string cardToken, decimal amount, CancellationToken cancellation)
-        => Task.FromResult(new HoldReply(true, $"auth-{Guid.NewGuid():N}"));
+    public Task<HoldReply> AuthorizeHold(string cardToken, decimal amount, CancellationToken cancellation)
+    {
+        var authorizationId = $"auth-{Guid.CreateVersion7():N}";
+        logger.LogInformation("Sandbox: hold of {Amount} on {CardToken} approved as {AuthorizationId}", amount, cardToken, authorizationId);
+        return Task.FromResult(new HoldReply(true, authorizationId));
+    }
 
-    public Task<GatewayReply> VoidHoldAsync(string authorizationId, CancellationToken cancellation)
-        => Task.FromResult(new GatewayReply(true));
+    public Task<PaymentReply> VoidHold(string authorizationId, CancellationToken cancellation)
+    {
+        logger.LogInformation("Sandbox: hold {AuthorizationId} voided", authorizationId);
+        return Task.FromResult(new PaymentReply(true));
+    }
 
-    public Task<GatewayReply> CaptureHoldAsync(string authorizationId, decimal amount, CancellationToken cancellation)
-        => Task.FromResult(new GatewayReply(true));
+    public Task<PaymentReply> CaptureHold(string authorizationId, decimal amount, Guid idempotencyKey, CancellationToken cancellation)
+    {
+        logger.LogInformation("Sandbox: captured {Amount} of hold {AuthorizationId} (key {Key})", amount, authorizationId, idempotencyKey);
+        return Task.FromResult(new PaymentReply(true));
+    }
 
-    public Task<GatewayReply> ChargeCardAsync(string cardToken, decimal amount, CancellationToken cancellation)
-        => Task.FromResult(new GatewayReply(true));
+    public Task<PaymentReply> ChargeCard(string cardToken, decimal amount, Guid idempotencyKey, CancellationToken cancellation)
+    {
+        logger.LogInformation("Sandbox: charged {Amount} to {CardToken} (key {Key})", amount, cardToken, idempotencyKey);
+        return Task.FromResult(new PaymentReply(true));
+    }
 }

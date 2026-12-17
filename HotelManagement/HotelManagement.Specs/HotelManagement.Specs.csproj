@@ -4,14 +4,15 @@
     <OutputType>Exe</OutputType>
     <IsPackable>false</IsPackable>
     <IsTestProject>true</IsTestProject>
+    <RootNamespace>HotelManagement.Specs</RootNamespace>
   </PropertyGroup>
 
   <ItemGroup>
     <PackageReference Include="xunit.v3" Version="$(XunitVersion)" />
     <PackageReference Include="Alba" Version="$(AlbaVersion)" />
-    <PackageReference Include="Shouldly" Version="4.3.0" />
 
     <!-- The Given/When/Then vocabulary over Wolverine and Wolverine.HTTP, DCB steps included -->
+    <PackageReference Include="WolverineFx.Bobcat" Version="$(WolverineVersion)" />
     <PackageReference Include="WolverineFx.Bobcat.Http" Version="$(WolverineVersion)" />
     <PackageReference Include="Bobcat" Version="$(BobcatVersion)" />
     <PackageReference Include="Bobcat.Xunit" Version="$(BobcatVersion)" />
@@ -27,13 +28,6 @@
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>
-  </ItemGroup>
-
-  <ItemGroup>
-    <Using Include="Xunit" />
-    <Using Include="Shouldly" />
-    <Using Include="Bobcat" />
-    <Using Include="Bobcat.Xunit" />
   </ItemGroup>
 
   <ItemGroup>

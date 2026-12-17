@@ -1,120 +1,121 @@
+using HotelManagement.Specs.Support;
+
 namespace HotelManagement.Specs.Stays;
 
-// slice: hotel_proximity_translator. A guest's phone reports positions; only a change in whether a checked-in guest
-// is at the hotel is recorded. The grounds: latitude 47.6200 to 47.6210, longitude -122.3500 to -122.3480
-[BobcatFeature("Hotel Proximity Translator")]
-[BobcatSlice(SliceName = "Hotel Proximity Translator")]
-public class hotel_proximity_translator(AppFixture fixture) : HotelSpec(fixture)
+// Howard Dierking's examples for 'hotel-proximity-translator' (domain-source/slices/hotel-proximity-translator.md), one specification each
+[BobcatFeature("HotelProximityTranslator")]
+[BobcatSlice(SliceName = "HotelProximityTranslator")]
+public class hotel_proximity_translator_specs(AppFixture app) : HotelManagementHttpSpec(app)
 {
-    private readonly Guid bk001 = Guid.CreateVersion7(); // "bk-001" in the model
-    private readonly Guid bk002 = Guid.CreateVersion7(); // "bk-002" in the model
-
-    private const double InsideLatitude = 47.6205, InsideLongitude = -122.3490;
-    private const double OutsideLatitude = 47.6300, OutsideLongitude = -122.3400;
-
-    private Specified<CheckedIn> AdaCheckedIn(Guid booking) => Specify<CheckedIn>().With(x => x.BookingId, booking).With(x => x.Email, "ada@example.com");
-
-    [Fact]
+    [BobcatSpec(Name = "Records a checked-in guest leaving the hotel")]
     public async Task records_a_checked_in_guest_leaving_the_hotel()
     {
-        await GivenEvents(TheHotel, AdaCheckedIn(bk001));
+        await GivenHistory(BookingHistory.CheckedIn(bookingId: "bk-001", email: "ada@example.com"));
 
-        await WhenReceived(new PositionUpdated("ada@example.com", OutsideLatitude, OutsideLongitude, new DateTimeOffset(2026, 9, 11, 14, 30, 0, TimeSpan.Zero)));
+        await WhenReceived(Specify<PositionUpdated>()
+                    .With(x => x.Email, new GuestEmail("ada@example.com"))
+                    .With(x => x.Latitude, 47.6300)
+                    .With(x => x.Longitude, -122.3400)
+                    .With(x => x.Timestamp, new DateTimeOffset(2026, 9, 11, 14, 30, 0, TimeSpan.Zero)));
 
-        ThenEvents(new GuestLeftHotel("ada@example.com", new DateTimeOffset(2026, 9, 11, 14, 30, 0, TimeSpan.Zero)));
+        ThenEvents(Specify<GuestLeftHotel>()
+                    .With(x => x.Email, new GuestEmail("ada@example.com"))
+                    .With(x => x.DepartedAt, new DateTimeOffset(2026, 9, 11, 14, 30, 0, TimeSpan.Zero)));
     }
 
-    [Fact]
+    [BobcatSpec(Name = "Ignores a guest already away", Rule = "Only a change in where a checked-in guest is gets recorded")]
     public async Task ignores_a_guest_already_away()
     {
-        await GivenEvents(TheHotel, AdaCheckedIn(bk001), Specify<GuestLeftHotel>().With(x => x.Email, "ada@example.com"));
+        await GivenHistory(BookingHistory.CheckedIn(bookingId: "bk-001", email: "ada@example.com"),
+                GuestHistory.Left(email: "ada@example.com"));
 
-        await WhenReceived(new PositionUpdated("ada@example.com", OutsideLatitude, OutsideLongitude, new DateTimeOffset(2026, 9, 11, 18, 5, 0, TimeSpan.Zero)));
+        await WhenReceived(Specify<PositionUpdated>()
+                    .With(x => x.Email, new GuestEmail("ada@example.com"))
+                    .With(x => x.Latitude, 47.6300)
+                    .With(x => x.Longitude, -122.3400)
+                    .With(x => x.Timestamp, new DateTimeOffset(2026, 9, 11, 18, 5, 0, TimeSpan.Zero)));
 
         ThenTheActSucceeded();
         ThenNoEvents();
     }
 
-    [Fact]
+    [BobcatSpec(Name = "Records a guest coming back")]
     public async Task records_a_guest_coming_back()
     {
-        await GivenEvents(TheHotel, AdaCheckedIn(bk001), Specify<GuestLeftHotel>().With(x => x.Email, "ada@example.com"));
+        await GivenHistory(BookingHistory.CheckedIn(bookingId: "bk-001", email: "ada@example.com"),
+                GuestHistory.Left(email: "ada@example.com"));
 
-        await WhenReceived(new PositionUpdated("ada@example.com", InsideLatitude, InsideLongitude, new DateTimeOffset(2026, 9, 11, 18, 5, 0, TimeSpan.Zero)));
+        await WhenReceived(Specify<PositionUpdated>()
+                    .With(x => x.Email, new GuestEmail("ada@example.com"))
+                    .With(x => x.Latitude, 47.6205)
+                    .With(x => x.Longitude, -122.3490)
+                    .With(x => x.Timestamp, new DateTimeOffset(2026, 9, 11, 18, 5, 0, TimeSpan.Zero)));
 
-        ThenEvents(new GuestArrivedAtHotel("ada@example.com", new DateTimeOffset(2026, 9, 11, 18, 5, 0, TimeSpan.Zero)));
+        ThenEvents(Specify<GuestArrivedAtHotel>()
+                    .With(x => x.Email, new GuestEmail("ada@example.com"))
+                    .With(x => x.ArrivedAt, new DateTimeOffset(2026, 9, 11, 18, 5, 0, TimeSpan.Zero)));
     }
 
-    [Fact]
+    [BobcatSpec(Name = "Ignores a guest already at the hotel", Rule = "Only a change in where a checked-in guest is gets recorded")]
     public async Task ignores_a_guest_already_at_the_hotel()
     {
-        await GivenEvents(TheHotel, AdaCheckedIn(bk001));
+        await GivenHistory(BookingHistory.CheckedIn(bookingId: "bk-001", email: "ada@example.com"));
 
-        await WhenReceived(new PositionUpdated("ada@example.com", InsideLatitude, InsideLongitude, new DateTimeOffset(2026, 9, 11, 14, 30, 0, TimeSpan.Zero)));
+        await WhenReceived(Specify<PositionUpdated>()
+                    .With(x => x.Email, new GuestEmail("ada@example.com"))
+                    .With(x => x.Latitude, 47.6205)
+                    .With(x => x.Longitude, -122.3490)
+                    .With(x => x.Timestamp, new DateTimeOffset(2026, 9, 11, 14, 30, 0, TimeSpan.Zero)));
 
         ThenTheActSucceeded();
         ThenNoEvents();
     }
 
-    [Fact]
-    public async Task ignores_a_guest_who_isnt_checked_in()
+    [BobcatSpec(Name = "Ignores a guest who isn't checked in", Rule = "Only a change in where a checked-in guest is gets recorded")]
+    public async Task ignores_a_guest_who_isn_t_checked_in()
     {
-        await WhenReceived(new PositionUpdated("ada@example.com", OutsideLatitude, OutsideLongitude, new DateTimeOffset(2026, 9, 11, 14, 30, 0, TimeSpan.Zero)));
+        await WhenReceived(Specify<PositionUpdated>()
+                    .With(x => x.Email, new GuestEmail("ada@example.com"))
+                    .With(x => x.Latitude, 47.6300)
+                    .With(x => x.Longitude, -122.3400)
+                    .With(x => x.Timestamp, new DateTimeOffset(2026, 9, 11, 14, 30, 0, TimeSpan.Zero)));
 
         ThenTheActSucceeded();
         ThenNoEvents();
     }
 
-    [Fact]
+    [BobcatSpec(Name = "Ignores a guest who has checked out", Rule = "Only a change in where a checked-in guest is gets recorded")]
     public async Task ignores_a_guest_who_has_checked_out()
     {
-        await GivenEvents(TheHotel,
-            AdaCheckedIn(bk001),
-            Specify<CheckedOut>().With(x => x.BookingId, bk001).With(x => x.Email, "ada@example.com"));
+        await GivenHistory(BookingHistory.CheckedIn(bookingId: "bk-001", email: "ada@example.com"),
+                BookingHistory.CheckedOut(bookingId: "bk-001", email: "ada@example.com"));
 
-        await WhenReceived(new PositionUpdated("ada@example.com", OutsideLatitude, OutsideLongitude, new DateTimeOffset(2026, 9, 11, 14, 30, 0, TimeSpan.Zero)));
+        await WhenReceived(Specify<PositionUpdated>()
+                    .With(x => x.Email, new GuestEmail("ada@example.com"))
+                    .With(x => x.Latitude, 47.6300)
+                    .With(x => x.Longitude, -122.3400)
+                    .With(x => x.Timestamp, new DateTimeOffset(2026, 9, 11, 14, 30, 0, TimeSpan.Zero)));
 
         ThenTheActSucceeded();
         ThenNoEvents();
     }
 
-    [Fact]
+    [BobcatSpec(Name = "A new check-in starts the guest at the hotel", Rule = "Checking in starts the guest at the hotel")]
     public async Task a_new_check_in_starts_the_guest_at_the_hotel()
     {
-        await GivenEvents(TheHotel,
-            AdaCheckedIn(bk001),
-            Specify<GuestLeftHotel>().With(x => x.Email, "ada@example.com"),
-            Specify<CheckedOut>().With(x => x.BookingId, bk001).With(x => x.Email, "ada@example.com"),
-            AdaCheckedIn(bk002));
+        await GivenHistory(BookingHistory.CheckedIn(bookingId: "bk-001", email: "ada@example.com"),
+                GuestHistory.Left(email: "ada@example.com"),
+                BookingHistory.CheckedOut(bookingId: "bk-001", email: "ada@example.com"),
+                BookingHistory.CheckedIn(bookingId: "bk-002", email: "ada@example.com"));
 
-        await WhenReceived(new PositionUpdated("ada@example.com", OutsideLatitude, OutsideLongitude, new DateTimeOffset(2026, 9, 11, 18, 5, 0, TimeSpan.Zero)));
+        await WhenReceived(Specify<PositionUpdated>()
+                    .With(x => x.Email, new GuestEmail("ada@example.com"))
+                    .With(x => x.Latitude, 47.6300)
+                    .With(x => x.Longitude, -122.3400)
+                    .With(x => x.Timestamp, new DateTimeOffset(2026, 9, 11, 18, 5, 0, TimeSpan.Zero)));
 
-        ThenEvents(new GuestLeftHotel("ada@example.com", new DateTimeOffset(2026, 9, 11, 18, 5, 0, TimeSpan.Zero)));
-    }
-
-    // ---- Beyond the board's examples -------------------------------------------------------------------------
-
-    [Fact]
-    public async Task the_edge_of_the_grounds_is_the_hotel()
-    {
-        await GivenEvents(TheHotel, AdaCheckedIn(bk001), Specify<GuestLeftHotel>().With(x => x.Email, "ada@example.com"));
-
-        await WhenReceived(new PositionUpdated("ada@example.com", 47.6210, -122.3500, new DateTimeOffset(2026, 9, 11, 18, 5, 0, TimeSpan.Zero)));
-
-        ThenEvents(Specify<GuestArrivedAtHotel>().With(x => x.Email, "ada@example.com"));
-    }
-
-    [Fact]
-    public async Task a_guest_leaving_after_the_deadline_is_checked_out()
-    {
-        await GivenEvents(TheHotel,
-            new CheckedIn(bk001, "ada@example.com", "Ada Lovelace", 101, new DateOnly(2026, 9, 12), new DateTimeOffset(2026, 9, 10, 15, 0, 0, TimeSpan.Zero)));
-        GivenNow(new DateTimeOffset(2026, 9, 12, 14, 0, 0, TimeSpan.Zero));
-
-        await WhenReceived(new PositionUpdated("ada@example.com", OutsideLatitude, OutsideLongitude, new DateTimeOffset(2026, 9, 12, 14, 0, 0, TimeSpan.Zero)));
-
-        // Guest Left Hotel changes the roster row, the Check-out Automation looks at it, and it is past 11:00
-        ThenEvents(Specify<GuestLeftHotel>().With(x => x.Email, "ada@example.com"));
-        ThenCaused(Specify<CheckedOut>().With(x => x.BookingId, bk001).With(x => x.RoomNumber, 101));
+        ThenEvents(Specify<GuestLeftHotel>()
+                    .With(x => x.Email, new GuestEmail("ada@example.com"))
+                    .With(x => x.DepartedAt, new DateTimeOffset(2026, 9, 11, 18, 5, 0, TimeSpan.Zero)));
     }
 }

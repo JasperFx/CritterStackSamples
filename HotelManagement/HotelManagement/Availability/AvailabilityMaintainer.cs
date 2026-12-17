@@ -1,48 +1,26 @@
 using HotelManagement.Rooms;
-using Marten;
-using Wolverine.Attributes;
+using Wolverine.Persistence;
 
 namespace HotelManagement.Availability;
 
-/// <summary>
-/// The Availability Maintainer. It hears, through Marten's event forwarding, about every event that changes its todo
-/// list (the Booking Window and the Availability Horizon), and each time takes one pass over the list.
-/// </summary>
-[WolverineHandler]
-public static class AvailabilityMaintainer
+// The Availability Maintainer keeps every room seeded across the booking window. Jeremy, round 3: it looks when the
+// window is extended (every room behind it) and when a room is added (that room); Availability Rolled triggers nothing.
+// Its reads are declarative, so Wolverine loads them together (one batched query on Marten) and the handlers stay
+// pure functions of what was loaded
+public static class AvailabilityMaintainerAutomationHandler
 {
-    public static MaintainAvailability Handle(RoomAdded e) => new();
+    // The window is a singleton document: [FirstOrDefault], since there is no id on the event to load it by
+    public static IEnumerable<RollAvailability> Handle(BookingWindowExtended _,
+        [FirstOrDefault] BookingWindow? window, [All] IReadOnlyList<AvailabilityHorizon> horizons)
+        => window is null ? [] : RollsBehind(window, horizons);
 
-    public static MaintainAvailability Handle(BookingWindowExtended e) => new();
+    public static IEnumerable<RollAvailability> Handle(RoomAdded added,
+        [FirstOrDefault] BookingWindow? window, [Entity(nameof(RoomAdded.RoomNumber))] AvailabilityHorizon? horizon)
+        => window is null || horizon is null ? [] : RollsBehind(window, [horizon]);
 
-    public static MaintainAvailability Handle(AvailabilityRolled e) => new();
+    // A room is behind when it was never seeded, or seeded short of the window's required night
+    public static IEnumerable<RollAvailability> RollsBehind(BookingWindow window, IEnumerable<AvailabilityHorizon> horizons)
+        => horizons
+            .Where(x => x.SeededThrough is null || x.SeededThrough < window.RequiredThrough)
+            .Select(x => new RollAvailability(x.Id, x.RoomType, x.Capacity, x.NightlyRate, window.WeekOf, window.RequiredThrough));
 }
-
-#region sample_hotel_availability_maintainer
-
-public static class MaintainAvailabilityHandler
-{
-    // The todo list: the window, and every room's horizon. Read here, so Handle stays a pure function
-    public static async Task<(BookingWindow?, IReadOnlyList<AvailabilityHorizon>)> LoadAsync(
-        MaintainAvailability pass, IQuerySession session, CancellationToken cancellation)
-    {
-        var window = await session.LoadAsync<BookingWindow>(BookingWindow.TheWindow, cancellation);
-        var rooms = await session.Query<AvailabilityHorizon>().ToListAsync(cancellation);
-        return (window, rooms);
-    }
-
-    // Each room behind the window (never seeded, or seeded short of requiredThrough) is rolled across the window.
-    // With no window yet, nothing is rolled
-    public static IEnumerable<RollAvailability> Handle(MaintainAvailability pass, BookingWindow? window, IReadOnlyList<AvailabilityHorizon> rooms)
-    {
-        if (window is null) yield break;
-
-        foreach (var room in rooms.Where(x => x.SeededThrough is null || x.SeededThrough < window.RequiredThrough))
-        {
-            yield return new RollAvailability(room.RoomNumber, room.RoomType, room.Capacity, room.NightlyRate,
-                window.WeekOf, window.RequiredThrough);
-        }
-    }
-}
-
-#endregion

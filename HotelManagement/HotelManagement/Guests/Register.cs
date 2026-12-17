@@ -1,48 +1,38 @@
+using HotelManagement.Contracts;
 using HotelManagement.Infrastructure;
+using JasperFx.Events;
 using JasperFx.Events.Tags;
 using Microsoft.AspNetCore.Mvc;
+using Wolverine;
+using Wolverine.Attributes;
 using Wolverine.Http;
 using Wolverine.Persistence.EventSourcing;
 
 namespace HotelManagement.Guests;
 
-/// <summary>A prospective guest signs up on the Registration UI.</summary>
-public record Register(string Name, string Email, string Password);
+// The password is a credential, not domain state: it never reaches an event
+public record Register(string Name, GuestEmail Email, string Password);
 
-/// <summary>
-/// A guest was registered. The password is a credential, not domain state, so it is not here. Tagged with the
-/// guest's email.
-/// </summary>
-public record Registered(string Email, string Name, DateTimeOffset RegisteredAt);
-
-/// <summary>The state Register decides on: has this email been registered before?</summary>
-[JasperFx.Events.Aggregation.BoundaryAggregate]
-public partial class RegistrationDecision
-{
-    public bool AlreadyRegistered { get; private set; }
-
-    public void Apply(Registered e) => AlreadyRegistered = true;
-}
-
-#region sample_hotel_register_endpoint
+public record Registered([property: DcbTag] GuestEmail Email, string Name, DateTimeOffset RegisteredAt);
 
 public static class RegisterEndpoint
 {
-    // The consistency boundary: every Registered for this email. A second registration racing this one lands inside
-    // it, so one of the two fails its save
+    // The boundary: every Registered for this email. A second registration racing this one lands inside it
     public static EventTagQuery Load(Register command)
-        => EventTagQuery.For(new GuestEmail(command.Email)).AndEventsOfType<Registered>();
+        => EventTagQuery.For(command.Email).AndEventsOfType<Registered>();
 
-    // When no event matched at all the decision is null: the email is free
     public static ProblemDetails Validate(RegistrationDecision? decision)
-        => decision is { AlreadyRegistered: true }
-            ? Refusals.GuestAlreadyRegistered.ToProblem()
+        => decision is { Registered: true }
+            ? Refusal.Conflict("guest-already-registered", "A guest cannot be registered more than once")
             : WolverineContinue.NoProblems;
 
+    // Jeremy, round 7: a lost race is decided again, against fresh state, then answers 409
     [WolverinePost("/api/guests")]
-    [EmptyResponse]
-    public static Registered Post(Register command, [DcbModel] RegistrationDecision? decision, TimeProvider time)
-        => new(command.Email, command.Name, time.GetUtcNow());
+    [RetryNow(typeof(DcbConcurrencyException), 50, 100, 250)]
+    public static (EventsToAppend, OutgoingMessages) Post(Register command, [DcbModel] RegistrationDecision? decision,
+        TimeProvider time)
+    {
+        var registered = new Registered(command.Email, command.Name, time.GetUtcNow());
+        return ([registered], [new GuestRegisteredV1(command.Email.Value, command.Name, registered.RegisteredAt)]);
+    }
 }
-
-#endregion

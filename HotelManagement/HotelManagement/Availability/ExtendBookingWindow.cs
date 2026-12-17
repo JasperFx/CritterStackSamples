@@ -1,47 +1,35 @@
-using JasperFx.Events.EventModeling;
 using HotelManagement.Infrastructure;
+using JasperFx.Events;
 using JasperFx.Events.Tags;
+using Microsoft.Extensions.Options;
+using Wolverine.Attributes;
 using Wolverine.Persistence.EventSourcing;
 
 namespace HotelManagement.Availability;
 
-/// <summary>A clock outside the domain says a week has gone by.</summary>
+// From the weekly clock, outside the domain (Kafka, raw JSON)
 public record WeekElapsed(DateOnly OccurredAt);
 
-/// <summary>Extend the rolling booking window for the week of <see cref="WeekOf"/>.</summary>
-public record ExtendBookingWindow(DateOnly WeekOf);
+public record BookingWindowExtended([property: DcbTag] BookingWeek WeekOf, DateOnly RequiredThrough);
 
-/// <summary>The booking window now runs from <see cref="WeekOf"/> through <see cref="RequiredThrough"/>. Tagged with the week.</summary>
-public record BookingWindowExtended(DateOnly WeekOf, DateOnly RequiredThrough);
-
-/// <summary>The state Extend Booking Window decides on: has this week been extended already?</summary>
-[JasperFx.Events.Aggregation.BoundaryAggregate]
-public partial class BookingWindowDecision
-{
-    public bool Extended { get; private set; }
-
-    public void Apply(BookingWindowExtended e) => Extended = true;
-}
-
-/// <summary>Translates the weekly clock's tick into the command for the week it falls in: every tick in one ISO week names its Monday.</summary>
-public static class WeekElapsedHandler
-{
-    public static ExtendBookingWindow Handle(WeekElapsed tick) => new(HotelPolicy.MondayOf(tick.OccurredAt));
-}
-
-// A command a translated tick sends, so the Event Model's slice is a Command, not the Automation Wolverine would guess
-[SlicePattern(SlicePattern.Command)]
 public static class ExtendBookingWindowHandler
 {
-    public static EventTagQuery Load(ExtendBookingWindow command)
-        => EventTagQuery.For(BookingWeek.Of(command.WeekOf)).AndEventsOfType<BookingWindowExtended>();
+    // Every tick within one ISO week names that week's Monday
+    public static BookingWeek WeekOf(DateOnly occurredAt)
+        => new(occurredAt.AddDays(-(((int)occurredAt.DayOfWeek + 6) % 7)));
 
-    // A clock that delivers twice is normal for an external feed: the repeat is ignored, not refused. A DCB handler
-    // returns no event as an empty sequence: a null single event would be appended as null
-    public static IEnumerable<object> Handle(ExtendBookingWindow command, [DcbModel] BookingWindowDecision? decision)
+    public static EventTagQuery Load(WeekElapsed tick)
+        => EventTagQuery.For(WeekOf(tick.OccurredAt)).AndEventsOfType<BookingWindowExtended>();
+
+    // A clock that delivers twice is normal: a week already extended records nothing. An older week arriving late is
+    // not refused here; the Booking Window keeps the latest week
+    [RetryNow(typeof(DcbConcurrencyException), 50, 100, 250)]
+    public static BookingWindowExtended? Handle(WeekElapsed tick, [DcbModel] BookingWindowDecision? decision,
+        IOptions<HotelSettings> settings)
     {
-        if (decision is { Extended: true }) yield break;
+        if (decision is { Extended: true }) return null;
 
-        yield return new BookingWindowExtended(command.WeekOf, command.WeekOf.AddDays(HotelPolicy.BookingHorizonDays));
+        var weekOf = WeekOf(tick.OccurredAt);
+        return new BookingWindowExtended(weekOf, weekOf.Monday.AddDays(settings.Value.BookingWindowDays));
     }
 }
