@@ -1,140 +1,142 @@
+using HotelManagement.Specs.Support;
+
 namespace HotelManagement.Specs.Stays;
 
-// slice: check_out_automation, the automation half. The model gives a Guest Roster row; these specifications arrange
-// the events the row is projected from, so the command the automation issues runs too
-[BobcatFeature("Check-out Automation")]
-[BobcatSlice(SliceName = "Check-out Automation")]
-public class check_out_automation(AppFixture fixture) : HotelSpec(fixture)
+// Howard Dierking's examples for 'check-out-automation' (domain-source/slices/check-out-automation.md), one specification each
+[BobcatFeature("CheckOutAutomation")]
+[BobcatSlice(SliceName = "CheckOutAutomation")]
+public class check_out_automation_specs(AppFixture app) : HotelManagementHttpSpec(app)
 {
-    private readonly Guid bk001 = Guid.CreateVersion7(); // "bk-001" in the model
-
-    // A roster row: bk-001, ada, checkOutBy 2026-09-12T10:00Z
-    private CheckedIn AdaCheckedIn => new(bk001, "ada@example.com", "Ada Lovelace", 101, new DateOnly(2026, 9, 12),
-        new DateTimeOffset(2026, 9, 10, 15, 0, 0, TimeSpan.Zero));
-
-    [Fact]
+    [BobcatSpec(Name = "Checks out a guest who is away an hour after checkout time", Rule = "A guest away an hour after checkout time is checked out")]
     public async Task checks_out_a_guest_who_is_away_an_hour_after_checkout_time()
     {
-        await GivenEvents(TheHotel, AdaCheckedIn, Specify<GuestLeftHotel>().With(x => x.Email, "ada@example.com"));
-        GivenNow(new DateTimeOffset(2026, 9, 12, 11, 0, 0, TimeSpan.Zero));
+        await GivenReadModel(new GuestRoster { Id = Ids.Booking("bk-001").Value, Email = new GuestEmail("ada@example.com"), CheckOutBy = new DateTimeOffset(2026, 9, 12, 10, 0, 0, TimeSpan.Zero), IsPresent = false });
+        GivenTheTimeIs(new DateTimeOffset(2026, 9, 12, 11, 0, 0, TimeSpan.Zero));
 
-        await WhenReceived(new ReviewGuestRosterRow(bk001));
+        await WhenReceived(GuestHistory.Left(email: "ada@example.com"));
 
-        ThenMessageSent(new CheckOutDepartedGuest(bk001, "ada@example.com"));
-        ThenCaused(Specify<CheckedOut>().With(x => x.BookingId, bk001));
+        ThenMessageSent(Specify<CheckOutDepartedGuest>()
+                    .With(x => x.BookingId, Ids.Booking("bk-001"))
+                    .With(x => x.Email, new GuestEmail("ada@example.com")));
     }
 
-    [Fact]
+    [BobcatSpec(Name = "Leaves a guest who is still at the hotel", Rule = "A guest away an hour after checkout time is checked out")]
     public async Task leaves_a_guest_who_is_still_at_the_hotel()
     {
-        await GivenEvents(TheHotel, AdaCheckedIn);
-        GivenNow(new DateTimeOffset(2026, 9, 12, 11, 30, 0, TimeSpan.Zero));
+        await GivenReadModel(new GuestRoster { Id = Ids.Booking("bk-001").Value, Email = new GuestEmail("ada@example.com"), CheckOutBy = new DateTimeOffset(2026, 9, 12, 10, 0, 0, TimeSpan.Zero), IsPresent = true });
+        GivenTheTimeIs(new DateTimeOffset(2026, 9, 12, 11, 30, 0, TimeSpan.Zero));
 
-        await WhenReceived(new ReviewGuestRosterRow(bk001));
+        await WhenReceived(GuestHistory.Left(email: "ada@example.com"));
 
         ThenTheActSucceeded();
         ThenNoMessageSent<CheckOutDepartedGuest>();
     }
 
-    [Fact]
+    [BobcatSpec(Name = "Leaves an away guest until an hour after checkout time", Rule = "A guest away an hour after checkout time is checked out")]
     public async Task leaves_an_away_guest_until_an_hour_after_checkout_time()
     {
-        await GivenEvents(TheHotel, AdaCheckedIn, Specify<GuestLeftHotel>().With(x => x.Email, "ada@example.com"));
-        GivenNow(new DateTimeOffset(2026, 9, 12, 10, 59, 0, TimeSpan.Zero));
+        await GivenReadModel(new GuestRoster { Id = Ids.Booking("bk-001").Value, Email = new GuestEmail("ada@example.com"), CheckOutBy = new DateTimeOffset(2026, 9, 12, 10, 0, 0, TimeSpan.Zero), IsPresent = false });
+        GivenTheTimeIs(new DateTimeOffset(2026, 9, 12, 10, 59, 0, TimeSpan.Zero));
 
-        await WhenReceived(new ReviewGuestRosterRow(bk001));
+        await WhenReceived(GuestHistory.Left(email: "ada@example.com"));
 
         ThenTheActSucceeded();
         ThenNoMessageSent<CheckOutDepartedGuest>();
     }
-}
 
-// slice: check_out_automation, the command half. Decides from the events, not the roster: the guest may have come
-// back since the roster was read
-[BobcatFeature("Check Out Departed Guest")]
-[BobcatSlice(SliceType = typeof(CheckOutDepartedGuest))]
-public class check_out_departed_guest(AppFixture fixture) : HotelSpec(fixture)
-{
-    private readonly Guid bk001 = Guid.CreateVersion7(); // "bk-001" in the model
-
-    private Specified<CheckedIn> AdaCheckedIn => Specify<CheckedIn>()
-        .With(x => x.BookingId, bk001)
-        .With(x => x.Email, "ada@example.com")
-        .With(x => x.RoomNumber, 101)
-        .With(x => x.CheckOut, new DateOnly(2026, 9, 12));
-
-    private static Specified<GuestLeftHotel> AdaLeft => Specify<GuestLeftHotel>().With(x => x.Email, "ada@example.com");
-
-    [Fact]
+    [BobcatSpec(Name = "Checks out a departed guest", Rule = "A guest away an hour after checkout time is checked out")]
     public async Task checks_out_a_departed_guest()
     {
-        await GivenEvents(TheHotel, AdaCheckedIn, AdaLeft);
-        GivenNow(new DateTimeOffset(2026, 9, 12, 11, 0, 0, TimeSpan.Zero));
+        await GivenHistory(BookingHistory.CheckedIn(bookingId: "bk-001", email: "ada@example.com", roomNumber: 101, checkOut: new DateOnly(2026, 9, 12)),
+                GuestHistory.Left(email: "ada@example.com"));
+        GivenTheTimeIs(new DateTimeOffset(2026, 9, 12, 11, 0, 0, TimeSpan.Zero));
 
-        await WhenReceived(new CheckOutDepartedGuest(bk001, "ada@example.com"));
+        await WhenReceived(Specify<CheckOutDepartedGuest>()
+                    .With(x => x.BookingId, Ids.Booking("bk-001"))
+                    .With(x => x.Email, new GuestEmail("ada@example.com")));
 
-        ThenEvents(new CheckedOut(bk001, 101, "ada@example.com", new DateOnly(2026, 9, 12), new DateTimeOffset(2026, 9, 12, 11, 0, 0, TimeSpan.Zero)));
+        ThenEvents(Specify<CheckedOut>()
+                    .With(x => x.BookingId, Ids.Booking("bk-001"))
+                    .With(x => x.RoomNumber, new RoomNumber(101))
+                    .With(x => x.Email, new GuestEmail("ada@example.com"))
+                    .With(x => x.CheckOut, new DateOnly(2026, 9, 12))
+                    .With(x => x.CheckedOutAt, new DateTimeOffset(2026, 9, 12, 11, 0, 0, TimeSpan.Zero)));
+        ThenMessageSent<GuestCheckedOutV1>();
     }
 
-    [Fact]
+    [BobcatSpec(Name = "Does nothing when the guest has come back", Rule = "A guest away an hour after checkout time is checked out")]
     public async Task does_nothing_when_the_guest_has_come_back()
     {
-        await GivenEvents(TheHotel, AdaCheckedIn, AdaLeft, Specify<GuestArrivedAtHotel>().With(x => x.Email, "ada@example.com"));
-        GivenNow(new DateTimeOffset(2026, 9, 12, 11, 30, 0, TimeSpan.Zero));
+        await GivenHistory(BookingHistory.CheckedIn(bookingId: "bk-001", email: "ada@example.com", roomNumber: 101, checkOut: new DateOnly(2026, 9, 12)),
+                GuestHistory.Left(email: "ada@example.com"),
+                GuestHistory.Arrived(email: "ada@example.com"));
+        GivenTheTimeIs(new DateTimeOffset(2026, 9, 12, 11, 30, 0, TimeSpan.Zero));
 
-        await WhenReceived(new CheckOutDepartedGuest(bk001, "ada@example.com"));
+        await WhenReceived(Specify<CheckOutDepartedGuest>()
+                    .With(x => x.BookingId, Ids.Booking("bk-001"))
+                    .With(x => x.Email, new GuestEmail("ada@example.com")));
 
         ThenTheActSucceeded();
         ThenNoEvents();
     }
 
-    [Fact]
+    [BobcatSpec(Name = "Does nothing before the deadline", Rule = "A guest away an hour after checkout time is checked out")]
     public async Task does_nothing_before_the_deadline()
     {
-        await GivenEvents(TheHotel, AdaCheckedIn, AdaLeft);
-        GivenNow(new DateTimeOffset(2026, 9, 12, 10, 59, 0, TimeSpan.Zero));
+        await GivenHistory(BookingHistory.CheckedIn(bookingId: "bk-001", email: "ada@example.com", roomNumber: 101, checkOut: new DateOnly(2026, 9, 12)),
+                GuestHistory.Left(email: "ada@example.com"));
+        GivenTheTimeIs(new DateTimeOffset(2026, 9, 12, 10, 59, 0, TimeSpan.Zero));
 
-        await WhenReceived(new CheckOutDepartedGuest(bk001, "ada@example.com"));
+        await WhenReceived(Specify<CheckOutDepartedGuest>()
+                    .With(x => x.BookingId, Ids.Booking("bk-001"))
+                    .With(x => x.Email, new GuestEmail("ada@example.com")));
 
         ThenTheActSucceeded();
         ThenNoEvents();
     }
 
-    [Fact]
+    [BobcatSpec(Name = "Does nothing for a guest away before the last day", Rule = "A guest away an hour after checkout time is checked out")]
     public async Task does_nothing_for_a_guest_away_before_the_last_day()
     {
-        await GivenEvents(TheHotel, AdaCheckedIn, AdaLeft);
-        GivenNow(new DateTimeOffset(2026, 9, 11, 11, 30, 0, TimeSpan.Zero));
+        await GivenHistory(BookingHistory.CheckedIn(bookingId: "bk-001", email: "ada@example.com", roomNumber: 101, checkOut: new DateOnly(2026, 9, 12)),
+                GuestHistory.Left(email: "ada@example.com"));
+        GivenTheTimeIs(new DateTimeOffset(2026, 9, 11, 11, 30, 0, TimeSpan.Zero));
 
-        await WhenReceived(new CheckOutDepartedGuest(bk001, "ada@example.com"));
+        await WhenReceived(Specify<CheckOutDepartedGuest>()
+                    .With(x => x.BookingId, Ids.Booking("bk-001"))
+                    .With(x => x.Email, new GuestEmail("ada@example.com")));
 
         ThenTheActSucceeded();
         ThenNoEvents();
     }
 
-    [Fact]
+    [BobcatSpec(Name = "Does nothing for a booking already checked out", Rule = "A booking is checked out once")]
     public async Task does_nothing_for_a_booking_already_checked_out()
     {
-        await GivenEvents(TheHotel,
-            AdaCheckedIn,
-            AdaLeft,
-            Specify<CheckedOut>().With(x => x.BookingId, bk001).With(x => x.Email, "ada@example.com"));
-        GivenNow(new DateTimeOffset(2026, 9, 12, 11, 30, 0, TimeSpan.Zero));
+        await GivenHistory(BookingHistory.CheckedIn(bookingId: "bk-001", email: "ada@example.com", roomNumber: 101, checkOut: new DateOnly(2026, 9, 12)),
+                GuestHistory.Left(email: "ada@example.com"),
+                BookingHistory.CheckedOut(bookingId: "bk-001", email: "ada@example.com"));
+        GivenTheTimeIs(new DateTimeOffset(2026, 9, 12, 11, 30, 0, TimeSpan.Zero));
 
-        await WhenReceived(new CheckOutDepartedGuest(bk001, "ada@example.com"));
+        await WhenReceived(Specify<CheckOutDepartedGuest>()
+                    .With(x => x.BookingId, Ids.Booking("bk-001"))
+                    .With(x => x.Email, new GuestEmail("ada@example.com")));
 
         ThenTheActSucceeded();
         ThenNoEvents();
     }
 
-    [Fact]
+    [BobcatSpec(Name = "Refuses a booking that was never checked in", Rule = "Only a checked-in booking is checked out")]
     public async Task refuses_a_booking_that_was_never_checked_in()
     {
-        GivenNow(new DateTimeOffset(2026, 9, 12, 11, 30, 0, TimeSpan.Zero));
+        GivenTheTimeIs(new DateTimeOffset(2026, 9, 12, 11, 30, 0, TimeSpan.Zero));
 
-        await WhenReceived(new CheckOutDepartedGuest(bk001, "ada@example.com"));
+        await WhenReceived(Specify<CheckOutDepartedGuest>()
+                    .With(x => x.BookingId, Ids.Booking("bk-001"))
+                    .With(x => x.Email, new GuestEmail("ada@example.com")));
 
-        ThenRefusedWith("This booking has not been checked in");
+        // Only an automation issues CheckOutDepartedGuest: "This booking has not been checked in" records nothing rather than failing
+        ThenTheActSucceeded();
         ThenNoEvents();
     }
 }

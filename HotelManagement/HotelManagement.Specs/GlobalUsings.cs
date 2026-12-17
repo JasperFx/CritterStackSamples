@@ -1,9 +1,14 @@
+global using System;
+global using System.Threading.Tasks;
+global using Bobcat;
+global using Bobcat.Xunit;
+global using Wolverine.Bobcat;
+global using Wolverine.Bobcat.Http;
+global using Xunit;
 global using HotelManagement.Availability;
 global using HotelManagement.Bookings;
+global using HotelManagement.Contracts;
 global using HotelManagement.Folios;
 global using HotelManagement.Guests;
 global using HotelManagement.Rooms;
-global using HotelManagement.Specs.Support;
 global using HotelManagement.Stays;
-global using JasperFx.Events.Tags;
-global using Microsoft.AspNetCore.Mvc;

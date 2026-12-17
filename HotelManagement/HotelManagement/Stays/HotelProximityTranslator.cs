@@ -1,61 +1,38 @@
 using HotelManagement.Infrastructure;
+using JasperFx.Events;
 using JasperFx.Events.Tags;
+using Microsoft.Extensions.Options;
+using Wolverine.Attributes;
 using Wolverine.Persistence.EventSourcing;
 
 namespace HotelManagement.Stays;
 
-/// <summary>A guest's phone reports where it is. From outside the domain.</summary>
-public record PositionUpdated(string Email, double Latitude, double Longitude, DateTimeOffset Timestamp);
+// From the guests' phones, outside the domain (Kafka, raw JSON)
+public record PositionUpdated(GuestEmail Email, double Latitude, double Longitude, DateTimeOffset Timestamp);
 
-/// <summary>A checked-in guest was seen away from the hotel. Tagged with the guest's email.</summary>
-public record GuestLeftHotel(string Email, DateTimeOffset DepartedAt);
+public record GuestLeftHotel([property: DcbTag] GuestEmail Email, DateTimeOffset DepartedAt);
 
-/// <summary>A guest who had left was seen at the hotel again. Tagged with the guest's email.</summary>
-public record GuestArrivedAtHotel(string Email, DateTimeOffset ArrivedAt);
+public record GuestArrivedAtHotel([property: DcbTag] GuestEmail Email, DateTimeOffset ArrivedAt);
 
-/// <summary>
-/// Where a guest is: checked in when their latest Checked In has no Checked Out after it. Checking in starts them at
-/// the hotel; after that their latest Guest Left Hotel or Guest Arrived at Hotel says where they are.
-/// </summary>
-[JasperFx.Events.Aggregation.BoundaryAggregate]
-public partial class PresenceDecision
-{
-    public bool CheckedIn { get; private set; }
-    public bool AtTheHotel { get; private set; }
-
-    public void Apply(CheckedIn e)
-    {
-        CheckedIn = true;
-        AtTheHotel = true;
-    }
-
-    public void Apply(CheckedOut e) => CheckedIn = false;
-    public void Apply(GuestLeftHotel e) => AtTheHotel = false;
-    public void Apply(GuestArrivedAtHotel e) => AtTheHotel = true;
-}
-
-#region sample_hotel_proximity_translator
-
-/// <summary>
-/// The Hotel Proximity Translator: turns a guest's position feed into changes in whether they are at the hotel, and
-/// only changes. A feed repeats itself constantly; a report that changes nothing is ignored, not refused.
-/// </summary>
 public static class HotelProximityTranslatorHandler
 {
     public static EventTagQuery Load(PositionUpdated position)
-        => EventTagQuery.For(new GuestEmail(position.Email))
+        => EventTagQuery.For(position.Email)
             .AndEventsOfType<CheckedIn, CheckedOut, GuestLeftHotel, GuestArrivedAtHotel>();
 
-    public static IEnumerable<object> Handle(PositionUpdated position, [DcbModel] PresenceDecision? guest)
+    // The feed repeats itself constantly: only a change in where a checked-in guest is gets recorded, and the time
+    // is when the guest was seen, not when the report was processed
+    [RetryNow(typeof(DcbConcurrencyException), 50, 100, 250)]
+    public static EventsToAppend Handle(PositionUpdated position, [DcbModel] GuestWhereabouts? whereabouts,
+        IOptions<HotelSettings> settings)
     {
-        if (guest is not { CheckedIn: true }) yield break;
+        var events = new EventsToAppend();
+        if (whereabouts is not { IsCheckedIn: true }) return events;
 
-        var onTheGrounds = HotelPolicy.IsOnTheGrounds(position.Latitude, position.Longitude);
+        var atTheHotel = settings.Value.Grounds.Contains(position.Latitude, position.Longitude);
+        if (whereabouts.AtTheHotel && !atTheHotel) events += new GuestLeftHotel(position.Email, position.Timestamp);
+        if (!whereabouts.AtTheHotel && atTheHotel) events += new GuestArrivedAtHotel(position.Email, position.Timestamp);
 
-        // When the guest was seen, not when the report was processed
-        if (guest.AtTheHotel && !onTheGrounds) yield return new GuestLeftHotel(position.Email, position.Timestamp);
-        if (!guest.AtTheHotel && onTheGrounds) yield return new GuestArrivedAtHotel(position.Email, position.Timestamp);
+        return events;
     }
 }
-
-#endregion

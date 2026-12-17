@@ -1,25 +1,28 @@
+using HotelManagement.Contracts;
+using HotelManagement.Examples;
 using JasperFx.Events.EventModeling;
 
 namespace HotelManagement.Guests;
 
-/// <summary>
-/// Howard Dierking's hotel Event Model (blueprint_dsl_dcb), declared by hand: `critterstack import-event-model`
-/// reads emlang, EM Spec, dcb.events and ESDM, not the mermaid <c>eventModel</c> format the model is written in.
-/// Every command reads by tag and declares no aggregate: the consistency boundary is the reads.
-/// </summary>
 public class GuestsModel : EventModelDefinition
 {
     public override void Configure(EventModelBuilder model)
     {
-        model.InChapter("Guests");
+        model.InDomain("Hotel").InChapter("Guests");
 
         model.Command<Register>()
-            .TriggeredBy("A prospective guest signs up", TriggerKind.Http)
-            .Actor("Guest")
-            .FromScreen("Registration UI")
-            .Describe("A prospective guest adds themselves as a user. An email identifies exactly one guest.")
+            .Actor("Guest").FromScreen("Registration UI")
+            .TriggeredBy("A prospective guest registers", TriggerKind.Human)
             .Decides<RegistrationDecision>().ByTag<GuestEmail>(nameof(Register.Email))
             .Emits<Registered>().TaggedBy<GuestEmail>()
-            .Refuses("A guest cannot be registered more than once");
+            .Publishes<GuestRegisteredV1>().ExternalSystem("Partner systems", ExternalSystemDirection.Outbound)
+            .Rule("An email address identifies exactly one guest")
+            .Refuses("A guest cannot be registered more than once")
+            .WithRegisterExamples();
+
+        model.Shape<Registered>().Field("RegisteredAt").Generated();
+
+        // Jeremy, round 7: integration events are AtLeastOnce, committed with the slice's events
+        model.Message<GuestRegisteredV1>().Delivery(DeliveryGuarantee.AtLeastOnce);
     }
 }

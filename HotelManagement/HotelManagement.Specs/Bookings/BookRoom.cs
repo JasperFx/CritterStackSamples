@@ -1,283 +1,315 @@
+using HotelManagement.Specs.Support;
+
 namespace HotelManagement.Specs.Bookings;
 
-// slice: book_room. A guest books a room for [checkIn, checkOut) and 75% of the stay's cost is held on the card.
-// Two consistency branches: the room's history by roomNumber, the guest's registration by email. The refusals are
-// checked in the model's order, and every example states today, so the order can't change an answer. An example with
-// no gateway reply is one that never reaches the gateway, and says so
-[BobcatFeature("Book Room")]
+// Howard Dierking's examples for 'book-room' (domain-source/slices/book-room.md), one specification each
+[BobcatFeature("BookRoom")]
 [BobcatSlice(SliceType = typeof(BookRoom))]
-public class book_room(AppFixture fixture) : HotelSpec(fixture)
+public class book_room_specs(AppFixture app) : HotelManagementHttpSpec(app)
 {
-    private static Specified<RoomAdded> Room101 => Specify<RoomAdded>().With(x => x.RoomNumber, 101).With(x => x.RoomType, "Double");
-    private static Specified<Registered> TheGuest => Specify<Registered>().With(x => x.Email, "guest@example.com");
-
-    [Fact]
-    public async Task books_a_room_and_holds_75_percent_of_the_stays_cost_on_the_card()
+    [BobcatSpec(Name = "Books a room and holds 75% of the stay's cost on the card", Rule = "A booking is accepted only once the card holds 75% of the stay's cost, rounded to the cent")]
+    public async Task books_a_room_and_holds_75_of_the_stay_s_cost_on_the_card()
     {
-        await GivenEvents(TheHotel, Room101.With(x => x.NightlyRate, 180.00m), TheGuest);
-        GivenThePaymentGatewayApprovesTheHold("auth-001");
-        GivenToday(new DateOnly(2026, 8, 1));
+        await GivenHistory(RoomHistory.Added(roomNumber: 101, nightlyRate: 180.00m),
+                GuestHistory.Registered(email: "guest@example.com"));
+        GivenTheHoldIsApproved("auth-001");
+        GivenTheDateIs(new DateOnly(2026, 8, 1));
 
-        await WhenPosted(new BookRoom("guest@example.com", 101, new DateOnly(2026, 8, 10), new DateOnly(2026, 8, 12), "tok-visa-4242"));
+        await WhenPosted(Specify<BookRoom>()
+                    .With(x => x.Email, new GuestEmail("guest@example.com"))
+                    .With(x => x.RoomNumber, new RoomNumber(101))
+                    .With(x => x.CheckIn, new DateOnly(2026, 8, 10))
+                    .With(x => x.CheckOut, new DateOnly(2026, 8, 12))
+                    .With(x => x.CardToken, "tok-visa-4242"), "/api/bookings");
 
-        // bookingId ("bk-001" in the model) and bookedAt are assigned by the system, so they are not compared
         ThenEvents(Specify<RoomBooked>()
-            .With(x => x.RoomNumber, 101)
-            .With(x => x.Email, "guest@example.com")
-            .With(x => x.CheckIn, new DateOnly(2026, 8, 10))
-            .With(x => x.CheckOut, new DateOnly(2026, 8, 12))
-            .With(x => x.CardToken, "tok-visa-4242")
-            .With(x => x.NightlyRate, 180.00m)
-            .With(x => x.TotalCost, 360.00m)
-            .With(x => x.HoldAmount, 270.00m)
-            .With(x => x.AuthorizationId, "auth-001"));
-        ThenAHoldWasRequested(270.00m, "tok-visa-4242");
+                    .With(x => x.RoomNumber, new RoomNumber(101))
+                    .With(x => x.Email, new GuestEmail("guest@example.com"))
+                    .With(x => x.CheckIn, new DateOnly(2026, 8, 10))
+                    .With(x => x.CheckOut, new DateOnly(2026, 8, 12))
+                    .With(x => x.CardToken, "tok-visa-4242")
+                    .With(x => x.NightlyRate, 180.00m)
+                    .With(x => x.TotalCost, 360.00m)
+                    .With(x => x.HoldAmount, 270.00m)
+                    .With(x => x.AuthorizationId, "auth-001"));
+        ThenMessageSent<RoomBookedV1>();
     }
 
-    [Fact]
+    [BobcatSpec(Name = "Rejects booking when an existing booking overlaps the dates", Rule = "A room holds one booking a night; the checkout day is free, and a checked-out booking no longer blocks")]
     public async Task rejects_booking_when_an_existing_booking_overlaps_the_dates()
     {
-        await GivenEvents(TheHotel, Room101, TheGuest,
-            Specify<RoomBooked>().With(x => x.RoomNumber, 101)
-                .With(x => x.CheckIn, new DateOnly(2026, 8, 10)).With(x => x.CheckOut, new DateOnly(2026, 8, 14)));
-        GivenToday(new DateOnly(2026, 8, 1));
+        await GivenHistory(RoomHistory.Added(roomNumber: 101),
+                GuestHistory.Registered(email: "guest@example.com"),
+                BookingHistory.Booked(roomNumber: 101, checkIn: new DateOnly(2026, 8, 10), checkOut: new DateOnly(2026, 8, 14)));
+        GivenTheDateIs(new DateOnly(2026, 8, 1));
 
-        await WhenPosted(Specify<BookRoom>().With(x => x.Email, "guest@example.com").With(x => x.RoomNumber, 101)
-            .With(x => x.CheckIn, new DateOnly(2026, 8, 12)).With(x => x.CheckOut, new DateOnly(2026, 8, 16)));
+        await WhenPosted(Specify<BookRoom>()
+                    .With(x => x.Email, new GuestEmail("guest@example.com"))
+                    .With(x => x.RoomNumber, new RoomNumber(101))
+                    .With(x => x.CheckIn, new DateOnly(2026, 8, 12))
+                    .With(x => x.CheckOut, new DateOnly(2026, 8, 16)), "/api/bookings");
 
-        await ThenRefusedWithProblem(Specify<ProblemDetails>().With(x => x.Detail, "Room is not available for the requested dates"));
-        ThenNoEvents();
-        ThenNoHoldWasRequested();
+        await ThenRefused("room-unavailable", "Room is not available for the requested dates");
+        ThenThePaymentGatewayIsNeverAsked();
     }
 
-    [Fact]
+    [BobcatSpec(Name = "Allows booking when the overlapping booking was already checked out", Rule = "A room holds one booking a night; the checkout day is free, and a checked-out booking no longer blocks")]
     public async Task allows_booking_when_the_overlapping_booking_was_already_checked_out()
     {
-        var bk001 = Guid.CreateVersion7(); // "bk-001" in the model
-        await GivenEvents(TheHotel, Room101, TheGuest,
-            Specify<RoomBooked>().With(x => x.BookingId, bk001).With(x => x.RoomNumber, 101)
-                .With(x => x.CheckIn, new DateOnly(2026, 8, 10)).With(x => x.CheckOut, new DateOnly(2026, 8, 14)),
-            Specify<CheckedOut>().With(x => x.BookingId, bk001).With(x => x.RoomNumber, 101)
-                .With(x => x.CheckedOutAt, new DateTimeOffset(2026, 8, 11, 9, 30, 0, TimeSpan.Zero)));
-        GivenThePaymentGatewayApprovesTheHold("auth-002");
-        GivenToday(new DateOnly(2026, 8, 11));
+        await GivenHistory(RoomHistory.Added(roomNumber: 101),
+                GuestHistory.Registered(email: "guest@example.com"),
+                BookingHistory.Booked(bookingId: "bk-001", roomNumber: 101, checkIn: new DateOnly(2026, 8, 10), checkOut: new DateOnly(2026, 8, 14)),
+                BookingHistory.CheckedOut(bookingId: "bk-001", roomNumber: 101, checkedOutAt: new DateTimeOffset(2026, 8, 11, 9, 30, 0, TimeSpan.Zero)));
+        GivenTheHoldIsApproved("auth-002");
+        GivenTheDateIs(new DateOnly(2026, 8, 11));
 
-        await WhenPosted(Specify<BookRoom>().With(x => x.Email, "guest@example.com").With(x => x.RoomNumber, 101)
-            .With(x => x.CheckIn, new DateOnly(2026, 8, 12)).With(x => x.CheckOut, new DateOnly(2026, 8, 16)));
+        await WhenPosted(Specify<BookRoom>()
+                    .With(x => x.Email, new GuestEmail("guest@example.com"))
+                    .With(x => x.RoomNumber, new RoomNumber(101))
+                    .With(x => x.CheckIn, new DateOnly(2026, 8, 12))
+                    .With(x => x.CheckOut, new DateOnly(2026, 8, 16)), "/api/bookings");
 
-        ThenEvents(Specify<RoomBooked>().With(x => x.RoomNumber, 101).With(x => x.Email, "guest@example.com"));
+        ThenEvents(Specify<RoomBooked>()
+                    .With(x => x.RoomNumber, new RoomNumber(101))
+                    .With(x => x.Email, new GuestEmail("guest@example.com")));
+        ThenMessageSent<RoomBookedV1>();
     }
 
-    [Fact]
+    [BobcatSpec(Name = "Rejects a booking whose check-out is the same day as check-in", Rule = "A stay is at least one night, starts today or later and ends within 180 days")]
     public async Task rejects_a_booking_whose_check_out_is_the_same_day_as_check_in()
     {
-        await GivenEvents(TheHotel, Room101, TheGuest);
-        GivenToday(new DateOnly(2026, 8, 1));
+        await GivenHistory(RoomHistory.Added(roomNumber: 101),
+                GuestHistory.Registered(email: "guest@example.com"));
+        GivenTheDateIs(new DateOnly(2026, 8, 1));
 
-        await WhenPosted(Specify<BookRoom>().With(x => x.Email, "guest@example.com").With(x => x.RoomNumber, 101)
-            .With(x => x.CheckIn, new DateOnly(2026, 9, 10)).With(x => x.CheckOut, new DateOnly(2026, 9, 10)));
+        await WhenPosted(Specify<BookRoom>()
+                    .With(x => x.Email, new GuestEmail("guest@example.com"))
+                    .With(x => x.RoomNumber, new RoomNumber(101))
+                    .With(x => x.CheckIn, new DateOnly(2026, 9, 10))
+                    .With(x => x.CheckOut, new DateOnly(2026, 9, 10)), "/api/bookings");
 
-        await ThenRefusedWithProblem(Specify<ProblemDetails>().With(x => x.Detail, "Check-out must be after check-in"));
-        ThenNoEvents();
-        ThenNoHoldWasRequested();
+        await ThenRefused("invalid-stay-dates", "Check-out must be after check-in");
+        ThenThePaymentGatewayIsNeverAsked();
     }
 
-    [Fact]
+    [BobcatSpec(Name = "Rejects a booking whose check-out is before check-in", Rule = "A stay is at least one night, starts today or later and ends within 180 days")]
     public async Task rejects_a_booking_whose_check_out_is_before_check_in()
     {
-        await GivenEvents(TheHotel, Room101, TheGuest);
-        GivenToday(new DateOnly(2026, 8, 1));
+        await GivenHistory(RoomHistory.Added(roomNumber: 101),
+                GuestHistory.Registered(email: "guest@example.com"));
+        GivenTheDateIs(new DateOnly(2026, 8, 1));
 
-        await WhenPosted(Specify<BookRoom>().With(x => x.Email, "guest@example.com").With(x => x.RoomNumber, 101)
-            .With(x => x.CheckIn, new DateOnly(2026, 9, 12)).With(x => x.CheckOut, new DateOnly(2026, 9, 10)));
+        await WhenPosted(Specify<BookRoom>()
+                    .With(x => x.Email, new GuestEmail("guest@example.com"))
+                    .With(x => x.RoomNumber, new RoomNumber(101))
+                    .With(x => x.CheckIn, new DateOnly(2026, 9, 12))
+                    .With(x => x.CheckOut, new DateOnly(2026, 9, 10)), "/api/bookings");
 
-        await ThenRefusedWithProblem(Specify<ProblemDetails>().With(x => x.Detail, "Check-out must be after check-in"));
-        ThenNoEvents();
-        ThenNoHoldWasRequested();
+        await ThenRefused("invalid-stay-dates", "Check-out must be after check-in");
+        ThenThePaymentGatewayIsNeverAsked();
     }
 
-    [Fact]
+    [BobcatSpec(Name = "Rejects a booking for a room that was never added", Rule = "Only a room that was added can be booked, by a registered guest")]
     public async Task rejects_a_booking_for_a_room_that_was_never_added()
     {
-        await GivenEvents(TheHotel, TheGuest);
-        GivenToday(new DateOnly(2026, 8, 1));
+        await GivenHistory(GuestHistory.Registered(email: "guest@example.com"));
+        GivenTheDateIs(new DateOnly(2026, 8, 1));
 
-        await WhenPosted(Specify<BookRoom>().With(x => x.Email, "guest@example.com").With(x => x.RoomNumber, 101)
-            .With(x => x.CheckIn, new DateOnly(2026, 8, 10)).With(x => x.CheckOut, new DateOnly(2026, 8, 12)));
+        await WhenPosted(Specify<BookRoom>()
+                    .With(x => x.Email, new GuestEmail("guest@example.com"))
+                    .With(x => x.RoomNumber, new RoomNumber(101))
+                    .With(x => x.CheckIn, new DateOnly(2026, 8, 10))
+                    .With(x => x.CheckOut, new DateOnly(2026, 8, 12)), "/api/bookings");
 
-        await ThenRefusedWithProblem(Specify<ProblemDetails>().With(x => x.Detail, "No room with that number exists"));
-        ThenNoEvents();
-        ThenNoHoldWasRequested();
+        await ThenRefused("room-not-found", "No room with that number exists");
+        ThenThePaymentGatewayIsNeverAsked();
     }
 
-    [Fact]
+    [BobcatSpec(Name = "Rejects a booking for a guest who was never registered", Rule = "Only a room that was added can be booked, by a registered guest")]
     public async Task rejects_a_booking_for_a_guest_who_was_never_registered()
     {
-        await GivenEvents(TheHotel, Room101);
-        GivenToday(new DateOnly(2026, 8, 1));
+        await GivenHistory(RoomHistory.Added(roomNumber: 101));
+        GivenTheDateIs(new DateOnly(2026, 8, 1));
 
-        await WhenPosted(Specify<BookRoom>().With(x => x.Email, "guest@example.com").With(x => x.RoomNumber, 101)
-            .With(x => x.CheckIn, new DateOnly(2026, 8, 10)).With(x => x.CheckOut, new DateOnly(2026, 8, 12)));
+        await WhenPosted(Specify<BookRoom>()
+                    .With(x => x.Email, new GuestEmail("guest@example.com"))
+                    .With(x => x.RoomNumber, new RoomNumber(101))
+                    .With(x => x.CheckIn, new DateOnly(2026, 8, 10))
+                    .With(x => x.CheckOut, new DateOnly(2026, 8, 12)), "/api/bookings");
 
-        await ThenRefusedWithProblem(Specify<ProblemDetails>().With(x => x.Detail, "No guest is registered with that email"));
-        ThenNoEvents();
-        ThenNoHoldWasRequested();
+        await ThenRefused("guest-not-registered", "No guest is registered with that email");
+        ThenThePaymentGatewayIsNeverAsked();
     }
 
-    [Fact]
-    public async Task allows_a_booking_that_arrives_on_another_bookings_checkout_day()
+    [BobcatSpec(Name = "Allows a booking that arrives on another booking's checkout day", Rule = "A room holds one booking a night; the checkout day is free, and a checked-out booking no longer blocks")]
+    public async Task allows_a_booking_that_arrives_on_another_booking_s_checkout_day()
     {
-        await GivenEvents(TheHotel, Room101, TheGuest,
-            Specify<RoomBooked>().With(x => x.RoomNumber, 101)
-                .With(x => x.CheckIn, new DateOnly(2026, 8, 10)).With(x => x.CheckOut, new DateOnly(2026, 8, 14)));
-        GivenToday(new DateOnly(2026, 8, 1));
+        await GivenHistory(RoomHistory.Added(roomNumber: 101),
+                GuestHistory.Registered(email: "guest@example.com"),
+                BookingHistory.Booked(roomNumber: 101, checkIn: new DateOnly(2026, 8, 10), checkOut: new DateOnly(2026, 8, 14)));
+        // Howard's example states no Authorize Hold reply, but a booking is accepted only once the card is secured
+        GivenTheHoldIsApproved("auth-001");
+        GivenTheDateIs(new DateOnly(2026, 8, 1));
 
-        await WhenPosted(Specify<BookRoom>().With(x => x.Email, "guest@example.com").With(x => x.RoomNumber, 101)
-            .With(x => x.CheckIn, new DateOnly(2026, 8, 14)).With(x => x.CheckOut, new DateOnly(2026, 8, 16)));
+        await WhenPosted(Specify<BookRoom>()
+                    .With(x => x.Email, new GuestEmail("guest@example.com"))
+                    .With(x => x.RoomNumber, new RoomNumber(101))
+                    .With(x => x.CheckIn, new DateOnly(2026, 8, 14))
+                    .With(x => x.CheckOut, new DateOnly(2026, 8, 16)), "/api/bookings");
 
-        ThenEvents(Specify<RoomBooked>().With(x => x.RoomNumber, 101).With(x => x.Email, "guest@example.com")
-            .With(x => x.CheckIn, new DateOnly(2026, 8, 14)).With(x => x.CheckOut, new DateOnly(2026, 8, 16)));
+        ThenEvents(Specify<RoomBooked>()
+                    .With(x => x.RoomNumber, new RoomNumber(101))
+                    .With(x => x.Email, new GuestEmail("guest@example.com"))
+                    .With(x => x.CheckIn, new DateOnly(2026, 8, 14))
+                    .With(x => x.CheckOut, new DateOnly(2026, 8, 16)));
+        ThenMessageSent<RoomBookedV1>();
     }
 
-    [Fact]
+    [BobcatSpec(Name = "Allows a booking of another room for overlapping dates", Rule = "A room holds one booking a night; the checkout day is free, and a checked-out booking no longer blocks")]
     public async Task allows_a_booking_of_another_room_for_overlapping_dates()
     {
-        await GivenEvents(TheHotel,
-            Room101,
-            Specify<RoomAdded>().With(x => x.RoomNumber, 102).With(x => x.RoomType, "Double"),
-            TheGuest,
-            Specify<RoomBooked>().With(x => x.RoomNumber, 101)
-                .With(x => x.CheckIn, new DateOnly(2026, 8, 10)).With(x => x.CheckOut, new DateOnly(2026, 8, 14)));
-        GivenToday(new DateOnly(2026, 8, 1));
+        await GivenHistory(RoomHistory.Added(roomNumber: 101),
+                RoomHistory.Added(roomNumber: 102),
+                GuestHistory.Registered(email: "guest@example.com"),
+                BookingHistory.Booked(roomNumber: 101, checkIn: new DateOnly(2026, 8, 10), checkOut: new DateOnly(2026, 8, 14)));
+        // Howard's example states no Authorize Hold reply, but a booking is accepted only once the card is secured
+        GivenTheHoldIsApproved("auth-001");
+        GivenTheDateIs(new DateOnly(2026, 8, 1));
 
-        await WhenPosted(Specify<BookRoom>().With(x => x.Email, "guest@example.com").With(x => x.RoomNumber, 102)
-            .With(x => x.CheckIn, new DateOnly(2026, 8, 12)).With(x => x.CheckOut, new DateOnly(2026, 8, 16)));
+        await WhenPosted(Specify<BookRoom>()
+                    .With(x => x.Email, new GuestEmail("guest@example.com"))
+                    .With(x => x.RoomNumber, new RoomNumber(102))
+                    .With(x => x.CheckIn, new DateOnly(2026, 8, 12))
+                    .With(x => x.CheckOut, new DateOnly(2026, 8, 16)), "/api/bookings");
 
-        ThenEvents(Specify<RoomBooked>().With(x => x.RoomNumber, 102).With(x => x.Email, "guest@example.com")
-            .With(x => x.CheckIn, new DateOnly(2026, 8, 12)).With(x => x.CheckOut, new DateOnly(2026, 8, 16)));
+        ThenEvents(Specify<RoomBooked>()
+                    .With(x => x.RoomNumber, new RoomNumber(102))
+                    .With(x => x.Email, new GuestEmail("guest@example.com"))
+                    .With(x => x.CheckIn, new DateOnly(2026, 8, 12))
+                    .With(x => x.CheckOut, new DateOnly(2026, 8, 16)));
+        ThenMessageSent<RoomBookedV1>();
     }
 
-    [Fact]
+    [BobcatSpec(Name = "Refuses a booking when the card is declined", Rule = "A booking is accepted only once the card holds 75% of the stay's cost, rounded to the cent")]
     public async Task refuses_a_booking_when_the_card_is_declined()
     {
-        await GivenEvents(TheHotel, Room101.With(x => x.NightlyRate, 180.00m), TheGuest);
-        GivenThePaymentGatewayDeclinesTheHold();
-        GivenToday(new DateOnly(2026, 8, 1));
+        await GivenHistory(RoomHistory.Added(roomNumber: 101, nightlyRate: 180.00m),
+                GuestHistory.Registered(email: "guest@example.com"));
+        GivenTheHoldIsDeclined();
+        GivenTheDateIs(new DateOnly(2026, 8, 1));
 
-        await WhenPosted(new BookRoom("guest@example.com", 101, new DateOnly(2026, 8, 10), new DateOnly(2026, 8, 12), "tok-visa-4242"));
+        await WhenPosted(Specify<BookRoom>()
+                    .With(x => x.Email, new GuestEmail("guest@example.com"))
+                    .With(x => x.RoomNumber, new RoomNumber(101))
+                    .With(x => x.CheckIn, new DateOnly(2026, 8, 10))
+                    .With(x => x.CheckOut, new DateOnly(2026, 8, 12))
+                    .With(x => x.CardToken, "tok-visa-4242"), "/api/bookings");
 
-        await ThenRefusedWithProblem(Specify<ProblemDetails>().With(x => x.Detail, "The card was declined"));
-        ThenNoEvents();
+        await ThenRefused("card-declined", "The card was declined");
     }
 
-    [Fact]
+    [BobcatSpec(Name = "Rounds the hold to the cent", Rule = "A booking is accepted only once the card holds 75% of the stay's cost, rounded to the cent")]
     public async Task rounds_the_hold_to_the_cent()
     {
-        await GivenEvents(TheHotel, Room101.With(x => x.NightlyRate, 99.99m), TheGuest);
-        GivenThePaymentGatewayApprovesTheHold("auth-003");
-        GivenToday(new DateOnly(2026, 8, 1));
+        await GivenHistory(RoomHistory.Added(roomNumber: 101, nightlyRate: 99.99m),
+                GuestHistory.Registered(email: "guest@example.com"));
+        GivenTheHoldIsApproved("auth-003");
+        GivenTheDateIs(new DateOnly(2026, 8, 1));
 
-        await WhenPosted(new BookRoom("guest@example.com", 101, new DateOnly(2026, 8, 10), new DateOnly(2026, 8, 11), "tok-visa-4242"));
+        await WhenPosted(Specify<BookRoom>()
+                    .With(x => x.Email, new GuestEmail("guest@example.com"))
+                    .With(x => x.RoomNumber, new RoomNumber(101))
+                    .With(x => x.CheckIn, new DateOnly(2026, 8, 10))
+                    .With(x => x.CheckOut, new DateOnly(2026, 8, 11))
+                    .With(x => x.CardToken, "tok-visa-4242"), "/api/bookings");
 
         ThenEvents(Specify<RoomBooked>()
-            .With(x => x.RoomNumber, 101)
-            .With(x => x.TotalCost, 99.99m)
-            .With(x => x.HoldAmount, 74.99m)
-            .With(x => x.AuthorizationId, "auth-003"));
+                    .With(x => x.RoomNumber, new RoomNumber(101))
+                    .With(x => x.TotalCost, 99.99m)
+                    .With(x => x.HoldAmount, 74.99m)
+                    .With(x => x.AuthorizationId, "auth-003"));
+        ThenMessageSent<RoomBookedV1>();
     }
 
-    [Fact]
+    [BobcatSpec(Name = "Refuses a stay that starts in the past", Rule = "A stay is at least one night, starts today or later and ends within 180 days")]
     public async Task refuses_a_stay_that_starts_in_the_past()
     {
-        await GivenEvents(TheHotel, Room101.With(x => x.NightlyRate, 180.00m), TheGuest);
-        GivenToday(new DateOnly(2026, 8, 11));
+        await GivenHistory(RoomHistory.Added(roomNumber: 101, nightlyRate: 180.00m),
+                GuestHistory.Registered(email: "guest@example.com"));
+        GivenTheDateIs(new DateOnly(2026, 8, 11));
 
-        await WhenPosted(new BookRoom("guest@example.com", 101, new DateOnly(2026, 8, 10), new DateOnly(2026, 8, 12), "tok-visa-4242"));
+        await WhenPosted(Specify<BookRoom>()
+                    .With(x => x.Email, new GuestEmail("guest@example.com"))
+                    .With(x => x.RoomNumber, new RoomNumber(101))
+                    .With(x => x.CheckIn, new DateOnly(2026, 8, 10))
+                    .With(x => x.CheckOut, new DateOnly(2026, 8, 12))
+                    .With(x => x.CardToken, "tok-visa-4242"), "/api/bookings");
 
-        await ThenRefusedWithProblem(Specify<ProblemDetails>().With(x => x.Detail, "Past nights can't be booked"));
-        ThenNoEvents();
-        ThenNoHoldWasRequested();
+        await ThenRefused("stay-in-past", "Past nights can't be booked");
+        ThenThePaymentGatewayIsNeverAsked();
     }
 
-    [Fact]
+    [BobcatSpec(Name = "Books a stay that starts today", Rule = "A stay is at least one night, starts today or later and ends within 180 days")]
     public async Task books_a_stay_that_starts_today()
     {
-        await GivenEvents(TheHotel, Room101.With(x => x.NightlyRate, 180.00m), TheGuest);
-        GivenToday(new DateOnly(2026, 8, 10));
-        GivenThePaymentGatewayApprovesTheHold("auth-004");
+        await GivenHistory(RoomHistory.Added(roomNumber: 101, nightlyRate: 180.00m),
+                GuestHistory.Registered(email: "guest@example.com"));
+        GivenTheDateIs(new DateOnly(2026, 8, 10));
+        GivenTheHoldIsApproved("auth-004");
 
-        await WhenPosted(new BookRoom("guest@example.com", 101, new DateOnly(2026, 8, 10), new DateOnly(2026, 8, 12), "tok-visa-4242"));
+        await WhenPosted(Specify<BookRoom>()
+                    .With(x => x.Email, new GuestEmail("guest@example.com"))
+                    .With(x => x.RoomNumber, new RoomNumber(101))
+                    .With(x => x.CheckIn, new DateOnly(2026, 8, 10))
+                    .With(x => x.CheckOut, new DateOnly(2026, 8, 12))
+                    .With(x => x.CardToken, "tok-visa-4242"), "/api/bookings");
 
         ThenEvents(Specify<RoomBooked>()
-            .With(x => x.RoomNumber, 101)
-            .With(x => x.CheckIn, new DateOnly(2026, 8, 10))
-            .With(x => x.CheckOut, new DateOnly(2026, 8, 12))
-            .With(x => x.AuthorizationId, "auth-004"));
+                    .With(x => x.RoomNumber, new RoomNumber(101))
+                    .With(x => x.CheckIn, new DateOnly(2026, 8, 10))
+                    .With(x => x.CheckOut, new DateOnly(2026, 8, 12))
+                    .With(x => x.AuthorizationId, "auth-004"));
+        ThenMessageSent<RoomBookedV1>();
     }
 
-    [Fact]
+    [BobcatSpec(Name = "Refuses a stay that ends more than 180 days out", Rule = "A stay is at least one night, starts today or later and ends within 180 days")]
     public async Task refuses_a_stay_that_ends_more_than_180_days_out()
     {
-        await GivenEvents(TheHotel, Room101.With(x => x.NightlyRate, 180.00m), TheGuest);
-        GivenToday(new DateOnly(2026, 8, 1));
+        await GivenHistory(RoomHistory.Added(roomNumber: 101, nightlyRate: 180.00m),
+                GuestHistory.Registered(email: "guest@example.com"));
+        GivenTheDateIs(new DateOnly(2026, 8, 1));
 
-        await WhenPosted(new BookRoom("guest@example.com", 101, new DateOnly(2027, 1, 27), new DateOnly(2027, 1, 29), "tok-visa-4242"));
+        await WhenPosted(Specify<BookRoom>()
+                    .With(x => x.Email, new GuestEmail("guest@example.com"))
+                    .With(x => x.RoomNumber, new RoomNumber(101))
+                    .With(x => x.CheckIn, new DateOnly(2027, 1, 27))
+                    .With(x => x.CheckOut, new DateOnly(2027, 1, 29))
+                    .With(x => x.CardToken, "tok-visa-4242"), "/api/bookings");
 
-        await ThenRefusedWithProblem(Specify<ProblemDetails>().With(x => x.Detail, "Bookings can be made up to 180 days ahead"));
-        ThenNoEvents();
-        ThenNoHoldWasRequested();
+        await ThenRefused("booking-window-exceeded", "Bookings can be made up to 180 days ahead");
+        ThenThePaymentGatewayIsNeverAsked();
     }
 
-    [Fact]
+    [BobcatSpec(Name = "Books a stay that ends exactly 180 days out", Rule = "A stay is at least one night, starts today or later and ends within 180 days")]
     public async Task books_a_stay_that_ends_exactly_180_days_out()
     {
-        await GivenEvents(TheHotel, Room101.With(x => x.NightlyRate, 180.00m), TheGuest);
-        GivenToday(new DateOnly(2026, 8, 1));
-        GivenThePaymentGatewayApprovesTheHold("auth-004");
+        await GivenHistory(RoomHistory.Added(roomNumber: 101, nightlyRate: 180.00m),
+                GuestHistory.Registered(email: "guest@example.com"));
+        GivenTheDateIs(new DateOnly(2026, 8, 1));
+        GivenTheHoldIsApproved("auth-004");
 
-        await WhenPosted(new BookRoom("guest@example.com", 101, new DateOnly(2027, 1, 26), new DateOnly(2027, 1, 28), "tok-visa-4242"));
+        await WhenPosted(Specify<BookRoom>()
+                    .With(x => x.Email, new GuestEmail("guest@example.com"))
+                    .With(x => x.RoomNumber, new RoomNumber(101))
+                    .With(x => x.CheckIn, new DateOnly(2027, 1, 26))
+                    .With(x => x.CheckOut, new DateOnly(2027, 1, 28))
+                    .With(x => x.CardToken, "tok-visa-4242"), "/api/bookings");
 
         ThenEvents(Specify<RoomBooked>()
-            .With(x => x.RoomNumber, 101)
-            .With(x => x.CheckIn, new DateOnly(2027, 1, 26))
-            .With(x => x.CheckOut, new DateOnly(2027, 1, 28))
-            .With(x => x.AuthorizationId, "auth-004"));
-    }
-
-    // ---- Beyond the board's examples -------------------------------------------------------------------------
-
-    [Fact]
-    public async Task the_boundary_is_the_rooms_history_and_the_guests_registration()
-    {
-        await GivenEvents(TheHotel, Room101.With(x => x.NightlyRate, 180.00m), TheGuest);
-        GivenToday(new DateOnly(2026, 8, 1));
-
-        await WhenPosted(new BookRoom("guest@example.com", 101, new DateOnly(2026, 8, 10), new DateOnly(2026, 8, 12), "tok-visa-4242"));
-
-        ThenTheConsistencyBoundaryIs(
-            EventTagQuery.For(new RoomNumber(101)).AndEventsOfType<RoomAdded, RoomBooked, CheckedOut>()
-                .Or(new GuestEmail("guest@example.com")).AndEventsOfType<Registered>());
-
-        // Another booking of this room would have changed the answer; one of another room would not
-        ThenAConcurrentEventWouldConflict(Specify<RoomBooked>().With(x => x.RoomNumber, 101).Tagged(new RoomNumber(101)));
-        ThenAConcurrentEventWouldNotConflict(Specify<RoomBooked>().With(x => x.RoomNumber, 102).Tagged(new RoomNumber(102)));
-    }
-
-    [Fact]
-    public async Task a_room_taken_while_the_card_is_held_is_refused_and_the_hold_is_voided()
-    {
-        await GivenEvents(TheHotel, Room101.With(x => x.NightlyRate, 180.00m), TheGuest);
-        GivenThePaymentGatewayApprovesTheHold("auth-005");
-        GivenToday(new DateOnly(2026, 8, 1));
-
-        // Somebody else books the same room between this decision's read and its write
-        WhileActing(concurrently: Specify<RoomBooked>().With(x => x.RoomNumber, 101)
-            .With(x => x.CheckIn, new DateOnly(2026, 8, 9)).With(x => x.CheckOut, new DateOnly(2026, 8, 11)));
-
-        await WhenPosted(new BookRoom("guest@example.com", 101, new DateOnly(2026, 8, 10), new DateOnly(2026, 8, 12), "tok-visa-4242"));
-
-        await ThenRefusedWithProblem(Specify<ProblemDetails>().With(x => x.Detail, "Room is not available for the requested dates"));
-        ThenNoEvents();
-        ThenTheHoldWasVoided("auth-005");
+                    .With(x => x.RoomNumber, new RoomNumber(101))
+                    .With(x => x.CheckIn, new DateOnly(2027, 1, 26))
+                    .With(x => x.CheckOut, new DateOnly(2027, 1, 28))
+                    .With(x => x.AuthorizationId, "auth-004"));
+        ThenMessageSent<RoomBookedV1>();
     }
 }

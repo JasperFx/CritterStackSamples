@@ -1,47 +1,51 @@
+using HotelManagement.Specs.Support;
+
 namespace HotelManagement.Specs.Availability;
 
-// slice: track_booking_window. One value: the latest week extended. It never moves backwards
-[BobcatFeature("Track Booking Window")]
+// Howard Dierking's examples for 'track-booking-window' (domain-source/slices/track-booking-window.md), one specification each
+[BobcatFeature("BookingWindow")]
 [BobcatSlice(SliceType = typeof(BookingWindow))]
-public class track_booking_window(AppFixture fixture) : HotelSpec(fixture)
+public class booking_window_specs(AppFixture app) : HotelManagementHttpSpec(app)
 {
-    [Fact]
+    [BobcatSpec(Name = "Holds the week that was extended")]
     public async Task holds_the_week_that_was_extended()
     {
-        await GivenEvents(TheHotel, new BookingWindowExtended(new DateOnly(2026, 10, 12), new DateOnly(2027, 4, 10)));
+        await GivenHistory(WeekHistory.Extended(new DateOnly(2026, 10, 12), requiredThrough: new DateOnly(2027, 4, 10)));
 
-        await ThenReadModel<BookingWindow>(BookingWindow.TheWindow, Specify<BookingWindow>()
-            .With(x => x.WeekOf, new DateOnly(2026, 10, 12))
-            .With(x => x.RequiredThrough, new DateOnly(2027, 4, 10)));
+
+        await ThenReadModel<BookingWindow>("current", Specify<BookingWindow>()
+                    .With(x => x.WeekOf, new DateOnly(2026, 10, 12))
+                    .With(x => x.RequiredThrough, new DateOnly(2027, 4, 10)));
     }
 
-    [Fact]
+    [BobcatSpec(Name = "Moves forward with each new week", Rule = "The booking window never moves backwards")]
     public async Task moves_forward_with_each_new_week()
     {
-        await GivenEvents(TheHotel,
-            new BookingWindowExtended(new DateOnly(2026, 10, 12), new DateOnly(2027, 4, 10)),
-            new BookingWindowExtended(new DateOnly(2026, 10, 19), new DateOnly(2027, 4, 17)));
+        await GivenHistory(WeekHistory.Extended(new DateOnly(2026, 10, 12), requiredThrough: new DateOnly(2027, 4, 10)),
+                WeekHistory.Extended(new DateOnly(2026, 10, 19), requiredThrough: new DateOnly(2027, 4, 17)));
 
-        await ThenReadModel<BookingWindow>(BookingWindow.TheWindow, Specify<BookingWindow>()
-            .With(x => x.WeekOf, new DateOnly(2026, 10, 19))
-            .With(x => x.RequiredThrough, new DateOnly(2027, 4, 17)));
+
+        await ThenReadModel<BookingWindow>("current", Specify<BookingWindow>()
+                    .With(x => x.WeekOf, new DateOnly(2026, 10, 19))
+                    .With(x => x.RequiredThrough, new DateOnly(2027, 4, 17)));
     }
 
-    [Fact]
+    [BobcatSpec(Name = "Never moves backwards", Rule = "The booking window never moves backwards")]
     public async Task never_moves_backwards()
     {
-        await GivenEvents(TheHotel,
-            new BookingWindowExtended(new DateOnly(2026, 10, 19), new DateOnly(2027, 4, 17)),
-            new BookingWindowExtended(new DateOnly(2026, 10, 12), new DateOnly(2027, 4, 10)));
+        await GivenHistory(WeekHistory.Extended(new DateOnly(2026, 10, 19), requiredThrough: new DateOnly(2027, 4, 17)),
+                WeekHistory.Extended(new DateOnly(2026, 10, 12), requiredThrough: new DateOnly(2027, 4, 10)));
 
-        await ThenReadModel<BookingWindow>(BookingWindow.TheWindow, Specify<BookingWindow>()
-            .With(x => x.WeekOf, new DateOnly(2026, 10, 19))
-            .With(x => x.RequiredThrough, new DateOnly(2027, 4, 17)));
+
+        await ThenReadModel<BookingWindow>("current", Specify<BookingWindow>()
+                    .With(x => x.WeekOf, new DateOnly(2026, 10, 19))
+                    .With(x => x.RequiredThrough, new DateOnly(2027, 4, 17)));
     }
 
-    [Fact]
+    [BobcatSpec(Name = "No window before the first week")]
     public async Task no_window_before_the_first_week()
     {
+
         await ThenNoReadModel<BookingWindow>();
     }
 }

@@ -1,178 +1,228 @@
 # HotelManagement
 
-A hotel, end to end: guests register, the manager adds rooms, a rolling 180-day booking window seeds each room's
-availability night by night, guests search and book (with an authorization hold on their card), check in, wander off
-and come back (their phone says so), check out by themselves or get checked out once they have left, and each stay's
-folio is settled with the payment gateway and emailed to the guest.
+A hotel from registration to the emailed folio: guests register, the manager adds rooms, a rolling 180-day booking
+window seeds each room's availability, guests search and book (with an authorization hold on their card), check in,
+leave the grounds and come back (their phone reports it), check out or are checked out once they have left, and each
+stay's folio is settled with the payment gateway and emailed to the guest.
 
-Every decision is a **Dynamic Consistency Boundary** (DCB) decision. There are no aggregates and no streams to
-decide against: each command reads the events tagged with the room, the guest's email, the booking or the week it is
-about, and its save fails if anything inside that boundary was appended after it read. Book Room, for example, reads
-the room's history *and* the guest's registration, two boundaries no single stream holds.
+Every decision is a **Dynamic Consistency Boundary** (DCB) decision. A command doesn't load an aggregate. It reads
+the events tagged with the room, the guest's email, the booking or the week it is about, decides, and its save fails
+if anything inside that boundary was appended after it read. Book Room, for example, reads the room's history and
+the guest's registration, two boundaries that no single stream holds.
 
-The behaviour is specified by **157 Bobcat specifications**: one for every example in the Event Model (141), plus 16
-edge cases the model doesn't show (each command's consistency boundary, concurrent writers, and the automations
-heard through Marten's event forwarding).
-
-## Where it came from
-
-The domain is **Howard Dierking's hotel Event Model**, `blueprint_dsl_dcb`, from his
-[mermaid-event-model](https://github.com/howarddierking/mermaid-event-model) project (MIT licensed):
-
-- the model: [blueprint_dsl_dcb.md](https://github.com/howarddierking/mermaid-event-model/blob/main/blueprint_dsl_dcb.md),
-  and [in the model viewer](https://howarddierking.github.io/mermaid-event-model/model-viewer.html?model=blueprint_dsl_dcb);
-- its slices, each with a description and Given/When/Then tests:
-  [blueprint_dsl_dcb-slices](https://github.com/howarddierking/mermaid-event-model/tree/main/blueprint_dsl_dcb-slices).
-
-Howard also built a Java and AxonIQ 5 implementation of the same model,
-[hotelmgmt-java](https://github.com/howarddierking/hotelmgmt-java). **This sample is an independent Wolverine and
-Marten implementation of the same Event Model.** It was written from the model and its slice tests, not from the Java
-code, and shares no code or text with it.
-
-The spec class for each slice names the slice it comes from (`// slice: book_room`), and each specification is named
-for the model's example (`refuses_a_stay_that_ends_more_than_180_days_out` is the example *Refuses a stay that ends
-more than 180 days out*), so the two can be read side by side.
-
-It was built with the Critter Stack AI skills, spec-first: the model declared in C#, specifications written from its
-examples and seen red, then the implementation. [SKILLS-NOTES.md](SKILLS-NOTES.md) records where a skill or a tool
-helped, was wrong, or was out of date with the packages.
+The behaviour is specified by **175 Bobcat specifications**, 141 of them the examples from the source Event Model.
 
 It goes with these docs:
 
-- Marten, [Dynamic Consistency Boundary](https://martendb.io/events/dcb): tag types, tag rules, tag queries,
-  `IdentityFromTag`;
-- Wolverine, [Dynamic Consistency Boundary (DCB)](https://wolverinefx.net/guide/durability/marten/event-sourcing.html#dynamic-consistency-boundary-dcb),
-  for `[DcbModel]` and `Load()` returning an `EventTagQuery`;
+- Marten, [Dynamic Consistency Boundary](https://martendb.io/events/dcb): tag types, tag queries, stream-identity tags,
+  `SingleTagProjection`;
+- Wolverine, [Dynamic Consistency Boundary (DCB)](https://wolverinefx.net/guide/durability/marten/event-sourcing.html#dynamic-consistency-boundary-dcb):
+  `[DcbModel]` and `Load()` returning an `EventTagQuery`;
 - Wolverine, [Specifications with Bobcat](https://wolverinefx.net/guide/testing-with-bobcat.html).
 
-## The model in code
+## Packages and versions
 
-| Chapter | Slice | In code |
-|---------|-------|---------|
-| Guests | Register | `POST /api/guests`, decides by email |
-| Rooms | Add Room | `POST /api/rooms`, decides by room number |
-| | View Room Inventory | `RoomInventoryProjection`, `GET /api/rooms` |
-| | Ready Room | `POST /api/rooms/ready`, decides by room number |
-| | View Cleaning Schedule | `CleaningScheduleProjection`, `GET /api/cleaning-schedule` |
-| Availability | Extend Booking Window | `WeekElapsed` translated to `ExtendBookingWindow`, decides by week |
-| | Track Booking Window | `BookingWindowProjection`, `GET /api/booking-window` |
-| | Track Availability Horizon | `AvailabilityHorizonProjection` |
-| | Roll Availability | the Availability Maintainer (`MaintainAvailability`) and `RollAvailability`, decides by room number |
-| | View Room Availability | `RoomAvailabilityProjection`, `GET /api/availability` |
-| Bookings | Book Room | `POST /api/bookings`, decides by room number **and** email, calls the payment gateway |
-| | View Booking Lookup | `BookingLookupProjection`, `GET /api/bookings/{bookingId}/room` |
-| Stays | Check-in | `POST /api/check-ins`, decides by booking, email **and** room number |
-| | Check Out | `POST /api/check-outs`, decides by booking |
-| | Hotel Proximity Translator | `PositionUpdated` handler, decides by email |
-| | Track Guest Presence | `GuestRosterProjection`, `GET /api/guest-roster` |
-| | Check-out Automation | `ReviewGuestRosterRow` (a timer set at check-in, and on every departure) and `CheckOutDepartedGuest`, decides by booking and email |
-| Folios | Track Folio | `FolioProjection` (grouped by the booking tag), `GET /api/folios/{bookingId}` |
-| | Settle Folio | the Folio Settler (`ReviewFolioForSettlement`) and `SettleFolio`, decides by booking, calls the payment gateway |
-| | Send Folio | the Folio Mailer (`ReviewFolioForMailing`), the email gateway, and `RecordFolioSent`, decides by booking |
-| | View Sales Report | `SalesReportProjection`, `GET /api/sales-report` |
-
-The four tags are `GuestEmail`, `RoomNumber`, `BookingId` and `BookingWeek` ([Tags.cs](HotelManagement/Tags.cs)).
-The events keep plain values (an `int` room number, a `string` email), and typed tag rules in
-[Program.cs](HotelManagement/Program.cs) say which values are tags.
-
-## Packages
+Set once in [Directory.Build.props](Directory.Build.props).
 
 | Package | Version |
 |---------|---------|
-| WolverineFx.Http.Marten (brings WolverineFx, WolverineFx.Marten, Marten 10.0.1, JasperFx 3.24.1) | 7.0.1 |
-| WolverineFx.RuntimeCompilation | 7.0.1 |
-| WolverineFx.Bobcat.Http (specs) | 7.0.1 |
-| Bobcat, Bobcat.Xunit, Bobcat.Generators (specs) | 1.3.7 |
-| Alba (specs) | 9.0.0 |
-| xunit.v3 (specs) | 4.0.4 |
+| WolverineFx.Http.Marten, WolverineFx.Kafka, WolverineFx.Bobcat.EventModel, WolverineFx.RuntimeCompilation | 7.2.0 |
+| WolverineFx.Bobcat, WolverineFx.Bobcat.Http (specs) | 7.2.0 |
+| Marten (through WolverineFx.Marten) | 10.3.1 |
+| JasperFx, JasperFx.Events (through WolverineFx) | 3.30.0 |
+| Weasel (through Marten) | 10.2.0 |
+| Bobcat, Bobcat.Xunit, Bobcat.Generators, Bobcat.EventModel | 1.5.2 |
+| Alba | 9.0.1 |
+| xunit.v3 | 4.0.4 |
 
-Versions live in [Directory.Build.props](Directory.Build.props).
+The target framework is `net10.0`.
 
 ## Running it
 
-PostgreSQL from the repository's [docker-compose.yml](../docker-compose.yml), on port 5433. The application creates
-its own `hotel_management` database and its schema on startup.
+The application needs PostgreSQL and Kafka from the repository's [docker-compose.yml](../docker-compose.yml):
 
 ```bash
-docker compose up -d          # from the repository root
+docker compose up -d            # PostgreSQL on 5433
+docker compose up -d kafka      # Kafka on 9092
 cd HotelManagement/HotelManagement
-dotnet run                    # http://localhost:5312
+dotnet run
 ```
 
-Then walk a stay through it. The weekly clock and the guests' phones are outside the domain; two endpoints stand in
-for them ([OutsideWorld.cs](HotelManagement/Infrastructure/OutsideWorld.cs)).
+It creates the `hotel_management_dcb` database and its `hotel` schema on startup, and creates the Kafka topics. It
+listens on `http://localhost:5134`.
 
 ```bash
-B=http://localhost:5312
-IN=$(date -u -v+7d +%F); OUT=$(date -u -v+9d +%F)   # GNU date: date -u -d '+7 days' +%F
+curl -X POST http://localhost:5134/api/guests -H 'Content-Type: application/json' \
+  -d '{"name":"Ada","email":"ada@example.com","password":"secret"}'
 
-# The weekly clock ticks: the booking window runs 180 days past this week's Monday
-curl -X POST $B/api/outside/week-elapsed -H 'content-type: application/json' -d "{\"occurredAt\":\"$(date -u +%F)\"}"
+curl -X POST http://localhost:5134/api/rooms -H 'Content-Type: application/json' \
+  -d '{"roomNumber":101,"floor":1,"roomType":"Queen","capacity":2,"nightlyRate":120}'
 
-# A room, and a guest. Room Added is forwarded to the Availability Maintainer, which rolls the room's nights
-curl -X POST $B/api/rooms -H 'content-type: application/json' \
-  -d '{"roomNumber":101,"floor":1,"roomType":"Double","capacity":2,"nightlyRate":180.00}'
-curl -X POST $B/api/guests -H 'content-type: application/json' \
-  -d '{"name":"Ada Lovelace","email":"ada@example.com","password":"secret"}'
-
-# Search, then book: 2 nights at 180.00, with 270.00 held on the card
-curl "$B/api/availability?roomType=Any&capacity=2&checkIn=$IN&checkOut=$OUT"
-curl -X POST $B/api/bookings -H 'content-type: application/json' \
-  -d "{\"email\":\"ada@example.com\",\"roomNumber\":101,\"checkIn\":\"$IN\",\"checkOut\":\"$OUT\",\"cardToken\":\"tok-visa-4242\"}"
-
-# The booking's folio, and the cleaning job it scheduled
-curl $B/api/folios/<bookingId>
-curl $B/api/cleaning-schedule
+curl http://localhost:5134/api/rooms
 ```
 
-Checking in opens on the first night of the stay, so `POST /api/check-ins` answers `too-early-to-check-in` until
-then: the specifications are where the rest of the stay plays out, with the clock frozen. The payment and email
-gateways are a sandbox that approves everything and an email written to the log.
+Availability is seeded when the weekly clock ticks. The clock is another system: it writes raw JSON such as
+`{"occurredAt":"2026-12-14"}` to the `week-elapsed` topic. Until a tick arrives, `GET /api/availability` finds no
+rooms and Book Room refuses every stay.
+
+The hotel's time zone, checkout time, booking window and grounds are in the `Hotel` section of
+[appsettings.json](HotelManagement/appsettings.json). The payment gateway is a sandbox that approves everything,
+and the email gateway writes to the log (`Infrastructure/PaymentGateway.cs`, `Infrastructure/EmailGateway.cs`).
 
 ## Testing it
 
+The specs need PostgreSQL only. Their fixture turns the external transports off, so they don't need Kafka. Run them
+from this folder:
+
 ```bash
+docker compose up -d
 cd HotelManagement
 dotnet test --solution HotelManagement.slnx
 ```
 
-157 specifications, on the application's own database. They run one at a time; each starts from an empty store.
+All the specs share one host and run one at a time, because each one resets the event store first.
 
-- **Commands over HTTP** (`WolverineHttpSpec`): Given the hotel's history as events, When the command is posted,
-  Then the event appended (`ThenEvents`), or the refusal (`ThenRefusedWithProblem` with the model's sentence as the
-  ProblemDetails `Detail`, and `ThenNoEvents`).
-- **Commands from automations** (`WhenReceived`): the same, with a refusal thrown (`ThenRefusedWith`), and the
-  model's "nothing is emitted and nothing fails" as `ThenTheActSucceeded` plus `ThenNoEvents`.
-- **Automations**: the model gives each automation's todo-list rows; the specifications arrange the events those
-  rows are projected from, act on the automation's look at its list, and check the command it issues
-  (`ThenMessageSent`) and, because that command runs too, the event it causes (`ThenCaused`).
-- **Read models**: `ThenReadModel`, `ThenDocuments` and `ThenNoReadModel` after the events, and the screens' queries
-  with `WhenReading`.
-- **DCB**: `ThenTheConsistencyBoundaryIs` for each command's tag query, `ThenAConcurrentEventWouldConflict` /
-  `WouldNotConflict`, and `WhileActing(concurrently: ...)` for a real concurrent writer: a registration that loses
-  the race is a 409, and a booking that loses it is refused and its card hold voided.
-- **The gateways** are scripted per specification (`GivenThePaymentGatewayApprovesTheHold("auth-001")`), and a
-  specification with no reply says the gateway was never asked (`ThenNoHoldWasRequested`).
-- **The clock**: `GivenToday` and `GivenNow` freeze "today" and "now" for the decisions. See
-  [SpecClock.cs](HotelManagement.Specs/Support/SpecClock.cs) for why these, and not Bobcat's `ShareClock()`.
+- **141 specs are the source model's examples**, one each, named with the example's title (for example
+  `refuses_a_stay_that_ends_more_than_180_days_out`).
+- **8 specs** cover the GET endpoints and views that the examples don't reach.
+- **26 specs** cover what the examples leave out:
+  - each command's consistency boundary (`ThenTheConsistencyBoundaryIs`, `ThenAConcurrentEventWouldNotConflict`);
+  - two races, one of them Book Room losing the room after the card hold was placed;
+  - the checkout timer per stay;
+  - the cascades through event forwarding;
+  - the folio mailer's retry 15 minutes later;
+  - six specs where Kafka refuses an integration event;
+  - two raw-JSON contract tests for the inbound topics.
+
+## The DCB design
+
+### Tags
+
+Four strong-typed tags in [Tags.cs](HotelManagement/Tags.cs), registered in [Program.cs](HotelManagement/Program.cs):
+
+| Tag | Wraps | What it bounds |
+|-----|-------|----------------|
+| `GuestEmail` | `string` | a guest: registration, check-ins, whereabouts |
+| `RoomNumber` | `int` | a room: added, availability rolled, booked, readied, checked out |
+| `BookingId` | `Guid` | a booking from `RoomBooked` to `FolioSent` |
+| `BookingWeek` | `string` (the Monday's ISO date) | the booking window's weekly extension |
+
+Events carry tags as `[DcbTag]` members, for example `RoomBooked`'s `BookingId` and `RoomNumber`. A tag's inner value
+must be a `string`, `Guid`, `int`, `long` or `short`, so `BookingWeek` keeps its date as text.
+
+### A stream-identity tag
+
+`BookingId` is registered with `.AsStreamIdentity()`. Each booking's events go to one stream per booking, and they
+are still tagged for the boundaries. So `Folio` is a plain `Snapshot<Folio>` and `BookingLookup` is a
+`SingleStreamProjection`, while the room-keyed views (`RoomInventory`, `AvailabilityHorizon`, `RoomAvailability`)
+are `SingleTagProjection<T, RoomNumber>`.
+
+### Boundaries
+
+Each command's `Load()` returns an `EventTagQuery`, and a `[BoundaryAggregate]` decider (`*Decision.cs`) is built from
+the events it returns. The decider is passed to the endpoint or handler as a `[DcbModel]` parameter. Each tag is
+narrowed to the event types the decision needs, so the boundary doesn't conflict with unrelated events that carry the
+same tag. Book Room's boundary:
+
+```csharp
+EventTagQuery
+    .For(command.RoomNumber).AndEventsOfType<RoomAdded, RoomBooked, CheckedOut>()
+    .Or(command.Email).AndEventsOfType<Registered>();
+```
+
+A lost race surfaces as `DcbConcurrencyException`. Each slice chooses how to handle it:
+
+- Register retries with `[RetryNow]`, decides again and answers 409;
+- Settle Folio retries through `Configure(HandlerChain)`, and also retries gateway errors;
+- Book Room has no retry: `OnCommitFailed` answers 409 and sends `VoidCardHold` to release the hold.
+
+### The Event Model in code
+
+Each chapter declares its slices in a `*Model.cs` file (`EventModelDefinition`): commands with `Decides<T>().ByTag<T>()`,
+events with `TaggedBy<T>()`, rules, refusals, automations, translations, and every message's delivery guarantee.
+The source model's examples are attached from `Examples/`. `dotnet run -- describe-event-model` reports the model
+against the code (`--mermaid` for a diagram).
+
+### Delivery choices
+
+These are per-route choices from the interview ([INTERVIEW-LOG.md](INTERVIEW-LOG.md), rounds 5 to 7 and 9), not defaults:
+
+- Local queues are durable (`UseDurableLocalQueues()`), because the automations' messages are declared AtLeastOnce.
+- The five integration events are published as raw JSON to their Kafka topics. They use the durable outbox
+  (`.UseDurableOutbox()`) on those routes only, so they are committed with the slice's events, and are partitioned by
+  booking. A sending-failure rule (`Infrastructure/IntegrationDelivery.cs`) retries three times, then pauses the
+  topic.
+- `week-elapsed` is processed inline, so Kafka's offset is committed after the handler runs.
+- `position-updated` is buffered, and it is partitioned by guest email so that each guest's positions are handled in
+  order.
+
+Whether a route needs the durable outbox is a decision for your application. This sample doesn't make it a default.
 
 ## Walkthrough
 
-1. [Guests/GuestsModel.cs](HotelManagement/Guests/GuestsModel.cs) and its four siblings: the Event Model declared in
-   C# with `EventModelBuilder`, slice by slice: actors, screens, what each command reads by tag, what it emits and
-   how it refuses. `dotnet run -- describe-event-model` prints it merged with what the code derives.
-2. [Guests/Register.cs](HotelManagement/Guests/Register.cs): the smallest DCB decision. `Load()` returns the tag
-   query, `[BoundaryAggregate]` folds it, `Validate` refuses, `Post` returns the event.
-3. [Bookings/BookRoom.cs](HotelManagement/Bookings/BookRoom.cs): a decision over two boundaries, six refusals in the
-   model's order, then the payment gateway, and a save the endpoint makes itself so it can void the hold when the
-   room is taken in the meantime.
-4. [Stays/CheckIn.cs](HotelManagement/Stays/CheckIn.cs): three boundaries, and one answer for three different
-   mistakes, so nobody learns that a booking exists without knowing its email.
-5. [Availability/RoomAvailability.cs](HotelManagement/Availability/RoomAvailability.cs): the read model keyed by a
-   night no event carries, and the query rule ("count the free nights, compare with the nights asked for") that makes
-   the booking window hold.
-6. [Stays/CheckOutAutomation.cs](HotelManagement/Stays/CheckOutAutomation.cs) and
-   [Folios/SettleFolio.cs](HotelManagement/Folios/SettleFolio.cs): automations that hear about events through
-   Marten's event forwarding, look at their todo list, and issue the commands that decide from events.
-7. [HotelManagement.Specs/Bookings/BookRoom.cs](HotelManagement.Specs/Bookings/BookRoom.cs): the Book Room
-   examples as Bobcat specifications.
+Paths are relative to `HotelManagement/HotelManagement/`.
+
+1. **[Program.cs](HotelManagement/Program.cs)**: tag registration, projections and their lifecycles, Kafka listeners
+   and publishing rules.
+2. **[Tags.cs](HotelManagement/Tags.cs)**: the four tag types.
+3. **Decider endpoints.** Each is a command, a `Load()` boundary, `Validate` refusals and a pure `Post`/`Handle`:
+   - [Bookings/BookRoom.cs](HotelManagement/Bookings/BookRoom.cs) with
+     [BookRoomDecision.cs](HotelManagement/Bookings/BookRoomDecision.cs): two-tag boundary, the card hold as a
+     `[WolverineBefore]` step, and `OnCommitFailed`;
+   - [Guests/Register.cs](HotelManagement/Guests/Register.cs), [Rooms/AddRoom.cs](HotelManagement/Rooms/AddRoom.cs),
+     [Rooms/ReadyRoom.cs](HotelManagement/Rooms/ReadyRoom.cs), [Stays/CheckIn.cs](HotelManagement/Stays/CheckIn.cs),
+     [Stays/CheckOut.cs](HotelManagement/Stays/CheckOut.cs);
+   - message handlers deciding the same way: [Availability/ExtendBookingWindow.cs](HotelManagement/Availability/ExtendBookingWindow.cs),
+     [Availability/RollAvailability.cs](HotelManagement/Availability/RollAvailability.cs),
+     [Stays/CheckOutDepartedGuest.cs](HotelManagement/Stays/CheckOutDepartedGuest.cs),
+     [Folios/SettleFolio.cs](HotelManagement/Folios/SettleFolio.cs) (gateway idempotency keys, per-handler retries),
+     [Folios/RecordFolioSent.cs](HotelManagement/Folios/RecordFolioSent.cs).
+4. **Projections:**
+   - [Availability/RoomAvailabilityProjection.cs](HotelManagement/Availability/RoomAvailabilityProjection.cs): one
+     document per room with night ranges;
+   - [Availability/RoomAvailabilityEndpoint.cs](HotelManagement/Availability/RoomAvailabilityEndpoint.cs): the search,
+     driven by a query plan;
+   - [Availability/RoomAvailabilityNight.cs](HotelManagement/Availability/RoomAvailabilityNight.cs): the same data as a
+     flat table, one row per room per night (`EventProjection`);
+   - [Rooms/RoomInventoryProjection.cs](HotelManagement/Rooms/RoomInventoryProjection.cs),
+     [Availability/AvailabilityHorizonProjection.cs](HotelManagement/Availability/AvailabilityHorizonProjection.cs):
+     `SingleTagProjection`;
+   - [Rooms/CleaningScheduleProjection.cs](HotelManagement/Rooms/CleaningScheduleProjection.cs),
+     [Stays/GuestRosterProjection.cs](HotelManagement/Stays/GuestRosterProjection.cs): batch `IProjection`s;
+   - [Bookings/BookingLookupProjection.cs](HotelManagement/Bookings/BookingLookupProjection.cs),
+     [Folios/Folio.cs](HotelManagement/Folios/Folio.cs),
+     [Folios/SalesReportProjection.cs](HotelManagement/Folios/SalesReportProjection.cs),
+     [Availability/BookingWindowProjection.cs](HotelManagement/Availability/BookingWindowProjection.cs).
+5. **Automations.** These handle events forwarded from Marten (`UseFastEventForwarding`) and issue commands:
+   - [Availability/AvailabilityMaintainer.cs](HotelManagement/Availability/AvailabilityMaintainer.cs): declarative,
+     batched reads;
+   - [Stays/CheckOutAutomation.cs](HotelManagement/Stays/CheckOutAutomation.cs): a scheduled check per stay;
+   - [Folios/FolioSettler.cs](HotelManagement/Folios/FolioSettler.cs);
+   - [Folios/FolioMailer.cs](HotelManagement/Folios/FolioMailer.cs): tries again 15 minutes later.
+6. **Translations** from raw JSON on Kafka:
+   [Availability/ExtendBookingWindow.cs](HotelManagement/Availability/ExtendBookingWindow.cs) (`week-elapsed`) and
+   [Stays/HotelProximityTranslator.cs](HotelManagement/Stays/HotelProximityTranslator.cs) (`position-updated`).
+7. **Specs** in [HotelManagement.Specs](HotelManagement.Specs):
+   - [TestSupport.cs](HotelManagement.Specs/TestSupport.cs): the shared Alba host, the base classes, and the gateway
+     steps;
+   - [Support/HotelVocabulary.cs](HotelManagement.Specs/Support/HotelVocabulary.cs): Given steps, one class per tag;
+   - [Bookings/BookRoom.cs](HotelManagement.Specs/Bookings/BookRoom.cs): the source model's examples for one slice;
+   - [Bookings/BookRoomEdgeCases.cs](HotelManagement.Specs/Bookings/BookRoomEdgeCases.cs): the boundary and the
+     `OnCommitFailed` race;
+   - `*DeliveryFailure.cs` and `*Contract.cs`: Kafka refusals, and the raw-JSON contracts.
+
+## Where it came from
+
+The domain is **Howard Dierking's hotel Event Model**, `blueprint_dsl_dcb`, from his
+[mermaid-event-model](https://github.com/howarddierking/mermaid-event-model) project (MIT licensed): the
+[model](https://github.com/howarddierking/mermaid-event-model/blob/main/blueprint_dsl_dcb.md) and its
+[slices](https://github.com/howarddierking/mermaid-event-model/tree/main/blueprint_dsl_dcb-slices), each with
+Given/When/Then examples. Howard also built a Java and AxonIQ implementation,
+[hotelmgmt-java](https://github.com/howarddierking/hotelmgmt-java). This sample is an independent Wolverine and
+Marten implementation, written from the model and its examples. It shares no code with the Java implementation.
+
+It was built spec-first with the Critter Stack AI skills and `wolverine scaffold`. Every modeling and design
+question went to a stakeholder, and [INTERVIEW-LOG.md](INTERVIEW-LOG.md) records the 33 answers. Code comments such as
+"Jeremy, round 2" point into that log. The `TODO` comments mark the few choices made without asking. It replaces an earlier version of
+this sample, whose `#region sample_hotel_*` markers no docs page pulled in. They are not carried over. The earlier
+version used the `hotel_management` database. This one uses `hotel_management_dcb`, so the two schemas never meet.

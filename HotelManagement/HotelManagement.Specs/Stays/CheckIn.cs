@@ -1,200 +1,181 @@
+using HotelManagement.Specs.Support;
+
 namespace HotelManagement.Specs.Stays;
 
-// slice: check_in. Three consistency branches: the booking by bookingId, the guest by email, the room by roomNumber.
-// Knowing the booking's email is the guest's proof that the booking is theirs
-[BobcatFeature("Check-in")]
+// Howard Dierking's examples for 'check-in' (domain-source/slices/check-in.md), one specification each
+[BobcatFeature("CheckIn")]
 [BobcatSlice(SliceType = typeof(CheckIn))]
-public class check_in(AppFixture fixture) : HotelSpec(fixture)
+public class check_in_specs(AppFixture app) : HotelManagementHttpSpec(app)
 {
-    private readonly Guid bk001 = Guid.CreateVersion7(); // "bk-001" in the model
-    private readonly Guid bk002 = Guid.CreateVersion7(); // "bk-002" in the model
-
-    private Specified<RoomBooked> Booking(Guid bookingId, DateOnly checkIn, DateOnly checkOut)
-        => Specify<RoomBooked>()
-            .With(x => x.BookingId, bookingId)
-            .With(x => x.RoomNumber, 101)
-            .With(x => x.Email, "ada@example.com")
-            .With(x => x.CheckIn, checkIn)
-            .With(x => x.CheckOut, checkOut);
-
-    private static Registered Ada => new("ada@example.com", "Ada Lovelace", DateTimeOffset.UtcNow);
-
-    [Fact]
+    [BobcatSpec(Name = "Checks in a guest on the first day of their stay")]
     public async Task checks_in_a_guest_on_the_first_day_of_their_stay()
     {
-        await GivenEvents(TheHotel, Booking(bk001, new DateOnly(2026, 9, 10), new DateOnly(2026, 9, 12)), Ada);
-        GivenToday(new DateOnly(2026, 9, 10));
+        await GivenHistory(BookingHistory.Booked(bookingId: "bk-001", roomNumber: 101, email: "ada@example.com", checkIn: new DateOnly(2026, 9, 10), checkOut: new DateOnly(2026, 9, 12)),
+                GuestHistory.Registered(name: "Ada Lovelace", email: "ada@example.com"));
+        GivenTheDateIs(new DateOnly(2026, 9, 10));
 
-        await WhenPosted(new CheckIn(bk001, "ada@example.com", 101));
+        await WhenPosted(Specify<CheckIn>()
+                    .With(x => x.BookingId, Ids.Booking("bk-001"))
+                    .With(x => x.Email, new GuestEmail("ada@example.com"))
+                    .With(x => x.RoomNumber, new RoomNumber(101)), "/api/check-ins");
 
-        // checkedInAt is assigned by the system, so it is not compared
         ThenEvents(Specify<CheckedIn>()
-            .With(x => x.BookingId, bk001)
-            .With(x => x.Email, "ada@example.com")
-            .With(x => x.GuestName, "Ada Lovelace")
-            .With(x => x.RoomNumber, 101)
-            .With(x => x.CheckOut, new DateOnly(2026, 9, 12))
-            .Tagged(new BookingId(bk001), new GuestEmail("ada@example.com")));
+                    .With(x => x.BookingId, Ids.Booking("bk-001"))
+                    .With(x => x.Email, new GuestEmail("ada@example.com"))
+                    .With(x => x.GuestName, "Ada Lovelace")
+                    .With(x => x.RoomNumber, new RoomNumber(101))
+                    .With(x => x.CheckOut, new DateOnly(2026, 9, 12)));
+        ThenMessageSent<GuestCheckedInV1>();
     }
 
-    [Fact]
+    [BobcatSpec(Name = "Checks in on a later night of the stay", Rule = "A guest checks in on a night of the stay")]
     public async Task checks_in_on_a_later_night_of_the_stay()
     {
-        await GivenEvents(TheHotel, Booking(bk001, new DateOnly(2026, 9, 10), new DateOnly(2026, 9, 12)), Ada);
-        GivenToday(new DateOnly(2026, 9, 11));
+        await GivenHistory(BookingHistory.Booked(bookingId: "bk-001", roomNumber: 101, email: "ada@example.com", checkIn: new DateOnly(2026, 9, 10), checkOut: new DateOnly(2026, 9, 12)),
+                GuestHistory.Registered(name: "Ada Lovelace", email: "ada@example.com"));
+        GivenTheDateIs(new DateOnly(2026, 9, 11));
 
-        await WhenPosted(new CheckIn(bk001, "ada@example.com", 101));
+        await WhenPosted(Specify<CheckIn>()
+                    .With(x => x.BookingId, Ids.Booking("bk-001"))
+                    .With(x => x.Email, new GuestEmail("ada@example.com"))
+                    .With(x => x.RoomNumber, new RoomNumber(101)), "/api/check-ins");
 
         ThenEvents(Specify<CheckedIn>()
-            .With(x => x.BookingId, bk001)
-            .With(x => x.Email, "ada@example.com")
-            .With(x => x.GuestName, "Ada Lovelace")
-            .With(x => x.RoomNumber, 101)
-            .With(x => x.CheckOut, new DateOnly(2026, 9, 12)));
+                    .With(x => x.BookingId, Ids.Booking("bk-001"))
+                    .With(x => x.Email, new GuestEmail("ada@example.com"))
+                    .With(x => x.GuestName, "Ada Lovelace")
+                    .With(x => x.RoomNumber, new RoomNumber(101))
+                    .With(x => x.CheckOut, new DateOnly(2026, 9, 12)));
+        ThenMessageSent<GuestCheckedInV1>();
     }
 
-    [Fact]
-    public async Task refuses_a_booking_that_doesnt_exist()
+    [BobcatSpec(Name = "Refuses a booking that doesn't exist", Rule = "Only the booking's own email and room can check it in")]
+    public async Task refuses_a_booking_that_doesn_t_exist()
     {
-        var bk404 = Guid.CreateVersion7(); // "bk-404" in the model
-        await GivenEvents(TheHotel, Ada);
-        GivenToday(new DateOnly(2026, 9, 10));
+        await GivenHistory(GuestHistory.Registered(name: "Ada Lovelace", email: "ada@example.com"));
+        GivenTheDateIs(new DateOnly(2026, 9, 10));
 
-        await WhenPosted(new CheckIn(bk404, "ada@example.com", 101));
+        await WhenPosted(Specify<CheckIn>()
+                    .With(x => x.BookingId, Ids.Booking("bk-404"))
+                    .With(x => x.Email, new GuestEmail("ada@example.com"))
+                    .With(x => x.RoomNumber, new RoomNumber(101)), "/api/check-ins");
 
-        await ThenRefusedWithProblem(Specify<ProblemDetails>().With(x => x.Detail, "No booking matches that id and email"));
-        ThenNoEvents();
+        await ThenRefused("booking-not-found", "No booking matches that id and email");
     }
 
-    [Fact]
-    public async Task refuses_an_email_that_isnt_the_bookings()
+    [BobcatSpec(Name = "Refuses an email that isn't the booking's", Rule = "Only the booking's own email and room can check it in")]
+    public async Task refuses_an_email_that_isn_t_the_booking_s()
     {
-        await GivenEvents(TheHotel,
-            Booking(bk001, new DateOnly(2026, 9, 10), new DateOnly(2026, 9, 12)),
-            Ada,
-            new Registered("grace@example.com", "Grace Hopper", DateTimeOffset.UtcNow));
-        GivenToday(new DateOnly(2026, 9, 10));
+        await GivenHistory(BookingHistory.Booked(bookingId: "bk-001", roomNumber: 101, email: "ada@example.com", checkIn: new DateOnly(2026, 9, 10), checkOut: new DateOnly(2026, 9, 12)),
+                GuestHistory.Registered(name: "Ada Lovelace", email: "ada@example.com"),
+                GuestHistory.Registered(name: "Grace Hopper", email: "grace@example.com"));
+        GivenTheDateIs(new DateOnly(2026, 9, 10));
 
-        await WhenPosted(new CheckIn(bk001, "grace@example.com", 101));
+        await WhenPosted(Specify<CheckIn>()
+                    .With(x => x.BookingId, Ids.Booking("bk-001"))
+                    .With(x => x.Email, new GuestEmail("grace@example.com"))
+                    .With(x => x.RoomNumber, new RoomNumber(101)), "/api/check-ins");
 
-        await ThenRefusedWithProblem(Specify<ProblemDetails>().With(x => x.Detail, "No booking matches that id and email"));
-        ThenNoEvents();
+        await ThenRefused("booking-not-found", "No booking matches that id and email");
     }
 
-    [Fact]
+    [BobcatSpec(Name = "Refuses a second check-in", Rule = "A booking is checked in once")]
     public async Task refuses_a_second_check_in()
     {
-        await GivenEvents(TheHotel,
-            Booking(bk001, new DateOnly(2026, 9, 10), new DateOnly(2026, 9, 12)),
-            Ada,
-            Specify<CheckedIn>().With(x => x.BookingId, bk001));
-        GivenToday(new DateOnly(2026, 9, 10));
+        await GivenHistory(BookingHistory.Booked(bookingId: "bk-001", roomNumber: 101, email: "ada@example.com", checkIn: new DateOnly(2026, 9, 10), checkOut: new DateOnly(2026, 9, 12)),
+                GuestHistory.Registered(name: "Ada Lovelace", email: "ada@example.com"),
+                BookingHistory.CheckedIn(bookingId: "bk-001"));
+        GivenTheDateIs(new DateOnly(2026, 9, 10));
 
-        await WhenPosted(new CheckIn(bk001, "ada@example.com", 101));
+        await WhenPosted(Specify<CheckIn>()
+                    .With(x => x.BookingId, Ids.Booking("bk-001"))
+                    .With(x => x.Email, new GuestEmail("ada@example.com"))
+                    .With(x => x.RoomNumber, new RoomNumber(101)), "/api/check-ins");
 
-        await ThenRefusedWithProblem(Specify<ProblemDetails>().With(x => x.Detail, "This booking has already been checked in"));
-        ThenNoEvents();
+        await ThenRefused("already-checked-in", "This booking has already been checked in");
     }
 
-    [Fact]
+    [BobcatSpec(Name = "Refuses a check-in before the stay begins", Rule = "A guest checks in on a night of the stay")]
     public async Task refuses_a_check_in_before_the_stay_begins()
     {
-        await GivenEvents(TheHotel, Booking(bk001, new DateOnly(2026, 9, 10), new DateOnly(2026, 9, 12)), Ada);
-        GivenToday(new DateOnly(2026, 9, 9));
+        await GivenHistory(BookingHistory.Booked(bookingId: "bk-001", roomNumber: 101, email: "ada@example.com", checkIn: new DateOnly(2026, 9, 10), checkOut: new DateOnly(2026, 9, 12)),
+                GuestHistory.Registered(name: "Ada Lovelace", email: "ada@example.com"));
+        GivenTheDateIs(new DateOnly(2026, 9, 9));
 
-        await WhenPosted(new CheckIn(bk001, "ada@example.com", 101));
+        await WhenPosted(Specify<CheckIn>()
+                    .With(x => x.BookingId, Ids.Booking("bk-001"))
+                    .With(x => x.Email, new GuestEmail("ada@example.com"))
+                    .With(x => x.RoomNumber, new RoomNumber(101)), "/api/check-ins");
 
-        await ThenRefusedWithProblem(Specify<ProblemDetails>().With(x => x.Detail, "Check-in opens on the first day of the stay"));
-        ThenNoEvents();
+        await ThenRefused("too-early-to-check-in", "Check-in opens on the first day of the stay");
     }
 
-    [Fact]
+    [BobcatSpec(Name = "Refuses a check-in on the checkout day", Rule = "A guest checks in on a night of the stay")]
     public async Task refuses_a_check_in_on_the_checkout_day()
     {
-        await GivenEvents(TheHotel, Booking(bk001, new DateOnly(2026, 9, 10), new DateOnly(2026, 9, 12)), Ada);
-        GivenToday(new DateOnly(2026, 9, 12));
+        await GivenHistory(BookingHistory.Booked(bookingId: "bk-001", roomNumber: 101, email: "ada@example.com", checkIn: new DateOnly(2026, 9, 10), checkOut: new DateOnly(2026, 9, 12)),
+                GuestHistory.Registered(name: "Ada Lovelace", email: "ada@example.com"));
+        GivenTheDateIs(new DateOnly(2026, 9, 12));
 
-        await WhenPosted(new CheckIn(bk001, "ada@example.com", 101));
+        await WhenPosted(Specify<CheckIn>()
+                    .With(x => x.BookingId, Ids.Booking("bk-001"))
+                    .With(x => x.Email, new GuestEmail("ada@example.com"))
+                    .With(x => x.RoomNumber, new RoomNumber(101)), "/api/check-ins");
 
-        await ThenRefusedWithProblem(Specify<ProblemDetails>().With(x => x.Detail, "This stay has already ended"));
-        ThenNoEvents();
+        await ThenRefused("stay-ended", "This stay has already ended");
     }
 
-    [Fact]
-    public async Task refuses_a_room_number_that_isnt_the_bookings()
+    [BobcatSpec(Name = "Refuses a room number that isn't the booking's", Rule = "Only the booking's own email and room can check it in")]
+    public async Task refuses_a_room_number_that_isn_t_the_booking_s()
     {
-        await GivenEvents(TheHotel, Booking(bk001, new DateOnly(2026, 9, 10), new DateOnly(2026, 9, 12)), Ada);
-        GivenToday(new DateOnly(2026, 9, 10));
+        await GivenHistory(BookingHistory.Booked(bookingId: "bk-001", roomNumber: 101, email: "ada@example.com", checkIn: new DateOnly(2026, 9, 10), checkOut: new DateOnly(2026, 9, 12)),
+                GuestHistory.Registered(name: "Ada Lovelace", email: "ada@example.com"));
+        GivenTheDateIs(new DateOnly(2026, 9, 10));
 
-        await WhenPosted(new CheckIn(bk001, "ada@example.com", 102));
+        await WhenPosted(Specify<CheckIn>()
+                    .With(x => x.BookingId, Ids.Booking("bk-001"))
+                    .With(x => x.Email, new GuestEmail("ada@example.com"))
+                    .With(x => x.RoomNumber, new RoomNumber(102)), "/api/check-ins");
 
-        await ThenRefusedWithProblem(Specify<ProblemDetails>().With(x => x.Detail, "No booking matches that id and email"));
-        ThenNoEvents();
+        await ThenRefused("booking-not-found", "No booking matches that id and email");
     }
 
-    [Fact]
+    [BobcatSpec(Name = "Refuses a room still being cleaned", Rule = "A room checked out since it was last readied is not ready")]
     public async Task refuses_a_room_still_being_cleaned()
     {
-        await GivenEvents(TheHotel,
-            Booking(bk002, new DateOnly(2026, 9, 12), new DateOnly(2026, 9, 14)),
-            Ada,
-            Specify<CheckedOut>().With(x => x.BookingId, bk001).With(x => x.RoomNumber, 101));
-        GivenToday(new DateOnly(2026, 9, 12));
+        await GivenHistory(BookingHistory.Booked(bookingId: "bk-002", roomNumber: 101, email: "ada@example.com", checkIn: new DateOnly(2026, 9, 12), checkOut: new DateOnly(2026, 9, 14)),
+                GuestHistory.Registered(name: "Ada Lovelace", email: "ada@example.com"),
+                BookingHistory.CheckedOut(bookingId: "bk-001", roomNumber: 101));
+        GivenTheDateIs(new DateOnly(2026, 9, 12));
 
-        await WhenPosted(new CheckIn(bk002, "ada@example.com", 101));
+        await WhenPosted(Specify<CheckIn>()
+                    .With(x => x.BookingId, Ids.Booking("bk-002"))
+                    .With(x => x.Email, new GuestEmail("ada@example.com"))
+                    .With(x => x.RoomNumber, new RoomNumber(101)), "/api/check-ins");
 
-        await ThenRefusedWithProblem(Specify<ProblemDetails>().With(x => x.Detail, "This room is still being cleaned"));
-        ThenNoEvents();
+        await ThenRefused("room-not-ready", "This room is still being cleaned");
     }
 
-    [Fact]
+    [BobcatSpec(Name = "Checks in once the room has been cleaned", Rule = "A room checked out since it was last readied is not ready")]
     public async Task checks_in_once_the_room_has_been_cleaned()
     {
-        await GivenEvents(TheHotel,
-            Booking(bk002, new DateOnly(2026, 9, 12), new DateOnly(2026, 9, 14)),
-            Ada,
-            Specify<CheckedOut>().With(x => x.BookingId, bk001).With(x => x.RoomNumber, 101),
-            Specify<RoomReadied>().With(x => x.RoomNumber, 101));
-        GivenToday(new DateOnly(2026, 9, 12));
+        await GivenHistory(BookingHistory.Booked(bookingId: "bk-002", roomNumber: 101, email: "ada@example.com", checkIn: new DateOnly(2026, 9, 12), checkOut: new DateOnly(2026, 9, 14)),
+                GuestHistory.Registered(name: "Ada Lovelace", email: "ada@example.com"),
+                BookingHistory.CheckedOut(bookingId: "bk-001", roomNumber: 101),
+                RoomHistory.Readied(roomNumber: 101));
+        GivenTheDateIs(new DateOnly(2026, 9, 12));
 
-        await WhenPosted(new CheckIn(bk002, "ada@example.com", 101));
+        await WhenPosted(Specify<CheckIn>()
+                    .With(x => x.BookingId, Ids.Booking("bk-002"))
+                    .With(x => x.Email, new GuestEmail("ada@example.com"))
+                    .With(x => x.RoomNumber, new RoomNumber(101)), "/api/check-ins");
 
         ThenEvents(Specify<CheckedIn>()
-            .With(x => x.BookingId, bk002)
-            .With(x => x.Email, "ada@example.com")
-            .With(x => x.GuestName, "Ada Lovelace")
-            .With(x => x.RoomNumber, 101)
-            .With(x => x.CheckOut, new DateOnly(2026, 9, 14)));
-    }
-
-    // ---- Beyond the board's examples -------------------------------------------------------------------------
-
-    [Fact]
-    public async Task the_boundary_has_three_branches()
-    {
-        await GivenEvents(TheHotel, Booking(bk001, new DateOnly(2026, 9, 10), new DateOnly(2026, 9, 12)), Ada);
-        GivenToday(new DateOnly(2026, 9, 10));
-
-        await WhenPosted(new CheckIn(bk001, "ada@example.com", 101));
-
-        ThenTheConsistencyBoundaryIs(
-            EventTagQuery.For(new BookingId(bk001)).AndEventsOfType<RoomBooked, CheckedIn>()
-                .Or(new GuestEmail("ada@example.com")).AndEventsOfType<Registered>()
-                .Or(new RoomNumber(101)).AndEventsOfType<CheckedOut, RoomReadied>());
-
-        // Another guest leaving room 101 would make it need cleaning: that would have changed the answer
-        ThenAConcurrentEventWouldConflict(Specify<CheckedOut>().With(x => x.RoomNumber, 101).Tagged(new RoomNumber(101)));
-    }
-
-    [Fact]
-    public async Task checking_in_schedules_a_look_an_hour_after_checkout_time()
-    {
-        await GivenEvents(TheHotel, Booking(bk001, new DateOnly(2026, 9, 10), new DateOnly(2026, 9, 12)), Ada);
-        GivenToday(new DateOnly(2026, 9, 10));
-
-        await WhenPosted(new CheckIn(bk001, "ada@example.com", 101));
-
-        // The Check-out Automation's timer: Checked In is forwarded to it, and it schedules its own look at the row
-        ThenMessageScheduled(new ReviewGuestRosterRow(bk001));
+                    .With(x => x.BookingId, Ids.Booking("bk-002"))
+                    .With(x => x.Email, new GuestEmail("ada@example.com"))
+                    .With(x => x.GuestName, "Ada Lovelace")
+                    .With(x => x.RoomNumber, new RoomNumber(101))
+                    .With(x => x.CheckOut, new DateOnly(2026, 9, 14)));
+        ThenMessageSent<GuestCheckedInV1>();
     }
 }

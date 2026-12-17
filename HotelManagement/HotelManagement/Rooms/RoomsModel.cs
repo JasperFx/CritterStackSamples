@@ -1,6 +1,7 @@
-using JasperFx.Events.EventModeling;
 using HotelManagement.Bookings;
+using HotelManagement.Examples;
 using HotelManagement.Stays;
+using JasperFx.Events.EventModeling;
 
 namespace HotelManagement.Rooms;
 
@@ -8,45 +9,54 @@ public class RoomsModel : EventModelDefinition
 {
     public override void Configure(EventModelBuilder model)
     {
-        model.InChapter("Rooms");
+        model.InDomain("Hotel").InChapter("Rooms");
 
         model.Command<AddRoom>()
-            .TriggeredBy("The Manager adds a room", TriggerKind.Http)
-            .Actor("Manager")
-            .FromScreen("Room Management")
-            .Describe("Adds a room to the inventory. A room number is unique across the hotel, and Any is not a room type.")
+            .Actor("Manager").FromScreen("Room Management")
+            .TriggeredBy("The manager adds a room", TriggerKind.Human)
             .Decides<AddRoomDecision>().ByTag<RoomNumber>(nameof(AddRoom.RoomNumber))
             .Emits<RoomAdded>().TaggedBy<RoomNumber>()
+            .Rule("At most one room per room number")
+            .Rule("Any is reserved and cannot be a room type, compared without regard to case")
             .Refuses("A room with that number already exists")
-            .Refuses("Any is reserved and cannot be a room type");
+            .Refuses("Any is reserved and cannot be a room type")
+            .WithAddRoomExamples();
 
         model.View<RoomInventory>()
-            .From<RoomAdded>()
-            .Describe("Every room in the inventory, in room number order. Bookings do not change it.");
+            .From<RoomAdded>();
 
-        model.Query<RoomInventoryList>("GET /api/rooms")
-            .TriggeredBy("The Manager opens Room Management", TriggerKind.Http)
-            .Actor("Manager")
-            .FromScreen("Room Management");
+        model.Query<RoomInventory>("GET /api/rooms")
+            .Actor("Manager").FromScreen("Room Management")
+            .TriggeredBy("The manager looks at the inventory", TriggerKind.Human)
+            .WithRoomInventoryExamples();
+
+        model.Command<ReadyRoom>()
+            .Actor("Manager").FromScreen("Maintenance UI")
+            .TriggeredBy("The manager marks a room clean", TriggerKind.Human)
+            .Decides<ReadyRoomDecision>().ByTag<RoomNumber>(nameof(ReadyRoom.RoomNumber))
+            .Emits<RoomReadied>().TaggedBy<RoomNumber>()
+            .Rule("Only a room that was added can be readied")
+            .Rule("A room is readied only after a checkout it has not been readied since")
+            .Refuses("No room with that number exists")
+            .Refuses("This room has nothing to clean")
+            .WithReadyRoomExamples();
+
+        model.Shape<RoomReadied>().Field("ReadiedAt").Generated();
 
         model.View<CleaningSchedule>()
             .From<RoomBooked>()
             .From<CheckedOut>()
             .From<RoomReadied>()
-            .Describe("One cleaning job per booking: Scheduled when booked, Needs cleaning once checked out, Clean once readied.");
+            .Rule("One cleaning job per booking")
+            .Rule("Room Readied cleans only the room's jobs that need cleaning")
+            .WithCleaningScheduleExamples();
 
-        model.Query<CleaningJobs>("GET /api/cleaning-schedule")
-            .TriggeredBy("The Manager opens the Maintenance UI", TriggerKind.Http)
-            .Actor("Manager")
-            .FromScreen("Maintenance UI");
+        model.Shape<CleaningSchedule>()
+            .Field("GuestCheckOut").From<RoomBooked>(x => x.CheckOut)
+            .Field("CleaningStatus").AccumulatedFrom<RoomBooked>().AccumulatedFrom<CheckedOut>().AccumulatedFrom<RoomReadied>();
 
-        model.Command<ReadyRoom>()
-            .TriggeredBy("The Manager marks a room clean", TriggerKind.Http)
-            .Actor("Manager")
-            .FromScreen("Maintenance UI")
-            .Decides<ReadyRoomDecision>().ByTag<RoomNumber>(nameof(ReadyRoom.RoomNumber))
-            .Emits<RoomReadied>().TaggedBy<RoomNumber>()
-            .Refuses("No room with that number exists")
-            .Refuses("This room has nothing to clean");
+        model.Query<CleaningSchedule>("GET /api/cleaning-schedule")
+            .Actor("Manager").FromScreen("Maintenance UI")
+            .TriggeredBy("The manager looks at the cleaning schedule", TriggerKind.Human);
     }
 }

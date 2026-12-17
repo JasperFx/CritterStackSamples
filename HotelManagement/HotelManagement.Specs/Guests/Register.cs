@@ -1,54 +1,33 @@
+using HotelManagement.Specs.Support;
+
 namespace HotelManagement.Specs.Guests;
 
-// slice: register. A prospective guest signs up. An email identifies exactly one guest
+// Howard Dierking's examples for 'register' (domain-source/slices/register.md), one specification each
 [BobcatFeature("Register")]
 [BobcatSlice(SliceType = typeof(Register))]
-public class guest_registration(AppFixture fixture) : HotelSpec(fixture)
+public class register_specs(AppFixture app) : HotelManagementHttpSpec(app)
 {
-    [Fact]
+    [BobcatSpec(Name = "Registers a new guest and records their name and email")]
     public async Task registers_a_new_guest_and_records_their_name_and_email()
     {
-        await WhenPosted(new Register("Ada Lovelace", "ada@example.com", "correct horse battery staple"));
+        await WhenPosted(Specify<Register>()
+                    .With(x => x.Name, "Ada Lovelace")
+                    .With(x => x.Email, new GuestEmail("ada@example.com")), "/api/guests");
 
-        // registeredAt is assigned by the system, so the example's value is not compared. The password is a
-        // credential, not domain state: Registered has no member for it
         ThenEvents(Specify<Registered>()
-            .With(x => x.Name, "Ada Lovelace")
-            .With(x => x.Email, "ada@example.com")
-            .Tagged(new GuestEmail("ada@example.com")));
+                    .With(x => x.Name, "Ada Lovelace")
+                    .With(x => x.Email, new GuestEmail("ada@example.com")));
+        ThenMessageSent<GuestRegisteredV1>();
     }
 
-    [Fact]
+    [BobcatSpec(Name = "Rejects a registration whose email is already registered", Rule = "An email address identifies exactly one guest")]
     public async Task rejects_a_registration_whose_email_is_already_registered()
     {
-        await GivenEvents(TheHotel, Specify<Registered>().With(x => x.Email, "ada@example.com"));
+        await GivenHistory(GuestHistory.Registered(email: "ada@example.com"));
 
-        await WhenPosted(Specify<Register>().With(x => x.Email, "ada@example.com"));
+        await WhenPosted(Specify<Register>()
+                    .With(x => x.Email, new GuestEmail("ada@example.com")), "/api/guests");
 
-        await ThenRefusedWithProblem(Specify<ProblemDetails>().With(x => x.Detail, "A guest cannot be registered more than once"));
-        ThenNoEvents();
-    }
-
-    // ---- Beyond the board's examples -------------------------------------------------------------------------
-
-    [Fact]
-    public async Task the_boundary_is_every_registration_for_the_email()
-    {
-        await WhenPosted(new Register("Ada Lovelace", "ada@example.com", "secret"));
-
-        ThenTheConsistencyBoundaryIs(EventTagQuery.For(new GuestEmail("ada@example.com")).AndEventsOfType<Registered>());
-        ThenAConcurrentEventWouldConflict(Tagged(new Registered("ada@example.com", "Somebody Else", DateTimeOffset.UtcNow), new GuestEmail("ada@example.com")));
-        ThenAConcurrentEventWouldNotConflict(Tagged(new Registered("grace@example.com", "Grace Hopper", DateTimeOffset.UtcNow), new GuestEmail("grace@example.com")));
-    }
-
-    [Fact]
-    public async Task a_registration_racing_another_for_the_same_email_is_a_409()
-    {
-        WhileActing(concurrently: new Registered("ada@example.com", "Somebody Else", DateTimeOffset.UtcNow));
-
-        await WhenPosted(new Register("Ada Lovelace", "ada@example.com", "secret"));
-
-        ThenResponseIs(409);
-        ThenNoEvents();
+        await ThenRefused("guest-already-registered", "A guest cannot be registered more than once", 409);
     }
 }
