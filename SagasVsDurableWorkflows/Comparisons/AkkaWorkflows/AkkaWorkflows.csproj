@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <PackageReference Include="Akka" Version="1.5.76" />
+    <PackageReference Include="Akka.Persistence" Version="1.5.76" />
+  </ItemGroup>
+</Project>

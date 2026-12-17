@@ -315,6 +315,122 @@ plus the docs above with these samples as their source. If people still ask for 
 *small* builder for linear flows (send, await reply, compensate) that generates a saga would be the next thing to try.
 It shouldn't be a general `async` method splitter.
 
+## Against the other .NET messaging frameworks: NServiceBus, MassTransit and Akka.NET
+
+The sections above compare sagas with the workflow engines. This one answers a different question: against the other
+.NET messaging frameworks, is the Wolverine saga really less ceremony, and easier to test? Three of the samples, order
+approval, money transfer and polling, are ported to NServiceBus, MassTransit and Akka.NET in
+[Comparisons/](Comparisons/), with the same behaviour and the same test scenarios. All of them are green, and stayed
+green over three runs in a row.
+
+| Port | Packages | Saga style | Test style |
+|---|---|---|---|
+| [NServiceBus](Comparisons/NServiceBusWorkflows/) | NServiceBus 10.2.11, NServiceBus.Testing 11.0.0 | `Saga<TData>` with a `ContainSagaData` class | `TestableSaga` (no endpoint), plus one end-to-end test on the learning transport |
+| [MassTransit](Comparisons/MassTransitWorkflows/) | MassTransit 8.5.13 (v8 is the last Apache 2.0 line; v9 is commercial) | `MassTransitStateMachine<TState>` | `ITestHarness` on the in-memory transport, in-memory saga repositories |
+| [Akka.NET](Comparisons/AkkaWorkflows/) | Akka 1.5.76, Akka.Persistence, Akka.TestKit.Xunit | A `ReceivePersistentActor` per workflow instance, with timers | TestKit with the `TestScheduler` and the in-memory journal |
+
+What every port leaves out, Wolverine included for the line counts: the manager's comments and the customer's cancel
+signal on the order, fraud screening on the transfer, and listing a watch's scheduled messages. None of the ports has
+the HTTP endpoints.
+
+### Lines of code
+
+These are non-blank lines that aren't comments, `using`s or `namespace` lines. The Wolverine numbers are for copies of
+`Order.cs` and `Transfer.cs` trimmed to the ported behaviour; the polling saga is counted as it is, though it does a
+little more than the ports (it cancels its own deadline when it finishes). "Steps" are the handlers, consumers or actors
+that do the work the saga asks for. "Host" is the wiring a host needs for these sagas and nothing else.
+
+| | Wolverine | NServiceBus | MassTransit | Akka.NET |
+|---|---:|---:|---:|---:|
+| Order approval: saga and its messages | **70** | 97 | 110 | 96 |
+| Money transfer: saga and its messages | **50** | 69 | 90 | 69 |
+| Polling: saga and its messages | **61** | 73 | 81 | 86 |
+| Steps (all three) | 41 | 79 | 71 | 49 |
+| Host wiring | ~12 (part of `Program.cs`) | 15 | 24 | 106 |
+| **Total** | **~234** | 333 | 376 | 406 |
+| Tests (all three samples) | 251 | 300, plus 44 for handlers and 42 end to end | **208** | 253 |
+| Shared test fixtures | 54 | 0 | 32 | 18 |
+
+Wolverine's workflow code is the smallest in every sample: roughly a quarter to a third less than NServiceBus, and a
+third to a half less than MassTransit. The test code is not smallest. MassTransit's harness tests are shorter, because
+they only check outcomes and not times, and the Wolverine order approval tests go through HTTP, which the ports don't
+have.
+
+### Where the lines go
+
+**NServiceBus.**
+- A separate `ContainSagaData` class for the state, a marker interface on every message (`ICommand`, `IEvent`,
+  `IMessage`), and an interface per handled message on the saga class. A mapping in `ConfigureHowToFindSaga` is needed
+  only for messages from outside, because replies find their saga by header.
+- **A saga can't see a failed command.** After its retries, the command goes to the error queue and the saga waits
+  forever. So:
+  - A refusal that isn't worth retrying is caught in the handler and replied as a `StepRefused` message.
+  - A step that is worth retrying needs a watchdog timeout (`InventoryUpdateOverdue`, `RecordingOverdue`). The
+    watchdog can't tell the customer why the step failed, because the exception is in the error queue.
+  - Wolverine and MassTransit both route the step's failure back to the saga: `Compensate` or `Fault<T>` in Wolverine,
+    `Fault<T>` in MassTransit.
+- Particular's guidance is that a saga doesn't call other systems, so each poll is a command to a handler and a reply.
+- **Some things it does for free.** A message for a saga that has already completed is logged and dropped. Replies are
+  correlated without a mapping.
+
+**MassTransit.**
+- The state-machine DSL is the most code of the four: a `State` property per state, an `Event` property per message,
+  and a `CorrelateById` per event. Branches are `When(event, condition)` clauses or `IfElse`. Compensation shared by
+  three steps needs a generic extension method over `EventActivityBinder`.
+- `Fault<T>` isn't covariant, so each step's failure is its own event, as in Wolverine's `Compensate` for sent steps.
+- A message for a finished instance faults unless the machine says `OnUnhandledEvent(x => x.Ignore())`.
+- **Some things it does for free.** Scheduling a timeout again replaces its token, so a stale deadline is ignored with
+  no guard in the saga. `Unschedule` cancels a pending one.
+
+**Akka.NET.**
+- **Akka.NET has no saga.** A third of the Akka.NET code is a workflow base (`WorkflowActor.cs`) and a region that finds
+  or creates the actor for an id. The base:
+  - persists every message with the time it arrived, because a replay happens later and a deadline worked out from
+    "now" would move;
+  - sends the outgoing messages only for a new message, not during a replay;
+  - re-arms the in-memory timers after a restart.
+- The region stands in for Cluster.Sharding.
+- **Retries are written by hand.** An exception in an actor restarts it and the message is lost, so the steps reply with
+  a failure and the workflow counts the attempts.
+- **Still missing:** delivery between the actors is at most once. Reliable delivery needs `AtLeastOnceDelivery` or
+  Akka.Delivery, which the port doesn't use, and production also needs a journal plugin and serializers.
+- **Some things it does for free.** A timer started again under the same key replaces the old one. A completed actor
+  keeps its journal, so a late message replays it to "finished" and is ignored.
+
+### How each one tests
+
+| | Wolverine | NServiceBus | MassTransit | Akka.NET |
+|---|---|---|---|---|
+| Unit test a decision with no host | Yes: saga methods are often plain functions | Yes: `TestableSaga` runs the saga with no endpoint | No: a state machine only runs inside a bus | No: the logic is inside the actor's handlers |
+| Move time in a test | Yes: `PlayScheduledMessagesAsync(advanceBy:)`, and the app's `TimeProvider` moves with it | Yes: `AdvanceTime` on a `FakeTimeProvider` | No. Timeouts are settings, shrunk to milliseconds and waited out in real time | Yes: `TestScheduler.Advance` |
+| Steps in the loop | Yes, the real handlers | No. Each reply is simulated, and `SimulateReply` takes one reply type per command, so a step that can succeed or be refused is driven by hand | Yes, the real consumers | Yes, the real actors |
+| Retries and dead letters exercised | Yes | No. Recoverability is endpoint configuration, which `TestableSaga` doesn't run | Yes | Yes, but they're hand-written |
+| Real persistence | Yes, PostgreSQL through Marten, with the outbox | Only in the separate end-to-end test, on learning persistence | No, in-memory repositories | No, the in-memory journal |
+| Waiting for async work | The tracked session waits until every cascaded message is done | Nothing async in `TestableSaga`. The end-to-end test waits on a `TaskCompletionSource` in a handler of its own | The harness's `Any<T>` and `Exists` wait on what it observed | `AwaitAssert` polling, and a test probe on the event stream |
+| Wall clock for the suite | 3.4 s, against PostgreSQL | 1.2 s, plus 1.0 s for the end-to-end test | 11 s, because the timeouts are real | 1.8 s |
+
+The awkward parts were the same in NServiceBus and Akka.NET. A timeout that comes due during `AdvanceTime` (or
+`TestScheduler.Advance`) fires, but the next timeout only exists once the reply to the poll has been handled. So both
+polling tests move time one second at a time and settle in between: by handling queued replies in NServiceBus, and by
+asking the actor until no poll is in flight in Akka.NET. Akka.NET needed a `Checking` flag in the actor's state for
+that. Wolverine's tracked session plays newly scheduled messages that come due inside the same window, so its polling
+test moves 4 minutes in one call.
+
+### Verdict on this evidence
+
+- **Less ceremony: holds against all three.**
+  - Wolverine needs the least code for the same behaviour, and the least wiring.
+  - Its failure model costs the saga nothing extra: a failed step comes back to the saga with its exception. In
+    NServiceBus that needs a watchdog timeout; in Akka.NET, hand-written retries.
+  - MassTransit is closest on the failure model, but furthest on the amount of code.
+- **Easiest to test: holds, but NServiceBus is a real competitor at the unit level.**
+  - `TestableSaga` with `AdvanceTime` is a good tool: fast, no host, virtual time. It stops at the saga's edge. Retries,
+    dead letters and the handlers are not in the test, so a separate end-to-end test with no time control covers them.
+  - Wolverine's tracked sessions run the whole thing in one test: the real handlers, retries, compensation, real
+    persistence with the outbox, and virtual time.
+  - MassTransit's harness is pleasant but has no virtual time.
+  - Akka.NET's TestKit has virtual time, but the tests have to poll actors for their state.
+
 ## A Wolverine issue found along the way
 
 **The application assembly is the test assembly under Alba.** With this 7.0 build, `WebApplication` +

@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <!-- v8 is the last Apache 2.0 line; v9 is commercial -->
+    <PackageReference Include="MassTransit" Version="8.5.13" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="MassTransit" />
+  </ItemGroup>
+</Project>

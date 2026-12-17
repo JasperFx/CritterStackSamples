@@ -2,4 +2,12 @@
   <Project Path="SagaWorkflows/SagaWorkflows.csproj" />
   <Project Path="SagaWorkflows.Tests/SagaWorkflows.Tests.csproj" />
   <Project Path="SagaWorkflows.Specs/SagaWorkflows.Specs.csproj" />
+  <Folder Name="/Comparisons/">
+    <Project Path="Comparisons/AkkaWorkflows/AkkaWorkflows.csproj" />
+    <Project Path="Comparisons/AkkaWorkflows.Tests/AkkaWorkflows.Tests.csproj" />
+    <Project Path="Comparisons/MassTransitWorkflows/MassTransitWorkflows.csproj" />
+    <Project Path="Comparisons/MassTransitWorkflows.Tests/MassTransitWorkflows.Tests.csproj" />
+    <Project Path="Comparisons/NServiceBusWorkflows/NServiceBusWorkflows.csproj" />
+    <Project Path="Comparisons/NServiceBusWorkflows.Tests/NServiceBusWorkflows.Tests.csproj" />
+  </Folder>
 </Solution>
