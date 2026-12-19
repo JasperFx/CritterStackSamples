@@ -11,6 +11,8 @@ public record CloseIncident(
     int Version
 );
 
+#region sample_close_incident
+
 public static class CloseIncidentEndpoint
 {
     [WolverinePost("/api/incidents/{incidentId:guid}/close")]
@@ -31,8 +33,13 @@ public static class CloseIncidentEndpoint
             // A new event to be appended to the Incident stream
             [new IncidentClosed(command.ClosedBy)],
 
-            // Schedule a command message for three days from now. It goes out through
-            // Wolverine's outbox, so it is only scheduled if the event is committed
-            [new ArchiveIncident(incident.Id).DelayedFor(3.Days())]);
+            // Two messages, both through Wolverine's outbox, so neither goes anywhere unless
+            // the event is committed: tell the customer now, and archive the incident in three days
+            [
+                new NotifyCustomer(incident.Id, incident.CustomerId, "Your incident has been closed"),
+                new ArchiveIncident(incident.Id).DelayedFor(3.Days())
+            ]);
     }
 }
+
+#endregion

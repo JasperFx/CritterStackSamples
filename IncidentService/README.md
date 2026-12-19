@@ -3,17 +3,18 @@
 A headless help desk service built with CQRS and event sourcing on Wolverine and Marten: log an incident
 (start a stream), categorise it and close it (the aggregate handler workflow over HTTP), and archive it three
 days after it closes (a scheduled message). It is the application the Wolverine tutorial
-[Event Sourcing and CQRS with Marten](https://wolverinefx.net/tutorials/cqrs-with-marten.html) walks through, and
-`CategoriseIncident` is the example in [Railway Programming](https://wolverinefx.net/tutorials/railway-programming.html).
+[Event Sourcing and CQRS with Marten](https://wolverinefx.net/tutorials/cqrs-with-marten.html) walks through,
+`CategoriseIncident` is the example in [Railway Programming](https://wolverinefx.net/tutorials/railway-programming.html),
+and its tests are the code in [Testing a Critter Stack Application](https://jasperfx.net/tutorials/testing/).
 
 ## Packages
 
 | Package | Version |
 |---------|---------|
-| WolverineFx.Http.Marten (brings WolverineFx, WolverineFx.Marten, Marten) | 7.0.1 |
-| WolverineFx.RuntimeCompilation | 7.0.1 |
-| WolverineFx.Bobcat.Http, Bobcat, Bobcat.Xunit, Bobcat.Generators (tests) | 7.0.1, 1.3.7 |
-| Alba (tests) | 9.0.0 |
+| WolverineFx.Http.Marten (brings WolverineFx, WolverineFx.Marten, Marten) | 7.2.0 |
+| WolverineFx.RuntimeCompilation | 7.2.0 |
+| WolverineFx.Bobcat.Http, Bobcat, Bobcat.Xunit, Bobcat.Generators (tests) | 7.2.0, 1.5.2 |
+| Alba (tests) | 9.0.1 |
 | xunit.v3 (tests) | 4.0.4 |
 
 Versions live in [Directory.Build.props](Directory.Build.props).
@@ -53,14 +54,27 @@ curl -s -X POST http://localhost:5109/api/incidents/<id>/close -H 'content-type:
 dotnet test --solution IncidentService.slnx
 ```
 
-11 tests against the same PostgreSQL database:
+Two test projects against the same PostgreSQL database.
 
+**IncidentService.Tests** (26 tests) shares one host and runs its tests one at a time:
+
+- `handlers_without_a_host` calls the endpoints and handlers as plain functions, with `TestMessageContext` standing
+  in for the message bus. No host and no database.
+- `the_open_incidents_view` reads the asynchronous `IncidentSummary` projection, with the three ways to wait for
+  Marten's async daemon first.
+- `when_closing_an_incident` wraps an Alba request in a Wolverine tracked session: the customer is told, the archive
+  is scheduled, and three days pass with `PlayScheduledMessagesAsync(advanceBy:)`.
 - `when_logging_an_incident` is the tutorial's: a plain unit test of the pure `LogIncidentEndpoint.Post()`, and Alba
   end to end tests through the `AppFixture` and `IntegrationContext` the tutorial builds.
 - `IncidentSpecs` says the same lifecycle as [Bobcat](https://wolverinefx.net/guide/testing-with-bobcat)
   specifications: given these events, when this is posted, then these events and this response. They cover the
   `Validate()` refusal, the optimistic concurrency check (409), the conditional append in `CloseIncident`, and the
-  scheduled archive, run with `WhenScheduledMessagesAreExecuted()` instead of waiting three days.
+  scheduled archive, run with `WhenScheduledMessagesAreExecuted()` instead of waiting three days, and the open
+  incidents list, read with `WhenReading`, which waits for the async daemon itself.
+
+**IncidentService.ParallelTests** (8 tests) runs its test classes in parallel on an Alba `AlbaHostPool`: up to four
+hosts, each with a Marten schema (`incidents_0` to `incidents_3`) and an email gateway of its own. A test rents a
+host, has it to itself, and the pool resets its data when the test returns it. See `IncidentHosts.cs`.
 
 ## Walkthrough
 
@@ -74,11 +88,17 @@ dotnet test --solution IncidentService.slnx
    path.
 5. [CloseIncident.cs](IncidentService/CloseIncident.cs): returns the updated aggregate as the response, the events to
    append, and a message scheduled for three days later, or nothing at all when the incident is already closed.
+   It also publishes `NotifyCustomer`, whose handler in [NotifyCustomer.cs](IncidentService/NotifyCustomer.cs) calls
+   the email provider through `IEmailGateway` and schedules itself again if the provider refuses.
 6. [ArchiveIncident.cs](IncidentService/ArchiveIncident.cs): a message handler on the same workflow
    (`[WriteAggregate]`), returning Marten's `Archived` event.
 7. [GetIncident.cs](IncidentService/GetIncident.cs): `[ReadAggregate]`, which reads through `FetchLatest()` and answers
    404 for an unknown id.
-8. [IncidentService.Tests](IncidentService.Tests/): `IntegrationContext.cs` (the fixture), then the tests.
+8. [IncidentSummary.cs](IncidentService/IncidentSummary.cs) and
+   [GetOpenIncidents.cs](IncidentService/GetOpenIncidents.cs): the list of open incidents, an `Async` projection that
+   Marten's async daemon builds in the background.
+9. [IncidentService.Tests](IncidentService.Tests/): `IntegrationContext.cs` (the fixture), then the tests.
+10. [IncidentService.ParallelTests](IncidentService.ParallelTests/): the host pool.
 
 ## Where it came from
 
@@ -93,6 +113,6 @@ JasperFx/wolverine. Every documentation region it had is still here, under the s
 - The prioritise, assign, respond, resolve and acknowledge commands in the old `IncidentService.cs` had no endpoint
   or handler that Wolverine could find (an `internal` class), so they are gone; their events stay, because the
   aggregate in the tutorial applies them.
-- The async daemon is gone: there are no async projections.
+- The async daemon is back, for `IncidentSummary`, the one asynchronous projection.
 - `event_model_specs.cs`, a Wolverine regression test for the Event Model export (GH-5004), stays in Wolverine's own
   test suites rather than in a sample.

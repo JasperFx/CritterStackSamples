@@ -67,6 +67,8 @@ public class ToolBox
     }
 }
 
+#region sample_agent_loop_activities
+
 public static class AgentActivityHandler
 {
     public static Task<ModelReplied> Handle(CallModel command, IChatModel model, CancellationToken cancellation)
@@ -80,3 +82,5 @@ public static class AgentActivityHandler
     public static void Handle(AgentAnswered _) { }
     public static void Handle(AgentGaveUp _) { }
 }
+
+#endregion

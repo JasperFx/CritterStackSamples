@@ -3,8 +3,8 @@
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <WolverineVersion>7.0.1</WolverineVersion>
-    <AlbaVersion>9.0.0</AlbaVersion>
+    <WolverineVersion>7.2.0</WolverineVersion>
+    <AlbaVersion>9.0.1</AlbaVersion>
     <XunitVersion>4.0.4</XunitVersion>
   </PropertyGroup>
 </Project>

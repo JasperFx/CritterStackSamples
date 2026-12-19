@@ -6,6 +6,8 @@ using Wolverine.Http;
 
 namespace IncidentService.Tests;
 
+#region sample_incident_spec_base
+
 /// <summary>
 /// The incident lifecycle as Bobcat specifications: the same host and the same Marten reset as
 /// <see cref="IntegrationContext" />, with the Given/When/Then vocabulary of WolverineFx.Bobcat.
@@ -27,6 +29,8 @@ public abstract class IncidentSpec(AppFixture fixture) : WolverineHttpSpec(fixtu
     public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 }
 
+#endregion
+
 [BobcatFeature("Logging an incident")]
 public class logging_an_incident(AppFixture fixture) : IncidentSpec(fixture)
 {
@@ -47,6 +51,8 @@ public class logging_an_incident(AppFixture fixture) : IncidentSpec(fixture)
             .With(x => x.Category, null));
     }
 }
+
+#region sample_spec_categorising
 
 [BobcatFeature("Categorising an incident")]
 public class categorising_an_incident(AppFixture fixture) : IncidentSpec(fixture)
@@ -72,6 +78,7 @@ public class categorising_an_incident(AppFixture fixture) : IncidentSpec(fixture
 
         await WhenPosted(new CategoriseIncident(IncidentCategory.Database, Agent, 2), $"/api/incidents/{theIncident}/category");
 
+        ThenResponseIs(400);
         ThenRefusedWith("Incident is already closed");
         ThenNoEvents();
     }
@@ -90,6 +97,10 @@ public class categorising_an_incident(AppFixture fixture) : IncidentSpec(fixture
     }
 }
 
+#endregion
+
+#region sample_spec_closing
+
 [BobcatFeature("Closing an incident")]
 public class closing_an_incident(AppFixture fixture) : IncidentSpec(fixture)
 {
@@ -103,6 +114,7 @@ public class closing_an_incident(AppFixture fixture) : IncidentSpec(fixture)
 
         ThenResponseIs(200);
         ThenEvents(new IncidentClosed(Agent));
+        ThenMessageSent<NotifyCustomer>();
         ThenMessageScheduled<ArchiveIncident>(TimeSpan.FromDays(3));
     }
 
@@ -120,6 +132,32 @@ public class closing_an_incident(AppFixture fixture) : IncidentSpec(fixture)
         ThenNoMessageScheduled<ArchiveIncident>();
     }
 }
+
+#endregion
+
+#region sample_spec_listing
+
+[BobcatFeature("Listing open incidents")]
+public class listing_open_incidents(AppFixture fixture) : IncidentSpec(fixture)
+{
+    [BobcatSpec]
+    public async Task a_closed_incident_is_not_listed()
+    {
+        var open = Guid.NewGuid();
+        var closed = Guid.NewGuid();
+        await GivenEvents<Incident>(open, Logged);
+        await GivenEvents<Incident>(closed, Logged, new IncidentClosed(Agent));
+
+        // IncidentSummary is an async projection. The read waits for the daemon first
+        var listed = await WhenReading<IncidentSummary[]>("/api/incidents/open");
+
+        listed.ShouldNotBeNull().ShouldHaveSingleItem().Id.ShouldBe(open);
+    }
+}
+
+#endregion
+
+#region sample_spec_archiving
 
 [BobcatFeature("Archiving an incident")]
 public class archiving_an_incident(AppFixture fixture) : IncidentSpec(fixture)
@@ -139,3 +177,5 @@ public class archiving_an_incident(AppFixture fixture) : IncidentSpec(fixture)
         await ThenNoReadModel<Incident>(theIncident);
     }
 }
+
+#endregion

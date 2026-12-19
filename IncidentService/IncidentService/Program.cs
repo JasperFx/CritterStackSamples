@@ -1,6 +1,7 @@
 using System.Text.Json.Serialization;
 using IncidentService;
 using JasperFx;
+using JasperFx.Events.Daemon;
 using JasperFx.Events.Projections;
 using Marten;
 using Npgsql;
@@ -13,10 +14,13 @@ var builder = WebApplication.CreateBuilder(args);
 var connectionString = builder.Configuration.GetConnectionString("postgres")
                        ?? throw new InvalidOperationException("No ConnectionStrings:postgres configured");
 
+#region sample_incident_service_marten
+
 builder.Services.AddMarten(opts =>
     {
         opts.Connection(connectionString);
-        opts.DatabaseSchemaName = "incidents";
+        // A test host can ask for a schema of its own, so that several hosts can share one database
+        opts.DatabaseSchemaName = builder.Configuration["Marten:Schema"] ?? "incidents";
 
         // Create the incident_service database itself if it isn't there yet
         opts.CreateDatabasesForTenants(c =>
@@ -27,6 +31,10 @@ builder.Services.AddMarten(opts =>
         // Keep the Incident document up to date in the same transaction that appends its events,
         // so a read straight out of the database is always consistent with the stream
         opts.Projections.Snapshot<Incident>(SnapshotLifecycle.Inline);
+
+        // The list of incidents is only read, so it can lag a moment behind. Marten's
+        // async daemon builds it in the background
+        opts.Projections.Snapshot<IncidentSummary>(SnapshotLifecycle.Async);
 
         // An archived incident stream moves to its own PostgreSQL partition
         opts.Events.UseArchivedStreamPartitioning = true;
@@ -42,8 +50,15 @@ builder.Services.AddMarten(opts =>
     // Marten middleware support to Wolverine
     .IntegrateWithWolverine()
 
+    // Run the async projections in this process, on one node of the cluster at a time
+    .AddAsyncDaemon(DaemonMode.HotCold)
+
     // Build Marten's and Wolverine's tables when the application starts
     .ApplyAllDatabaseChangesOnStartup();
+
+#endregion
+
+builder.Services.AddSingleton<IEmailGateway, LoggingEmailGateway>();
 
 builder.Host.UseWolverine(opts =>
 {
