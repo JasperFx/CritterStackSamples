@@ -17,12 +17,12 @@ tutorial. The second half was the Wolverine repository's separate `CommandBus` s
 
 | Package | Version |
 |---------|---------|
-| WolverineFx.SqlServer | 7.0.1 |
-| WolverineFx.EntityFrameworkCore | 7.0.1 |
-| WolverineFx.Http | 7.0.1 |
-| WolverineFx.RuntimeCompilation | 7.0.1 |
+| WolverineFx.SqlServer | 7.2.0 |
+| WolverineFx.EntityFrameworkCore | 7.2.0 |
+| WolverineFx.Http | 7.2.0 |
+| WolverineFx.RuntimeCompilation | 7.2.0 |
 | Microsoft.EntityFrameworkCore.SqlServer | 10.0.4 |
-| Alba (tests) | 9.0.0 |
+| Alba (tests) | 9.0.1 |
 | xunit.v3 (tests) | 4.0.4 |
 
 Everything targets `net10.0`, set once in [Directory.Build.props](Directory.Build.props).
