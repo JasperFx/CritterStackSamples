@@ -51,6 +51,7 @@ public enum IncidentStatus
 public class Incident
 {
     public Guid Id { get; set; }
+    public Guid CustomerId { get; set; }
 
     // THIS IS IMPORTANT! Marten will set this itself, and you
     // can use this to communicate the current version to clients
@@ -61,7 +62,7 @@ public class Incident
     public IncidentCategory? Category { get; set; }
     public bool HasOutstandingResponseToCustomer { get; set; } = false;
 
-    public void Apply(IncidentLogged _) { }
+    public void Apply(IncidentLogged e) => CustomerId = e.CustomerId;
     public void Apply(IncidentCategorised e) => Category = e.Category;
     public void Apply(AgentRespondedToIncident _) => HasOutstandingResponseToCustomer = false;
 

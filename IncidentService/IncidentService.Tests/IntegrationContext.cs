@@ -14,6 +14,9 @@ public class AppFixture : IAsyncLifetime
 {
     public IAlbaHost Host { get; private set; } = null!;
 
+    // What the service "sent" to customers
+    public RecordingEmailGateway Emails { get; } = new();
+
     public async ValueTask InitializeAsync()
     {
         // Program ends with RunJasperFxCommands(), so tell JasperFx to start the host
@@ -24,15 +27,22 @@ public class AppFixture : IAsyncLifetime
         // its implied Program.Main() set up
         Host = await AlbaHost.For<Program>(x =>
         {
-            // Just showing that you *can* override service
-            // registrations for testing if that's useful
             x.ConfigureServices(services =>
             {
+                // Replace the one thing that reaches outside the service
+                services.AddSingleton<IEmailGateway>(Emails);
+
+                // One process runs the async projections in a test run, so skip the
+                // election the application's HotCold mode would hold
+                services.MartenDaemonModeIsSolo();
+
                 // If wolverine were using Rabbit MQ / SQS / Azure Service Bus,
                 // turn that off for now
                 services.DisableAllExternalWolverineTransports();
 
                 // Don't wait on leader election in a test run
+                // This will *also* deal with Marten's async daemon if you use Wolverine
+                // to manage Marten projection distribution
                 services.RunWolverineInSoloMode();
 
                 // Under xUnit v3 the test project is the entry assembly, which Wolverine would
@@ -56,9 +66,12 @@ public abstract class IntegrationContext(AppFixture fixture) : IAsyncLifetime
 {
     public IAlbaHost Host => fixture.Host;
     public IDocumentStore Store => fixture.Host.DocumentStore();
+    public RecordingEmailGateway Emails => fixture.Emails;
 
     async ValueTask IAsyncLifetime.InitializeAsync()
     {
+        Emails.Reset();
+
         // Using Marten, wipe out all data and reset the state, pausing and
         // restarting any async projections around it
         await Host.ResetAllMartenDataAsync();

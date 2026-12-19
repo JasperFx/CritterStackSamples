@@ -56,6 +56,8 @@ public class when_logging_an_incident(AppFixture fixture) : IntegrationContext(f
 
     #endregion
 
+    #region sample_read_the_incident_back
+
     [Fact]
     public async Task read_the_incident_back_over_http()
     {
@@ -70,6 +72,10 @@ public class when_logging_an_incident(AppFixture fixture) : IntegrationContext(f
         incident.Status.ShouldBe(IncidentStatus.Pending);
     }
 
+    #endregion
+
+    #region sample_unknown_incident_is_a_404
+
     [Fact]
     public async Task an_unknown_incident_is_a_404()
     {
@@ -79,4 +85,6 @@ public class when_logging_an_incident(AppFixture fixture) : IntegrationContext(f
             x.StatusCodeShouldBe(404);
         });
     }
+
+    #endregion
 }
