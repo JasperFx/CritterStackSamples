@@ -1,6 +1,3 @@
-// Scaffolded by `scaffold --pending-specs` (WolverineFx.Bobcat.EventModel) from the declared Event Model, then filled
-// in with the examples of the modeling conversation (MODELING.md, "Price Change"). It is yours now: nothing regenerates it.
-
 namespace ShoppingCart.Specs.PriceChange;
 
 [BobcatFeature("CartsWithProducts")]

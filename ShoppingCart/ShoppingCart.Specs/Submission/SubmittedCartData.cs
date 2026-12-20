@@ -1,7 +1,3 @@
-// Scaffolded by `scaffold --pending-specs` (WolverineFx.Bobcat.EventModel) from the declared Event Model, then filled
-// in with the examples of the modeling conversation (MODELING.md, "Submitted Cart Data and Publish Cart"). It is yours
-// now: nothing regenerates it.
-
 namespace ShoppingCart.Specs.Submission;
 
 [BobcatFeature("SubmittedCartData")]

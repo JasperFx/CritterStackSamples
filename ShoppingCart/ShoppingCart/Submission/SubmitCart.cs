@@ -24,9 +24,16 @@ public record OrderedProduct(Guid ProductId, decimal Price);
 /// <summary>Orders the cart</summary>
 public static class SubmitCartEndpoint
 {
-    public static async Task<ProblemDetails> ValidateAsync(SubmitCart command, Cart cart, IQuerySession session, CancellationToken token)
+    // The stock of every product in the cart, as Inventories knows it, which may lag a little (p.253, p.376)
+    public static async Task<IReadOnlyList<Inventories>> LoadAsync(Cart cart, IQuerySession session, CancellationToken token)
     {
-        // "we should not submit an empty cart" (p.230)
+        var products = cart.Items.Select(x => x.ProductId).Distinct().ToArray();
+        return products.Length == 0 ? [] : await session.LoadManyAsync<Inventories>(token, products);
+    }
+
+    public static ProblemDetails Validate(SubmitCart command, Cart cart, IReadOnlyList<Inventories> inventories)
+    {
+        // An empty cart is never submitted (p.230)
         if (cart.Items.Count == 0)
             return new ProblemDetails { Detail = "The cart is empty", Status = 400 };
 
@@ -34,8 +41,7 @@ public static class SubmitCartEndpoint
         if (cart.Submitted)
             return new ProblemDetails { Detail = "The cart was already submitted", Status = 400 };
 
-        // The stock as Inventories knows it, which may lag a little (p.253, p.376)
-        var inventories = await session.LoadManyAsync<Inventories>(token, cart.Items.Select(x => x.ProductId).Distinct());
+        // A product the inventory system never reported is not known to be out of stock, as at Add Item
         if (inventories.Any(x => x.Inventory <= 0))
             return new ProblemDetails { Detail = "The cart holds an item that is out of stock", Status = 400 };
 

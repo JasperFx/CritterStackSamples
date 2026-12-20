@@ -1,7 +1,3 @@
-// Scaffolded by `scaffold --pending-specs` (WolverineFx.Bobcat.EventModel) from the declared Event Model, then filled
-// in with the examples of the modeling conversation (MODELING.md, "Submitted Cart Data and Publish Cart"). It is yours
-// now: nothing regenerates it.
-
 namespace ShoppingCart.Specs.Submission;
 
 // An automation: Cart Submitted comes in, the processor reads the cart's Submitted Cart Data and issues Publish Cart;
@@ -48,5 +44,50 @@ public class publish_cart_feature(AppFixture app) : ShoppingCartSpec(app)
 
         ThenEvents(new CartPublicationFailed(theCart));
         ThenNoMessageSent<ExternalCartPublished>();
+    }
+
+    // The cart already went to the order system, then Publish Cart again, as a redelivery would bring it: nothing is
+    // recorded and nothing is sent a second time
+    [BobcatSpec(Rule = "A cart is published only once")]
+    public async Task a_cart_that_was_already_published_is_not_published_again()
+    {
+        var theCart = Guid.CreateVersion7();
+        var theProduct = Guid.CreateVersion7();
+
+        await GivenEvents<Cart>(theCart,
+            new CartCreated(theCart),
+            new ItemAdded(theCart, "Cappuccino", "cappuccino.png", 9.99m, Guid.CreateVersion7(), theProduct),
+            new CartSubmitted(theCart, [new OrderedProduct(theProduct, 9.99m)], 9.99m),
+            new CartPublished(theCart));
+
+        await WhenReceived(new PublishCart(theCart, [new OrderedProduct(theProduct, 9.99m)], 9.99m));
+
+        ThenTheActSucceeded();
+        ThenNoEvents();
+        ThenNoMessageSent<ExternalCartPublished>();
+    }
+}
+
+// The whole path from the customer's "Order now": Submit Cart records Cart Submitted, Marten forwards it to the cart
+// publisher, and the cart goes to the order system in the same cascade
+[BobcatFeature("PublishCart from Submit Cart")]
+[BobcatSlice(SliceType = typeof(PublishCart))]
+public class publish_cart_from_submit_cart_feature(AppFixture app) : ShoppingCartHttpSpec(app)
+{
+    [BobcatSpec(Rule = "The order system receives the whole cart, not the cart's events")]
+    public async Task a_cart_the_customer_submits_is_published_to_the_order_system()
+    {
+        var theCart = Guid.CreateVersion7();
+        var theProduct = Guid.CreateVersion7();
+
+        await GivenEvents<Cart>(theCart,
+            new CartCreated(theCart),
+            new ItemAdded(theCart, "Cappuccino", "cappuccino.png", 9.99m, Guid.CreateVersion7(), theProduct));
+
+        await WhenPosted(new SubmitCart(theCart), "/api/submit-cart");
+
+        ThenEvents(new CartSubmitted(theCart, [new OrderedProduct(theProduct, 9.99m)], 9.99m));
+        ThenCaused(new CartPublished(theCart));
+        ThenMessageSent(new ExternalCartPublished(theCart, [new OrderedProduct(theProduct, 9.99m)], 9.99m));
     }
 }

@@ -59,7 +59,7 @@ with Submit Cart for Submission.
 
 On the board, the Inventory Translation issues a Change Inventory command, and the Price Translation issues Change
 Price. The book's code then skips the decision: the listener records the event, with "no need for validation", and the
-aggregate "could even have been skipped" (p.358-364). The sample's model says the same thing in one slice each: the
+aggregate could have been left out altogether (p.358-364). The sample's model says the same thing in one slice each: the
 outside message comes in, and the internal event goes out. That is how the 16 slices of the figures become the
 sample's 14.
 
@@ -82,11 +82,10 @@ The board draws each automation as a processor that issues a command, and the co
 declares each automation and its command as one slice (`model.Automation(nameof(ArchiveItem))`), as the JasperFx
 model does.
 
-In the code each automation is two handlers. One hears the trigger event and issues the command
-(`PriceChangedHandler`, `PublishCartHandler.Handle(CartSubmitted, …)`). The other is the cart deciding on the
-command. Wolverine names a slice it derives from a handler after the handler's message, so the two trigger handlers
-show up as two more slices, PriceChanged and CartSubmitted, outside any chapter, next to the automations they belong
-to. [FRICTION.md](FRICTION.md) has the details.
+In the code each automation is two handlers, each in a class of its own. One hears the trigger event and issues the
+command (`PriceChangedHandler`, `CartSubmittedHandler`). The other is the cart deciding on the command
+(`ArchiveItemHandler`, `PublishCartHandler`). The declared automation claims the trigger's handler as one of its entry
+points, so `describe-event-model` shows each automation as one slice.
 
 The board in the repository also has a view Changed Prices that the archive processor reads. The book's text never
 discusses it, and the sample has no such view: the processor hears Price Changed itself and looks the carts up in
@@ -121,9 +120,12 @@ branch. The sample keeps it as a question on the model.
 
 The book weighs a transactional outbox (p.429-430) against Kafka transactions (p.431-432) and chooses Kafka
 transactions tied to the database transaction (p.435-437). The sample uses Wolverine's durable outbox: the cart sends
-External Cart Published only once Cart Published is recorded. A cart that was not submitted is not published, and the
-failure is recorded as Cart Publication Failed (p.438-441), the design the book ends with. The dead letter queue variant
-it shows first is not in the sample.
+External Cart Published only once Cart Published is recorded, and keeps retrying the send until Kafka takes it. A cart
+is published once: a Publish Cart delivered again after the cart went out records nothing and sends nothing. A Publish
+Cart for a cart that was not submitted is not published, and is recorded as Cart Publication Failed for the business to
+follow up, the shape the book ends with (p.438-441). The book also records that failure when the order system cannot
+take the cart; the sample leaves that to the outbox's retries. The dead letter queue variant the book shows first is
+not in the sample.
 
 The topics are the book's: `inventories` (p.364), `price_changes` (p.392) and `published_carts` (p.435). The records
 are plain JSON with camel-cased names, as in the book (p.361-362, p.432-433).
@@ -149,7 +151,7 @@ The commands and queries are HTTP endpoints at the routes Wolverine's scaffold w
 
 ## What the book leaves open
 
-The model carries 20 open questions, each one a point the book doesn't settle. Some examples: whether three items means
+The model carries 19 open questions, each one a point the book doesn't settle. Some examples: whether three items means
 three lines or three units, where an item's price comes from, whether a price decrease also takes the product out of the
 carts, and whether a submitted cart is still listed for a price change. The slices are built the way the book's code behaves, and each question stays on its slice.
 MODELING.md gives each question with its pages, and `dotnet run -- describe-event-model --hotspots-only` lists them.

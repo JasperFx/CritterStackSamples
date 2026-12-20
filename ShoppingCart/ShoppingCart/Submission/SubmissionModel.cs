@@ -51,7 +51,11 @@ public class SubmissionModel : EventModelDefinition
             .ExternalSystem("Order system", ExternalSystemDirection.Outbound)
             .Rule("The order system receives the whole cart, not the cart's events")
             .Rule("A cart that was not submitted is not published, and the failure is recorded for the business to follow up")
-            .Question("Is publishing a cart a second time refused, recorded as a failure, or ignored?")
+            .Rule("A cart is published only once")
             .Question("Who resolves a failed publication, and how? Ch. 27 mentions a screen for business people that is never drawn");
+
+        // The order system must get every published cart: External Cart Published commits with Cart Published through
+        // the durable outbox (Program.cs), and a redelivery is harmless because the cart publishes itself only once
+        model.Message<ExternalCartPublished>().Delivery(DeliveryGuarantee.AtLeastOnce);
     }
 }

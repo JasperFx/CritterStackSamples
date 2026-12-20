@@ -1,5 +1,3 @@
-// Written by `scaffold --pending-specs` (WolverineFx.Bobcat.EventModel). Nothing regenerates this file.
-
 using Bobcat;
 using Microsoft.AspNetCore.Mvc.Testing;
 

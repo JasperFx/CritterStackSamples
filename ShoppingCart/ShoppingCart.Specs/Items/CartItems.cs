@@ -1,6 +1,3 @@
-// Scaffolded by `scaffold --pending-specs` (WolverineFx.Bobcat.EventModel) from the declared Event Model, then filled
-// in with the examples of the modeling conversation (MODELING.md, "Cart Items"). It is yours now: nothing regenerates it.
-//
 // Cart Items is a live view, as the book's "live report" is (Understanding Eventsourcing, p.328 and p.336-337): it is
 // folded from the cart's events when it is read, so the specifications read it with ThenSingleReadModel, which goes
 // through FetchLatest, rather than ThenReadModel, which loads a stored document.

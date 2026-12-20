@@ -68,7 +68,7 @@ cart's id, because the products and prices are already in earlier events (p.423)
 
 **The translators issue Change Inventory and Change Price commands on the board. Is there any decision in them?**
 No. There is "very few logic involved, so there is no need for validation"; the listener issues the command
-directly, and the aggregate "could even have been skipped" (p.358-364). So each translation is one slice: the
+directly, and the aggregate could have been left out altogether (p.358-364). So each translation is one slice: the
 outside message in, the internal event out.
 
 ## Pass 3: what people need to see
@@ -110,7 +110,7 @@ screen asks for it per product (p.380).
 - Open: removing from a submitted cart.
 
 ### Clear Cart
-- *When can it not be done?* Never: clearing has no rules, and clearing an empty cart is fine "for now" (p.350).
+- *When can it not be done?* Never: clearing has no rules, and clearing an empty cart is accepted, at least for now (p.350).
 - Example: an item added → Clear Cart → Cart Cleared (p.223).
 - Open: clearing a cart that never had an item, or one that was submitted.
 
@@ -151,7 +151,7 @@ screen asks for it per product (p.380).
   (p.404, p.411); telling the customer, and Marketing's voucher at the old price (p.265, backlog).
 
 ### Submit Cart
-- *When can it not be done?* When the cart is empty: "we should not submit an empty cart" (p.230). When it was already
+- *When can it not be done?* When the cart is empty: an empty cart is never submitted (p.230). When it was already
   submitted (the code, p.425-426; the board never models it). When it holds an item that is out of stock (p.243,
   p.253).
 - The total is the sum of the item prices when the cart is submitted (p.229). The three-item limit is not checked
@@ -173,8 +173,10 @@ screen asks for it per product (p.380).
   - an item added and the cart submitted → Publish Cart → External Cart Published to the order system and Cart
     Published (p.238-240, p.434);
   - an item added, the cart not submitted → Publish Cart → Cart Publication Failed (p.441).
-- Open: publishing a cart a second time (the code refuses, p.437; the final design records failures as events);
-  who resolves a failed publication, and how (a screen for business people is mentioned, never drawn, p.440); when a
+- Decided for the sample: a cart is published only once, and a second Publish Cart changes nothing. The book's code
+  refuses a second publication (p.437); here a second Publish Cart is what a redelivered message looks like, so it is
+  quietly ignored rather than recorded as a failure.
+- Open: who resolves a failed publication, and how (a screen for business people is mentioned, never drawn, p.440); when a
   cart leaves Submitted Cart Data (two figures draw an arrow from the published cart to it, p.422, p.427, and the
   text never explains it).
 
@@ -206,7 +208,7 @@ code never shows the check (ch. 21, ch. 27).
 1. **The model**, as `dotnet run -- describe-event-model` prints it: 14 slices in four chapters, Items, Inventory,
    Price Change and Submission, in the domain Cart. The book's text calls the chapter Shopping with these four
    sub-chapters (p.270); its figure says Cart with Items, Inventory, Price Change and Submit Cart (p.275).
-2. **Open questions**, all for the business, all left open by the book: the 20 `.Question(…)` lines in the model,
+2. **Open questions**, all for the business, all left open by the book: the 19 `.Question(…)` lines in the model,
    listed by `describe-event-model --hotspots-only`.
 3. **Left out on purpose**: upgrading and downgrading items, vouchers, notifying the customer (ch. 11, never modeled
    by the book); the error flows "Submit Cart Error" and "Submit Cart Abort" (ch. 18), which the book sketches as a

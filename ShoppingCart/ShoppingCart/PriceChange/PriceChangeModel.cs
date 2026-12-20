@@ -16,7 +16,7 @@ public class PriceChangeModel : EventModelDefinition
             .Command<ExternalPriceChanged>()
             .TriggeredBy("The pricing system reports a price change", TriggerKind.External)
             .ExternalSystem("Pricing system", ExternalSystemDirection.Inbound)
-            .Against<Product>()
+            .StartsOrAppendsTo<Product>()
             .Emits<PriceChanged>()
             .Rule("The pricing system's report is recorded as it is, without checks");
 

@@ -12,9 +12,14 @@ public record PublishCart(Guid CartId, IReadOnlyList<OrderedProduct> OrderedProd
 public record CartPublished(Guid CartId);
 
 /// <summary>
-/// Publishing the cart failed. The business records it instead of parking it in a dead letter queue, so it can help
-/// the customer at once (p.438-441)
+/// Publish Cart came for a cart that was never submitted, so nothing went to the order system. The business records it
+/// to follow up rather than parking a message in a dead letter queue (p.438-441).
 /// </summary>
+/// <remarks>
+/// The cart publisher issues Publish Cart only after Cart Submitted, so this records a Publish Cart that reached a cart
+/// some other way. The book also records a failure when the order system cannot take the cart; here the durable outbox
+/// keeps retrying that send instead.
+/// </remarks>
 public record CartPublicationFailed(Guid CartId);
 
 /// <summary>
@@ -25,23 +30,31 @@ public record ExternalCartPublished(Guid CartId, IReadOnlyList<OrderedProduct> O
 
 /// <summary>
 /// The cart publisher: told about Cart Submitted as it is recorded, it reads the cart's Submitted Cart Data and issues
-/// Publish Cart; the cart then sends itself to the order system, or records that it could not (p.234-238, ch. 27)
+/// Publish Cart (p.234-238, ch. 27)
 /// </summary>
-public static class PublishCartHandler
+public static class CartSubmittedHandler
 {
     public static PublishCart Handle(
         CartSubmitted submitted,
-        [Entity(nameof(CartSubmitted.CartId), Required = true)] SubmittedCartData cart)
+        [Entity(nameof(CartSubmitted.CartId))] SubmittedCartData cart)
         => new(cart.Id, cart.OrderedProducts, cart.TotalPrice);
+}
 
+/// <summary>
+/// The cart sends itself to the order system, or records that it could not. A cart is published once: a Publish Cart
+/// delivered again, after the cart went out, changes nothing and sends nothing.
+/// </summary>
+public static class PublishCartHandler
+{
     // The durable outbox sends ExternalCartPublished only once Cart Published is recorded (see Program.cs)
     public static (EventsToAppend, OutgoingMessages) Handle(PublishCart command, [WriteModel] Cart cart)
     {
-        if (!cart.Submitted)
-            return (new EventsToAppend { new CartPublicationFailed(command.CartId) }, new OutgoingMessages());
+        if (cart.Published) return ([], []);
+
+        if (!cart.Submitted) return ([new CartPublicationFailed(command.CartId)], []);
 
         return (
-            new EventsToAppend { new CartPublished(command.CartId) },
-            new OutgoingMessages { new ExternalCartPublished(command.CartId, command.OrderedProducts, command.TotalPrice) });
+            [new CartPublished(command.CartId)],
+            [new ExternalCartPublished(command.CartId, command.OrderedProducts, command.TotalPrice)]);
     }
 }

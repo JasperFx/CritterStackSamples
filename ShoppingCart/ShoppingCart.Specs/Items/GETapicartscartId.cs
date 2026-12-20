@@ -1,6 +1,3 @@
-// Scaffolded by `scaffold --pending-specs` (WolverineFx.Bobcat.EventModel) from the declared Event Model, then filled
-// in by hand. It is yours now: nothing regenerates it.
-
 namespace ShoppingCart.Specs.Items;
 
 [BobcatFeature("GET /api/carts/{cartId}")]

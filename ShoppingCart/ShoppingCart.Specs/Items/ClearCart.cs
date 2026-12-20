@@ -1,6 +1,3 @@
-// Scaffolded by `scaffold --pending-specs` (WolverineFx.Bobcat.EventModel) from the declared Event Model, then filled
-// in with the examples of the modeling conversation (MODELING.md, "Clear Cart"). It is yours now: nothing regenerates it.
-
 namespace ShoppingCart.Specs.Items;
 
 [BobcatFeature("ClearCart")]
@@ -22,7 +19,7 @@ public class clear_cart_feature(AppFixture app) : ShoppingCartHttpSpec(app)
         ThenEvents(new CartCleared(theCart));
     }
 
-    // Clearing has no rules, and clearing an empty cart is fine "for now" (p.350)
+    // Clearing has no rules, and clearing an empty cart is accepted, at least for now (p.350)
     [BobcatSpec(Rule = "A cart can be cleared at any time, even when it is empty")]
     public async Task an_empty_cart_can_be_cleared()
     {

@@ -1,6 +1,3 @@
-// Scaffolded by `scaffold --pending-specs` (WolverineFx.Bobcat.EventModel) from the declared Event Model, then filled
-// in with the examples of the modeling conversation (MODELING.md, "Price Change"). It is yours now: nothing regenerates it.
-
 namespace ShoppingCart.Specs.PriceChange;
 
 // An automation: Price Changed comes in, the processor finds every cart that holds the product in Carts with Products,
@@ -55,6 +52,28 @@ public class archive_item_feature(AppFixture app) : ShoppingCartSpec(app)
         ThenCaused(
             new ItemArchived(firstCart, firstItem),
             new ItemArchived(secondCart, secondItem));
+    }
+
+    // The pricing system's report is recorded, and the recorded Price Changed reaches the archive processor only because
+    // Marten forwards it to Wolverine: the cart's item is archived in the same cascade
+    [BobcatSpec(Rule = "When a product's price changes, it leaves every cart that holds it")]
+    public async Task a_price_change_from_the_pricing_system_archives_the_item()
+    {
+        var theCart = Guid.CreateVersion7();
+        var theItem = Guid.CreateVersion7();
+        var theProduct = Guid.CreateVersion7();
+
+        await GivenEvents<Cart>(theCart,
+            new CartCreated(theCart),
+            new ItemAdded(theCart, "Cappuccino", "cappuccino.png", 9.90m, theItem, theProduct));
+
+        await AfterAsyncDaemonsCatchUpAsync();
+
+        await WhenPublished(new ExternalPriceChanged(theProduct, 9.90m, 10.90m));
+
+        ThenCaused(
+            new PriceChanged(theProduct, 9.90m, 10.90m),
+            new ItemArchived(theCart, theItem));
     }
 
     // An item of the product added and removed, then Archive Item for the product: nothing, and no error (p.410)

@@ -14,8 +14,18 @@
     <!-- Wolverine 7 moved the runtime (Roslyn) compiler out of the core package. A production
          image would reference this in Debug only and ship pre-generated code instead -->
     <PackageReference Include="WolverineFx.RuntimeCompilation" Version="$(WolverineVersion)" />
-    <!-- The scaffold, describe-event-model and the other Event Model commands -->
+    <!-- The Event Model declared in code (EventModelDefinition), read by describe-event-model and scaffold -->
     <PackageReference Include="WolverineFx.Bobcat.EventModel" Version="$(WolverineVersion)" />
+    <!-- WolverineFx.Bobcat.EventModel 7.2.0 brings Bobcat.EventModel 1.5.0; keep it on the specs' Bobcat version -->
+    <PackageReference Include="Bobcat.EventModel" Version="$(BobcatVersion)" />
+
+    <!-- Newer than the ones WolverineFx 7.2.0 brings: Marten (with StreamAggregate<T> from Marten.AspNetCore),
+         Weasel and JasperFx, each family on one version -->
+    <PackageReference Include="Marten.AspNetCore" Version="$(MartenVersion)" />
+    <PackageReference Include="Weasel.Postgresql" Version="$(WeaselVersion)" />
+    <PackageReference Include="Weasel.Storage" Version="$(WeaselVersion)" />
+    <PackageReference Include="JasperFx" Version="$(JasperFxVersion)" />
+    <PackageReference Include="JasperFx.Events" Version="$(JasperFxVersion)" />
   </ItemGroup>
 
 </Project>

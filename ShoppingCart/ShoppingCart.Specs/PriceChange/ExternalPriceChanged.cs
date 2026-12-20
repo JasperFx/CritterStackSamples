@@ -1,5 +1,3 @@
-// Written by hand: `scaffold --pending-specs` writes no specification for a translation slice.
-
 namespace ShoppingCart.Specs.PriceChange;
 
 // A translation: the pricing system's message comes in through the Kafka topic `price_changes`, and is recorded as an

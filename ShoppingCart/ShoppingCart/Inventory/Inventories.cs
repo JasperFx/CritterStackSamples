@@ -1,5 +1,6 @@
+using Marten;
+using Marten.AspNetCore;
 using Wolverine.Http;
-using Wolverine.Persistence;
 
 namespace ShoppingCart.Inventory;
 
@@ -19,8 +20,10 @@ public class Inventories
 }
 
 /// <summary>The cart screen asks how many of a product are in stock (p.380)</summary>
-public static class GetInventoriesEndpoint
+public static class InventoriesEndpoint
 {
+    // The stored document's JSON goes straight to the response; 404 for a product the inventory system never reported
     [WolverineGet("/api/inventories/{productId}")]
-    public static Inventories Get([Entity("productId", Required = true)] Inventories inventories) => inventories;
+    public static StreamOne<Inventories> Get(Guid productId, IQuerySession session)
+        => new(session.Query<Inventories>().Where(x => x.Id == productId));
 }

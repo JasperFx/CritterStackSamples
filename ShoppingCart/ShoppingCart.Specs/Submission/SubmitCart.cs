@@ -1,6 +1,3 @@
-// Scaffolded by `scaffold --pending-specs` (WolverineFx.Bobcat.EventModel) from the declared Event Model, then filled
-// in with the examples of the modeling conversation (MODELING.md, "Submit Cart"). It is yours now: nothing regenerates it.
-
 namespace ShoppingCart.Specs.Submission;
 
 [BobcatFeature("SubmitCart")]
@@ -42,7 +39,7 @@ public class submit_cart_feature(AppFixture app) : ShoppingCartHttpSpec(app)
         ThenEvents(new CartSubmitted(theCart, [new OrderedProduct(espresso, 2.50m), new OrderedProduct(croissant, 1.90m)], 4.40m));
     }
 
-    // No items, then Submit Cart: refused, "we should not submit an empty cart" (p.230)
+    // No items, then Submit Cart: refused: an empty cart is never submitted (p.230)
     [BobcatSpec(Rule = "An empty cart cannot be submitted")]
     public async Task the_cart_is_empty()
     {

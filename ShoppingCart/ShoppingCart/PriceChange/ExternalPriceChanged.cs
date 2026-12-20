@@ -1,4 +1,4 @@
-using Wolverine.Persistence.EventSourcing;
+using Wolverine.Persistence;
 
 namespace ShoppingCart.PriceChange;
 
@@ -14,7 +14,8 @@ public record PriceChanged(Guid ProductId, decimal OldPrice, decimal NewPrice);
 /// <summary>The Price Change Translator: records the pricing system's report as an internal event (p.388-392)</summary>
 public static class ExternalPriceChangedHandler
 {
-    // The product is loaded only to name the stream the event goes to: nothing is decided against it
-    public static PriceChanged Handle(ExternalPriceChanged message, [WriteModel] Product? product)
-        => new(message.ProductId, message.OldPrice, message.NewPrice);
+    // Nothing is decided against the product, so nothing is loaded: the first report about a product starts its stream
+    public static AppendEvents<Product> Handle(ExternalPriceChanged message)
+        => Storage.AppendEvents<Product>(message.ProductId,
+            new PriceChanged(message.ProductId, message.OldPrice, message.NewPrice));
 }

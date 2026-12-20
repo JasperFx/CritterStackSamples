@@ -9,7 +9,7 @@ public record ClearCart(Guid CartId);
 /// <summary>Every item left the cart</summary>
 public record CartCleared(Guid CartId);
 
-/// <summary>Clears the cart. Clearing has no rules, and clearing an empty cart is fine "for now" (p.350)</summary>
+/// <summary>Clears the cart. Clearing has no rules, and clearing an empty cart is accepted, at least for now (p.350)</summary>
 public static class ClearCartEndpoint
 {
     [WolverinePost("/api/clear-cart")]

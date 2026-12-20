@@ -18,6 +18,9 @@ public class Cart
     /// <summary>Whether the customer has ordered the cart</summary>
     public bool Submitted { get; set; }
 
+    /// <summary>Whether the cart went to the order system</summary>
+    public bool Published { get; set; }
+
     public static Cart Create(CartCreated e) => new() { Id = e.CartId };
 
     public void Apply(ItemAdded e) => Items.Add(new CartItem(e.ItemId, e.ProductId, e.Description, e.Image, e.Price));
@@ -29,4 +32,6 @@ public class Cart
     public void Apply(CartCleared e) => Items.Clear();
 
     public void Apply(CartSubmitted e) => Submitted = true;
+
+    public void Apply(CartPublished e) => Published = true;
 }

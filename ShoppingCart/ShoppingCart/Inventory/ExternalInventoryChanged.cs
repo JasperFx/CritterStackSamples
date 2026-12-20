@@ -1,4 +1,4 @@
-using Wolverine.Persistence.EventSourcing;
+using Wolverine.Persistence;
 
 namespace ShoppingCart.Inventory;
 
@@ -12,12 +12,12 @@ public record ExternalInventoryChanged(Guid ProductId, int Inventory);
 public record InventoryChanged(Guid ProductId, int Inventory);
 
 /// <summary>
-/// The Inventory Translator: records the inventory system's report as an internal event, on the product's stream.
-/// There is "very few logic involved, so there is no need for validation" (p.358-364).
+/// The Inventory Translator: records the inventory system's report as an internal event, on the product's stream. It
+/// has almost no logic, so it checks nothing (p.358-364).
 /// </summary>
 public static class ExternalInventoryChangedHandler
 {
-    // The product is loaded only to name the stream the event goes to: nothing is decided against it
-    public static InventoryChanged Handle(ExternalInventoryChanged message, [WriteModel] Product? product)
-        => new(message.ProductId, message.Inventory);
+    // Nothing is decided against the product, so nothing is loaded: the first report about a product starts its stream
+    public static AppendEvents<Product> Handle(ExternalInventoryChanged message)
+        => Storage.AppendEvents<Product>(message.ProductId, new InventoryChanged(message.ProductId, message.Inventory));
 }

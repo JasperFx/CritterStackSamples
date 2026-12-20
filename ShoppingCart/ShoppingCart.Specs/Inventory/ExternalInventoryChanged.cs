@@ -1,5 +1,3 @@
-// Written by hand: `scaffold --pending-specs` writes no specification for a translation slice.
-
 namespace ShoppingCart.Specs.Inventory;
 
 // A translation: the inventory system's message comes in through the Kafka topic `inventories`, and is recorded as an

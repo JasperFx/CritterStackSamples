@@ -1,6 +1,7 @@
+using Marten;
+using Marten.AspNetCore;
 using ShoppingCart.PriceChange;
 using Wolverine.Http;
-using Wolverine.Persistence.EventSourcing;
 
 namespace ShoppingCart.Items;
 
@@ -47,8 +48,10 @@ public class CartItems
 public record CartItem(Guid ItemId, Guid ProductId, string Description, string Image, decimal Price);
 
 /// <summary>The customer opens the cart</summary>
-public static class GetCartItemsEndpoint
+public static class CartItemsEndpoint
 {
+    // Folded from the cart's events and written straight to the response; 404 for a cart nobody started. Marten's
+    // StreamAggregate takes the document session, but a GET saves nothing
     [WolverineGet("/api/carts/{cartId}")]
-    public static CartItems Get([ReadModel("cartId")] CartItems cartItems) => cartItems;
+    public static StreamAggregate<CartItems> Get(Guid cartId, IDocumentSession session) => new(session, cartId);
 }
