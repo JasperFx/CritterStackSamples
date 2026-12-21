@@ -1,0 +1,12 @@
+global using System;
+global using System.Threading.Tasks;
+global using Bobcat;
+global using Bobcat.Xunit;
+global using Wolverine.Bobcat;
+global using Wolverine.Bobcat.Http;
+global using Xunit;
+global using Microsoft.AspNetCore.Mvc;
+global using ShoppingCart.Inventory;
+global using ShoppingCart.Items;
+global using ShoppingCart.PriceChange;
+global using ShoppingCart.Submission;
