@@ -20,7 +20,7 @@ It also runs under .NET Aspire. The [AppHost](AppHost/) starts PostgreSQL, Rabbi
 | WolverineFx.RabbitMQ | 7.2.0 |
 | WolverineFx.ServiceDefaults | 7.2.0 |
 | Aspire.Hosting.PostgreSQL, Aspire.Hosting.RabbitMQ (AppHost), Aspire.Hosting.Testing (tests) | 13.6.5 |
-| JasperFx.Aspire (AppHost) | 3.34.0 |
+| JasperFx.Aspire (AppHost) | 3.34.1 |
 | WolverineFx.Bobcat.Http, Bobcat, Bobcat.Xunit, Bobcat.Generators (tests) | 7.2.0, 1.5.2 |
 | Alba (tests) | 9.0.1 |
 | xunit.v3 (tests) | 4.0.4 |
