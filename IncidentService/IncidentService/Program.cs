@@ -8,11 +8,14 @@ using Npgsql;
 using Wolverine;
 using Wolverine.Http;
 using Wolverine.Marten;
+using Wolverine.RabbitMQ;
 
 var builder = WebApplication.CreateBuilder(args);
 
-var connectionString = builder.Configuration.GetConnectionString("postgres")
-                       ?? throw new InvalidOperationException("No ConnectionStrings:postgres configured");
+// ConnectionStrings:incidents. appsettings.json has the docker-compose database, and under
+// .NET Aspire the AppHost replaces it with the database it started
+var connectionString = builder.Configuration.GetConnectionString("incidents")
+                       ?? throw new InvalidOperationException("No ConnectionStrings:incidents configured");
 
 #region sample_incident_service_marten
 
@@ -60,13 +63,27 @@ builder.Services.AddMarten(opts =>
 
 builder.Services.AddSingleton<IEmailGateway, LoggingEmailGateway>();
 
-builder.Host.UseWolverine(opts =>
+#region sample_incident_service_wolverine
+
+// WolverineFx.ServiceDefaults: OpenTelemetry for the whole Critter Stack, exported to the
+// Aspire dashboard when there is one, and the default health checks. Then UseWolverine()
+builder.UseWolverineFromAspire(opts =>
 {
     // This is almost an automatic default to have
     // Wolverine apply transactional middleware to any
     // endpoint or handler that uses persistence services
     opts.Policies.AutoApplyTransactions();
+
+    // ConnectionStrings:rabbitmq, by name. Wolverine reads the value when it starts
+    opts.UseRabbitMqUsingNamedConnection("rabbitmq")
+        // Create the queue if it isn't there
+        .AutoProvision();
+
+    // Problems the customer portal reports
+    opts.ListenToRabbitQueue("problems");
 });
+
+#endregion
 
 // To add Wolverine.HTTP services to the IoC container
 builder.Services.AddWolverineHttp();
@@ -78,6 +95,9 @@ builder.Services.ConfigureHttpJsonOptions(x => x.SerializerOptions.Converters.Ad
 var app = builder.Build();
 
 app.MapWolverineEndpoints();
+
+// GET /health and GET /alive, which the AppHost polls through WithHttpHealthCheck()
+app.MapCritterStackDefaultEndpoints();
 
 // Using the expanded command line options for the Critter Stack
 // that are helpful for code generation, database migrations, and diagnostics

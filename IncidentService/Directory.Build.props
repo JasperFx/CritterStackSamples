@@ -7,5 +7,8 @@
     <BobcatVersion>1.5.2</BobcatVersion>
     <AlbaVersion>9.0.1</AlbaVersion>
     <XunitVersion>4.0.4</XunitVersion>
+    <!-- The Aspire SDK version in AppHost/*.AppHost.csproj has to match this one -->
+    <AspireVersion>13.6.5</AspireVersion>
+    <JasperFxAspireVersion>3.34.0</JasperFxAspireVersion>
   </PropertyGroup>
 </Project>
