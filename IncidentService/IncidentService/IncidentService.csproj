@@ -6,6 +6,14 @@
     <!-- Wolverine 7 moved the runtime (Roslyn) compiler out of the core package. A production
          image would reference this in Debug only and ship pre-generated code instead -->
     <PackageReference Include="WolverineFx.RuntimeCompilation" Version="$(WolverineVersion)" />
+    <!-- Problems reported from the customer portal arrive over RabbitMQ -->
+    <PackageReference Include="WolverineFx.RabbitMQ" Version="$(WolverineVersion)" />
+    <!-- OpenTelemetry for the whole Critter Stack and the /health and /alive endpoints an AppHost polls -->
+    <PackageReference Include="WolverineFx.ServiceDefaults" Version="$(WolverineVersion)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../Messages/HelpDesk.Messages.csproj" />
   </ItemGroup>
 
 </Project>

@@ -7,12 +7,20 @@ days after it closes (a scheduled message). It is the application the Wolverine 
 `CategoriseIncident` is the example in [Railway Programming](https://wolverinefx.net/tutorials/railway-programming.html),
 and its tests are the code in [Testing a Critter Stack Application](https://jasperfx.net/tutorials/testing/).
 
+It also runs under .NET Aspire. The [AppHost](AppHost/) starts PostgreSQL, RabbitMQ, this service and a small
+[CustomerPortal](CustomerPortal/) service that reports problems over RabbitMQ, which is the application in
+[The Critter Stack on .NET Aspire](https://jasperfx.net/tutorials/aspire/).
+
 ## Packages
 
 | Package | Version |
 |---------|---------|
 | WolverineFx.Http.Marten (brings WolverineFx, WolverineFx.Marten, Marten) | 7.2.0 |
 | WolverineFx.RuntimeCompilation | 7.2.0 |
+| WolverineFx.RabbitMQ | 7.2.0 |
+| WolverineFx.ServiceDefaults | 7.2.0 |
+| Aspire.Hosting.PostgreSQL, Aspire.Hosting.RabbitMQ (AppHost), Aspire.Hosting.Testing (tests) | 13.6.5 |
+| JasperFx.Aspire (AppHost) | 3.34.0 |
 | WolverineFx.Bobcat.Http, Bobcat, Bobcat.Xunit, Bobcat.Generators (tests) | 7.2.0, 1.5.2 |
 | Alba (tests) | 9.0.1 |
 | xunit.v3 (tests) | 4.0.4 |
@@ -21,10 +29,19 @@ Versions live in [Directory.Build.props](Directory.Build.props).
 
 ## Running it
 
-PostgreSQL from the repository's [docker-compose.yml](../docker-compose.yml):
+There are two ways to run it. Either way needs Docker.
+
+**Under .NET Aspire**, which starts PostgreSQL and RabbitMQ itself, then both services, and opens the Aspire
+dashboard:
 
 ```bash
-docker compose up -d
+dotnet run --project AppHost
+```
+
+**By itself**, with PostgreSQL and RabbitMQ from the repository's [docker-compose.yml](../docker-compose.yml):
+
+```bash
+docker compose up -d postgresql rabbitmq
 dotnet run --project IncidentService
 ```
 
@@ -54,7 +71,8 @@ curl -s -X POST http://localhost:5109/api/incidents/<id>/close -H 'content-type:
 dotnet test --solution IncidentService.slnx
 ```
 
-Two test projects against the same PostgreSQL database.
+Two test projects against the docker-compose PostgreSQL database, and a third that starts its own
+infrastructure. The first two turn the RabbitMQ transport off, so they need only PostgreSQL.
 
 **IncidentService.Tests** (26 tests) shares one host and runs its tests one at a time:
 
@@ -75,6 +93,11 @@ Two test projects against the same PostgreSQL database.
 **IncidentService.ParallelTests** (8 tests) runs its test classes in parallel on an Alba `AlbaHostPool`: up to four
 hosts, each with a Marten schema (`incidents_0` to `incidents_3`) and an email gateway of its own. A test rents a
 host, has it to itself, and the pool resets its data when the test returns it. See `IncidentHosts.cs`.
+
+**IncidentService.AspireTests** (2 tests) uses the AppHost as its test infrastructure: an assembly fixture starts
+the AppHost's PostgreSQL and RabbitMQ containers through `Aspire.Hosting.Testing`, and Alba runs the service in
+process with their connection strings. One test goes through HTTP, the other through the real RabbitMQ queue
+inside a Wolverine tracked session. Nothing from docker-compose is needed. See `AspireInfrastructure.cs`.
 
 ## Walkthrough
 
@@ -99,6 +122,12 @@ host, has it to itself, and the pool resets its data when the test returns it. S
    Marten's async daemon builds in the background.
 9. [IncidentService.Tests](IncidentService.Tests/): `IntegrationContext.cs` (the fixture), then the tests.
 10. [IncidentService.ParallelTests](IncidentService.ParallelTests/): the host pool.
+11. [AppHost/Program.cs](AppHost/Program.cs): the Aspire AppHost. PostgreSQL and RabbitMQ as resources, a startup
+    gate that runs `resources setup` before the service starts, and the Critter Stack's command line verbs on the
+    dashboard.
+12. [ReportProblem.cs](IncidentService/ReportProblem.cs) and [CustomerPortal](CustomerPortal/): a second service
+    that publishes `ReportProblem` to a RabbitMQ queue, and the handler here that starts an incident from it.
+13. [IncidentService.AspireTests](IncidentService.AspireTests/): the AppHost as test infrastructure.
 
 ## Where it came from
 
