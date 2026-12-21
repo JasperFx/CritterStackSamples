@@ -123,7 +123,7 @@ The tests need the same PostgreSQL and Kafka. From this folder:
 dotnet test --solution ShoppingCart.slnx
 ```
 
-The 38 Bobcat specifications are the book's examples, one or more per rule of the model. Each one names the rule it
+The 41 Bobcat specifications are the book's examples, one or more per rule of the model. Each one names the rule it
 illustrates (`[BobcatSpec(Rule = "…")]`). They cover:
 
 - every command, including each refusal;
