@@ -1,0 +1,11 @@
+<Project>
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <BobcatVersion>1.5.2</BobcatVersion>
+    <AlbaVersion>9.0.0</AlbaVersion>
+  </PropertyGroup>
+
+</Project>

@@ -1,0 +1,258 @@
+{
+  "sources": {
+    "gauge-template": "https://raw.githubusercontent.com/getgauge/template-dotnet/c7ed95841a81a76b1fd7fa63514803547aed3913",
+    "gauge-selenium": "https://raw.githubusercontent.com/getgauge-examples/csharp-selenium/b4e83bddfa39067ff15b421bd9eb8f490c744c88",
+    "gauge-example": "https://raw.githubusercontent.com/getgauge/gauge-example-csharp/7edef5ce7649d9c887aea6b21676fa7ca4120b4d",
+    "cucumber-kit": "https://raw.githubusercontent.com/cucumber/compatibility-kit/58042f638d15b90a1d01f71791daf4a663a05c2c",
+    "cucumber-jvm-examples": "https://raw.githubusercontent.com/cucumber/cucumber-jvm-examples/9afa17aaad1c9e2b03ccd6e67b139233a7dd38cb",
+    "reqoverflow": "https://raw.githubusercontent.com/reqnroll/Sample-ReqOverflow/78153818b81d7c9a324af81b4e95f65aead705b4"
+  },
+  "scenarios": [
+    {
+      "name": "1. Vowel counts",
+      "source": "gauge-template",
+      "text": [
+        "specs/example.spec"
+      ],
+      "steps": [
+        "StepImplementation.cs"
+      ],
+      "support": [],
+      "bobcat": [
+        "BddToolsToBobcat.Specs/Gauge/VowelSpecs.cs"
+      ],
+      "bobcatSupport": [
+        "BddToolsToBobcat/Gauge/VowelCounter.cs"
+      ]
+    },
+    {
+      "name": "2. Place an order",
+      "source": "gauge-selenium",
+      "text": [
+        "Specs/PlaceOrder.spec",
+        "Specs/concepts/PlaceOrder.cpt",
+        "Specs/concepts/Authentication.cpt#6-14",
+        "Specs/concepts/GotoWebsiteStore.cpt"
+      ],
+      "steps": [
+        "PlaceOrder.cs",
+        "LogIn.cs",
+        "LogOut.cs",
+        "CustomerSignup.cs#11-11,27-34",
+        "util/AppLauncher.cs",
+        "util/FlashMessages.cs"
+      ],
+      "support": [
+        "util/Driver.cs",
+        "util/DriverFactory.cs",
+        "util/WebDriverWaitWrapper.cs"
+      ],
+      "bobcat": [
+        "BddToolsToBobcat.Specs/Gauge/PlaceOrderSpecs.cs",
+        "BddToolsToBobcat.Specs/Gauge/BookStoreSteps.cs@_store,LogInAs,ShowTheLogInStatusFor,OptionIsAvailable,ShowAMessage,SeeItemsForPurchase,AddItem,CartContains,PressCheckout,PressLogOut,GoToTheStore,LogInAsCustomer,LogOut,Checkout,AddToCart,PlaceOrder"
+      ],
+      "bobcatSupport": []
+    },
+    {
+      "name": "3. Customer log out",
+      "source": "gauge-selenium",
+      "text": [
+        "Specs/CustomerLogout.spec",
+        "Specs/concepts/Authentication.cpt#6-9",
+        "Specs/concepts/GotoWebsiteStore.cpt"
+      ],
+      "steps": [
+        "CustomerSignup.cs#9-26",
+        "LogOut.cs",
+        "util/AppLauncher.cs",
+        "util/FlashMessages.cs"
+      ],
+      "support": [
+        "util/Driver.cs",
+        "util/DriverFactory.cs",
+        "util/WebDriverWaitWrapper.cs"
+      ],
+      "bobcat": [
+        "BddToolsToBobcat.Specs/Gauge/CustomerLogOutSpecs.cs",
+        "BddToolsToBobcat.Specs/Gauge/BookStoreSteps.cs@_store,SignUpAs,OptionIsAvailable,ShowAMessage,PressLogOut,GoToTheStore,LogOut"
+      ],
+      "bobcatSupport": []
+    },
+    {
+      "name": "4. Customer search from CSV",
+      "source": "gauge-example",
+      "text": [
+        "specs/customer.spec#1-9,18-23",
+        "resources/user.csv"
+      ],
+      "steps": [
+        "Implementation/CustomerSpec.cs#8-35"
+      ],
+      "support": [
+        "Implementation/Pages/CustomerPage.cs",
+        "Implementation/Pages/BasePage.cs",
+        "Implementation/DriverFactory.cs",
+        "Implementation/DriverExtensions.cs"
+      ],
+      "bobcat": [
+        "BddToolsToBobcat.Specs/Gauge/CustomerSearchSpecs.cs",
+        "BddToolsToBobcat.Specs/Gauge/customers.csv"
+      ],
+      "bobcatSupport": [
+        "BddToolsToBobcat.Specs/Gauge/Csv.cs"
+      ]
+    },
+    {
+      "name": "5. Chocolate sales",
+      "source": "cucumber-kit",
+      "text": [
+        "devkit/samples/rules/rules.feature"
+      ],
+      "steps": [
+        "devkit/samples/rules/rules.ts"
+      ],
+      "support": [],
+      "bobcat": [
+        "BddToolsToBobcat.Specs/Cucumber/ChocolateSaleSpecs.cs"
+      ],
+      "bobcatSupport": [
+        "BddToolsToBobcat/Cucumber/VendingMachine.cs"
+      ]
+    },
+    {
+      "name": "6. Basic arithmetic",
+      "source": "cucumber-jvm-examples",
+      "text": [
+        "calculator-java-junit-4/src/test/resources/com/example/calculator/basic_arithmetic.feature"
+      ],
+      "steps": [
+        "calculator-java-junit-4/src/test/java/com/example/calculator/RpnCalculatorStepDefinitions.java#16-19,40-103"
+      ],
+      "support": [
+        "calculator-java-junit-4/src/test/java/com/example/calculator/ParameterTypes.java"
+      ],
+      "bobcat": [
+        "BddToolsToBobcat.Specs/Cucumber/CalculatorSpecs.cs"
+      ],
+      "bobcatSupport": []
+    },
+    {
+      "name": "7. Shopping",
+      "source": "cucumber-jvm-examples",
+      "text": [
+        "calculator-java-junit-4/src/test/resources/com/example/calculator/shopping.feature"
+      ],
+      "steps": [
+        "calculator-java-junit-4/src/test/java/com/example/calculator/ShoppingStepDefinitions.java"
+      ],
+      "support": [],
+      "bobcat": [
+        "BddToolsToBobcat.Specs/Cucumber/ShoppingSpecs.cs"
+      ],
+      "bobcatSupport": [
+        "BddToolsToBobcat/Cucumber/GroceryShop.cs"
+      ]
+    },
+    {
+      "name": "8. Voting for questions",
+      "source": "reqoverflow",
+      "text": [
+        "ReqOverflow.Specs.Controller/Features/Question/VotingQuestions.feature"
+      ],
+      "steps": [
+        "ReqOverflow.Specs.Controller/StepDefinitions/QuestionVotingStepDefinitions.cs",
+        "ReqOverflow.Specs.Controller/StepDefinitions/AuthStepDefinitions.cs#10-24",
+        "ReqOverflow.Specs.Controller/StepDefinitions/QuestionDataStepDefinitions.cs#9-48"
+      ],
+      "support": [
+        "ReqOverflow.Specs.Controller/Drivers/VoteQuestionDriver.cs",
+        "ReqOverflow.Specs.Controller/Drivers/VoteDirection.cs",
+        "ReqOverflow.Specs.Controller/Drivers/QuestionDetailsPageDriver.cs",
+        "ReqOverflow.Specs.Controller/Drivers/LoginDriver.cs",
+        "ReqOverflow.Specs.Controller/Drivers/AuthDriver.cs",
+        "ReqOverflow.Specs.Controller/Drivers/QuestionMother.cs",
+        "ReqOverflow.Specs.Controller/Support/ActionAttempt.cs",
+        "ReqOverflow.Specs.Controller/Support/AuthContext.cs",
+        "ReqOverflow.Specs.Controller/Support/CurrentTimeProvider.cs",
+        "ReqOverflow.Specs.Controller/Support/DatabaseHooks.cs",
+        "ReqOverflow.Specs.Controller/Support/DomainDefaults.cs",
+        "ReqOverflow.Specs.Controller/Support/ErrorMessageProvider.cs",
+        "ReqOverflow.Specs.Controller/Support/IsolatedAuthContextFactory.cs",
+        "ReqOverflow.Specs.Controller/Support/QuestionContext.cs",
+        "ReqOverflow.Specs.Controller/Support/TestLogger.cs",
+        "ReqOverflow.Specs.Controller/Support/Data/QuestionData.cs",
+        "ReqOverflow.Specs.Controller/Support/Data/AnswerData.cs"
+      ],
+      "bobcat": [
+        "BddToolsToBobcat.Specs/Reqnroll/VotingSpecs.cs",
+        "BddToolsToBobcat.Specs/Reqnroll/BoardSteps.cs"
+      ],
+      "bobcatSupport": []
+    },
+    {
+      "name": "9. Question suggestions",
+      "source": "reqoverflow",
+      "text": [
+        "ReqOverflow.Specs.Controller/Features/Question/QuestionSuggestions.feature"
+      ],
+      "steps": [
+        "ReqOverflow.Specs.Controller/StepDefinitions/QuestionSuggestionsStepDefinitions.cs",
+        "ReqOverflow.Specs.Controller/StepDefinitions/AuthStepDefinitions.cs#10-18",
+        "ReqOverflow.Specs.Controller/StepDefinitions/QuestionDataStepDefinitions.cs#9-11,18-26"
+      ],
+      "support": [
+        "ReqOverflow.Specs.Controller/Drivers/LoginDriver.cs",
+        "ReqOverflow.Specs.Controller/Drivers/QuestionMother.cs",
+        "ReqOverflow.Specs.Controller/Support/ActionAttempt.cs",
+        "ReqOverflow.Specs.Controller/Support/AuthContext.cs",
+        "ReqOverflow.Specs.Controller/Support/CurrentTimeProvider.cs",
+        "ReqOverflow.Specs.Controller/Support/DatabaseHooks.cs",
+        "ReqOverflow.Specs.Controller/Support/DomainDefaults.cs",
+        "ReqOverflow.Specs.Controller/Support/ErrorMessageProvider.cs",
+        "ReqOverflow.Specs.Controller/Support/QuestionContext.cs",
+        "ReqOverflow.Specs.Controller/Support/TestLogger.cs",
+        "ReqOverflow.Specs.Controller/Support/Data/QuestionData.cs",
+        "ReqOverflow.Specs.Controller/Support/Data/AnswerData.cs"
+      ],
+      "bobcat": [
+        "BddToolsToBobcat.Specs/Reqnroll/SuggestionSpecs.cs"
+      ],
+      "bobcatSupport": []
+    },
+    {
+      "name": "10. Asking questions over HTTP",
+      "source": "reqoverflow",
+      "text": [
+        "ReqOverflow.Specs.API/Features/Question/AskingQuestions.feature"
+      ],
+      "steps": [
+        "ReqOverflow.Specs.API/StepDefinitions/QuestionAskingStepDefinitions.cs",
+        "ReqOverflow.Specs.API/StepDefinitions/AuthStepDefinitions.cs#10-24"
+      ],
+      "support": [
+        "ReqOverflow.Specs.API/Drivers/QuestionApiDriver.cs",
+        "ReqOverflow.Specs.API/Drivers/AuthApiDriver.cs",
+        "ReqOverflow.Specs.API/Support/ActionAttempt.cs",
+        "ReqOverflow.Specs.API/Support/ApiActionAttemptFactory.cs",
+        "ReqOverflow.Specs.API/Support/AppHostingContext.cs",
+        "ReqOverflow.Specs.API/Support/AuthContext.cs",
+        "ReqOverflow.Specs.API/Support/CurrentTimeProvider.cs",
+        "ReqOverflow.Specs.API/Support/DatabaseHooks.cs",
+        "ReqOverflow.Specs.API/Support/DomainDefaults.cs",
+        "ReqOverflow.Specs.API/Support/ErrorMessageProvider.cs",
+        "ReqOverflow.Specs.API/Support/TestFolders.cs",
+        "ReqOverflow.Specs.API/Support/TestLogger.cs",
+        "ReqOverflow.Specs.API/Support/WebApiContext.cs",
+        "ReqOverflow.Specs.API/Support/WebApiHooks.cs",
+        "ReqOverflow.Specs.API/Support/WebApiResponse.cs",
+        "ReqOverflow.Specs.API/Support/Data/QuestionData.cs"
+      ],
+      "bobcat": [
+        "BddToolsToBobcat.Specs/Reqnroll/AskingQuestionsSpecs.cs"
+      ],
+      "bobcatSupport": [
+        "BddToolsToBobcat.Specs/Reqnroll/QuestionBoardHost.cs"
+      ]
+    }
+  ]
+}
