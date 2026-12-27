@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="BddToolsToBobcat/BddToolsToBobcat.csproj" />
+  <Project Path="QuestionBoard/QuestionBoard.csproj" />
+  <Project Path="BddToolsToBobcat.Specs/BddToolsToBobcat.Specs.csproj" />
+</Solution>
