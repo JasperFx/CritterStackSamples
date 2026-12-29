@@ -12,15 +12,16 @@ just to get it onto the CritterWatch dashboard.
 - That service reporting itself to a standalone **CritterWatch console** over **Wolverine's HTTP transport**
   (`POST /_wolverine/batch/{queue}`) — no RabbitMQ, no database queue, just HTTP.
 - Its non-Wolverine ASP.NET endpoints surfaced on CritterWatch's HTTP tab via `AddCritterWatchHttp()` (#538).
-- **Aspire** provisioning a single Postgres container (the only infrastructure dependency) and launching
-  both processes.
+- **Live per-route traffic** on that HTTP tab: each route's request rate, p95 duration and 5xx share, read from
+  **Prometheus** (see [Per-route traffic](#per-route-traffic-prometheus) below).
+- **Aspire** provisioning Postgres and Prometheus and launching both processes.
 
 ## Layout
 
 ```
 WebService.Http/
   WebService.Http.sln
-  AppHost/               # Aspire — provisions Postgres, launches the console + OrderService
+  AppHost/               # Aspire — provisions Postgres + Prometheus, launches the console + OrderService
   CritterWatchConsole/   # standalone console; RECEIVES telemetry over the HTTP transport
   Fleet.Common/          # connection + console-URL resolution (Aspire env, localhost fallback)
   OrderService/          # the monitored Wolverine HTTP web service (event-sourced Orders API)
@@ -79,7 +80,7 @@ cd critterwatch/WebService.Http
 dotnet run --project AppHost      # or open WebService.Http.sln and press F5
 ```
 
-Aspire starts Postgres, the console, and the OrderService. Open the Aspire dashboard, then the console's
+Aspire starts Postgres, Prometheus, the console, and the OrderService. Open the Aspire dashboard, then the console's
 dashboard — `OrderService` appears under Services once it registers. Drive some traffic:
 
 ```bash
@@ -88,6 +89,26 @@ curl -i -X POST http://localhost:5291/orders \
   -H 'content-type: application/json' \
   -d '{"customer":"Acme","items":["widget","gadget"]}'
 ```
+
+## Per-route traffic (Prometheus)
+
+CritterWatch collects no HTTP metrics itself. It reads ASP.NET Core's own `http.server.request.duration` histogram
+from a metrics data source, here Prometheus, and shows each route's **Rate**, **p95** and **5xx** share on the HTTP
+tab (scope it to `OrderService`) and in a Traffic card on each endpoint's detail page. Four pieces make that work:
+
+1. **OrderService tags and exports its HTTP metrics** (`OrderService/Program.cs`). `TagHttpMetricsWithServiceName()`
+   adds the service name as the `source` tag the console selects by, and OpenTelemetry pushes the
+   `Microsoft.AspNetCore.Hosting` meter (and Wolverine's) to Prometheus over OTLP every 5 seconds.
+2. **OrderService binds itself to the source**: `critterWatch.MetricsDataSource("prometheus")`, so the console reads
+   this service's metrics from Prometheus rather than from its own store.
+3. **The console registers that source** (`CritterWatchConsole/Program.cs`):
+   `AddCritterWatchMetricsDataSource<PrometheusMetricsDataSource, PrometheusMetricsDataSourceOptions>("prometheus", ...)`.
+4. **The AppHost runs Prometheus** with its OTLP receiver turned on (`--web.enable-otlp-receiver`). Pushing means
+   Prometheus needs no scrape target, so nothing depends on the ports Aspire assigns.
+
+`OrderTraffic` places, reads and ships an order about once a second so the columns have something to show as soon as
+the sample is up. A real service gets its traffic from its callers; delete it in your own code. The rate is averaged
+over the console's 15-minute window, so it climbs for the first quarter of an hour.
 
 ## Tests
 

@@ -24,12 +24,24 @@ var postgres = builder.AddPostgres("postgres")
 // Postgres database named "critterwatch" so the non-Aspire localhost fallback string still matches.
 var db = postgres.AddDatabase("critterstore", "critterwatch");
 
+// ---- Prometheus: per-route HTTP traffic (#621) -------------------------------------------------
+// The OrderService PUSHES ASP.NET Core's http.server.request.duration (and Wolverine's own meter) here over OTLP,
+// and the console reads it back as its metrics data source: the HTTP tab's Rate / p95 / 5xx columns and the
+// Traffic card on an endpoint's detail page. --web.enable-otlp-receiver turns on Prometheus's OTLP endpoint
+// (/api/v1/otlp/v1/metrics); pushing means Prometheus needs no scrape target, so nothing depends on the ports
+// Aspire assigns. The other two arguments repeat the image's defaults, which WithArgs would otherwise replace.
+var prometheus = builder.AddContainer("prometheus", "prom/prometheus", "v3.17.0")
+    .WithArgs("--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.path=/prometheus", "--web.enable-otlp-receiver")
+    .WithHttpEndpoint(targetPort: 9090, name: "http");
+var prometheusUrl = prometheus.GetEndpoint("http");
+
 // ---- The CritterWatch console -----------------------------------------------------------------
 // Resource name MUST be "critterwatch": the shared test harness (CritterWatchAppHostFixture) waits on a
 // resource by that exact name and builds its HttpClient against it. WithExternalHttpEndpoints surfaces the
 // dashboard — AND the HTTP-transport receive routes — outside the Aspire proxy.
 var console = builder.AddProject<Projects.CritterWatchConsole>("critterwatch")
     .WithReference(db).WaitFor(db)
+    .WithEnvironment("PROMETHEUS_URL", prometheusUrl).WaitFor(prometheus)
     .WithExternalHttpEndpoints();
 
 // ---- The monitored OrderService ----------------------------------------------------------------
@@ -38,6 +50,7 @@ var console = builder.AddProject<Projects.CritterWatchConsole>("critterwatch")
 // HTTP transport. .WaitFor(console) so the console's receive routes exist before the service registers.
 builder.AddProject<Projects.OrderService>("OrderService")
     .WithReference(db).WaitFor(db)
+    .WithEnvironment("PROMETHEUS_URL", prometheusUrl).WaitFor(prometheus)
     .WithReference(console).WaitFor(console)
     .WithExternalHttpEndpoints();   // expose the Orders API so the Tests battery can hit it directly.
 
