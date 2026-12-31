@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <!-- describe-event-model reads the handlers' and types' <summary> comments from the XML documentation file -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Brings WolverineFx.Http, WolverineFx.Marten, WolverineFx and Marten along -->
+    <PackageReference Include="WolverineFx.Http.Marten" Version="$(WolverineVersion)" />
+    <!-- The inventory, pricing and order systems talk to the cart through Kafka, as in the book -->
+    <PackageReference Include="WolverineFx.Kafka" Version="$(WolverineVersion)" />
+    <!-- Wolverine 7 moved the runtime (Roslyn) compiler out of the core package. A production
+         image would reference this in Debug only and ship pre-generated code instead -->
+    <PackageReference Include="WolverineFx.RuntimeCompilation" Version="$(WolverineVersion)" />
+    <!-- The Event Model declared in code (EventModelDefinition), read by describe-event-model and scaffold -->
+    <PackageReference Include="WolverineFx.Bobcat.EventModel" Version="$(WolverineVersion)" />
+    <!-- WolverineFx.Bobcat.EventModel 7.2.0 brings Bobcat.EventModel 1.5.0; keep it on the specs' Bobcat version -->
+    <PackageReference Include="Bobcat.EventModel" Version="$(BobcatVersion)" />
+
+    <!-- Newer than the ones WolverineFx 7.2.0 brings: Marten (with StreamAggregate<T> from Marten.AspNetCore),
+         Weasel and JasperFx, each family on one version -->
+    <PackageReference Include="Marten.AspNetCore" Version="$(MartenVersion)" />
+    <PackageReference Include="Weasel.Postgresql" Version="$(WeaselVersion)" />
+    <PackageReference Include="Weasel.Storage" Version="$(WeaselVersion)" />
+    <PackageReference Include="JasperFx" Version="$(JasperFxVersion)" />
+    <PackageReference Include="JasperFx.Events" Version="$(JasperFxVersion)" />
+  </ItemGroup>
+
+</Project>
