@@ -34,6 +34,11 @@
     <!-- Wolverine + Marten generate handler/projection glue at runtime here (no committed generated code),
          so the Roslyn-backed runtime compiler must be present. -->
     <PackageReference Include="WolverineFx.RuntimeCompilation" />
+
+    <!-- #621 — export ASP.NET Core's hosting meter and Wolverine's meter to Prometheus over OTLP, so the console's HTTP
+         tab can show each route's rate, p95 and 5xx share. -->
+    <PackageReference Include="OpenTelemetry.Extensions.Hosting" />
+    <PackageReference Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" />
   </ItemGroup>
 
 </Project>

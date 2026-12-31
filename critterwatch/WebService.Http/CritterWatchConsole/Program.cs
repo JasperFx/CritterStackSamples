@@ -1,4 +1,5 @@
 using CritterWatch.Services.Hosting;
+using CritterWatch.Services.Metrics;
 using Fleet.Common;
 using Wolverine;
 using Wolverine.CritterWatch;
@@ -56,6 +57,12 @@ builder.Services.AddWolverineHttp();
 // that; since wolverine#3681 (GH-3690, WolverineFx 6.24.0) the transport posts to the absolute outbound URI
 // it learns from the service's registration, so no per-service named HttpClient has to be pre-registered.
 // (On 6.23.1 and earlier that send threw "An invalid request URI was provided…" — ProductSupport#34.)
+
+// #621 — Prometheus as a metrics data source. The OrderService declares `.MetricsDataSource("prometheus")`, so the
+// console reads that service's metrics (its per-route HTTP traffic included) from here rather than from its own store.
+builder.Services.AddCritterWatchMetricsDataSource<PrometheusMetricsDataSource, PrometheusMetricsDataSourceOptions>(
+    "prometheus",
+    opts => opts.BaseUrl = SampleConnections.PrometheusBaseUrl());
 
 builder.Services.AddHealthChecks();
 

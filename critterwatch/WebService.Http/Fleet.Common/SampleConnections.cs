@@ -51,4 +51,16 @@ public static class SampleConnections
     /// </summary>
     public static string ConsoleBaseUrl() =>
         (Environment.GetEnvironmentVariable(ConsoleHttpEnvVar) ?? ConsoleHttpFallback).TrimEnd('/');
+
+    // #621 — the Prometheus container's HTTP endpoint. The AppHost injects it into both projects as PROMETHEUS_URL:
+    // the OrderService pushes its metrics there over OTLP, and the console queries it as a metrics data source.
+    private const string PrometheusEnvVar = "PROMETHEUS_URL";
+    private const string PrometheusFallback = "http://localhost:9090";
+
+    /// <summary>
+    /// The Prometheus base URL (scheme + host + port, no trailing slash). Aspire's <c>PROMETHEUS_URL</c> wins; else a
+    /// Prometheus on localhost:9090.
+    /// </summary>
+    public static string PrometheusBaseUrl() =>
+        (Environment.GetEnvironmentVariable(PrometheusEnvVar) ?? PrometheusFallback).TrimEnd('/');
 }

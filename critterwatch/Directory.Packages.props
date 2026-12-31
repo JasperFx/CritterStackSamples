@@ -69,6 +69,8 @@
 
   <ItemGroup Label="Telemetry (Metrics.Prometheus sample — meter-only services + Prometheus exporter)">
     <PackageVersion Include="OpenTelemetry.Extensions.Hosting" Version="1.15.3" />
+    <!-- WebService.Http (#621): OrderService pushes its HTTP metrics to Prometheus over OTLP. -->
+    <PackageVersion Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="1.15.3" />
     <PackageVersion Include="OpenTelemetry.Exporter.Prometheus.AspNetCore" Version="1.15.0-beta.1" />
   </ItemGroup>
 

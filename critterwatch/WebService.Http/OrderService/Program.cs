@@ -9,6 +9,8 @@ using Wolverine.CritterWatch.Http;
 using Wolverine.Http;
 using Wolverine.Http.Transport;
 using Wolverine.Marten;
+using OpenTelemetry.Exporter;
+using OpenTelemetry.Metrics;
 
 // =============================================================================================
 // OrderService — a Wolverine HTTP web service (an event-sourced Orders API) monitored by CritterWatch,
@@ -113,12 +115,44 @@ builder.Host.UseWolverine(opts =>
     // Second URI = this service's own control route, where operator commands are received.
     // The http(s):// scheme makes AddCritterWatchMonitoring route over Wolverine's HTTP transport with
     // SendInline() — each envelope is a POST to the target's /_wolverine/invoke. No broker involved.
-    opts.AddCritterWatchMonitoring(telemetryUri, controlUri).EnableEventStoreExplorer = true;
+    var critterWatch = opts.AddCritterWatchMonitoring(telemetryUri, controlUri);
+    critterWatch.EnableEventStoreExplorer = true;
     // end-snippet
+
+    // #621 — read this service's metrics from Prometheus (registered on the console under this name) rather than from
+    // the console's own store. That is where its per-route HTTP traffic is, so the HTTP tab shows Rate / p95 / 5xx.
+    critterWatch.MetricsDataSource("prometheus");
 
     // Build Marten schema + Wolverine transport resources on startup (dev convenience).
     opts.Services.AddResourceSetupOnStartup();
 });
+
+// ---- Per-route HTTP traffic in CritterWatch (#621) ----------------------------------------------
+// begin-snippet: orderservice-route-metrics
+// 1. Tag ASP.NET Core's http.server.request.duration with this service's name, under the same `source` tag every
+//    Wolverine instrument carries. The console selects a service's routes by that tag. It covers every endpoint:
+//    the Wolverine.Http Orders API and the bare Minimal API routes below alike.
+builder.Services.TagHttpMetricsWithServiceName();
+
+// 2. Export the hosting meter (and Wolverine's own) to the Prometheus the console reads. Pushed over OTLP to
+//    Prometheus's OTLP receiver, so Prometheus needs no scrape target.
+builder.Services.AddOpenTelemetry().WithMetrics(metrics =>
+{
+    metrics.AddMeter("Microsoft.AspNetCore.Hosting");
+    metrics.AddMeter(MetricsConstants.MeterName);
+    metrics.AddOtlpExporter((exporter, reader) =>
+    {
+        exporter.Endpoint = new Uri($"{SampleConnections.PrometheusBaseUrl()}/api/v1/otlp/v1/metrics");
+        exporter.Protocol = OtlpExportProtocol.HttpProtobuf;
+        reader.PeriodicExportingMetricReaderOptions.ExportIntervalMilliseconds = 5_000;
+    });
+});
+// end-snippet
+
+// A little steady traffic against the Orders API, so the console's Rate / p95 / 5xx columns have something to show the
+// moment the sample is up. A real service gets this from its callers; delete it in your own code.
+builder.Services.AddHttpClient<OrderTraffic>(c => c.BaseAddress = new Uri(selfBaseUrl));
+builder.Services.AddHostedService(sp => sp.GetRequiredService<OrderTraffic>());
 
 // ---- WolverineFx.Http: the Orders API + the HTTP transport ------------------------------------
 builder.Services.AddWolverineHttp();
